@@ -17,6 +17,17 @@ namespace Flee.Test.ExpressionTests
             Assert.That(expression.Evaluate(), Is.EqualTo(3));
         }
 
+        [Test, SetCulture("cs-CZ")]
+        public void InvariantArgumentSeparatorIsNotParsedAsADecimalComma()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+
+            var expression = context.CompileGeneric<string>("\"TEST\".Substring(0,2)");
+
+            Assert.That(expression.Evaluate(), Is.EqualTo("TE"));
+        }
+
         [Test]
         public void CompilesBothPathsAcrossALongBranch()
         {

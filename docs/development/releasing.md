@@ -12,14 +12,18 @@
 
 ## Verify the candidate
 
-Run from the clean release commit with Git, PowerShell 7+ and .NET SDK 8+.
-Set `$version` once. Run behavior tests separately from API validation.
+Use a clean checkout, Git, PowerShell 7+ and the .NET 10 SDK. Run tests on
+Windows (`net10.0` and `net48`, with the .NET Framework 4.8 Developer Pack and runtime)
+and Linux (`net10.0`, with ICU). The project supplies the NUnit adapter for VSTest.
+Expect a nonempty run per host and configuration. Pack once after both platforms pass.
 
 ```powershell
 $version = '2.0.1-preview.1'
 $out = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-dotnet test Flee.sln -c Release -p:GeneratePackageOnBuild=false
-if ($LASTEXITCODE) { throw 'Tests failed' }
+foreach ($config in 'Debug', 'Release') {
+    dotnet test Flee.sln -c $config -p:GeneratePackageOnBuild=false
+    if ($LASTEXITCODE) { throw "$config tests failed" }
+}
 dotnet pack src/Flee/Flee.csproj -c Release -p:GeneratePackageOnBuild=false -p:Version=$version -o $out
 if ($LASTEXITCODE) { throw 'Pack failed' }
 git archive --format=zip --output="$out/source.zip" HEAD

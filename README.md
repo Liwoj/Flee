@@ -12,7 +12,7 @@ based on Eugene Ciloci's original Visual Basic library.
 The first Flee.Next NuGet release is pending. To try the library from source,
 clone [Liwoj/Flee](https://github.com/Liwoj/Flee) next to your application's
 project directory. From the directory containing your application's `.csproj`,
-add a project reference with the .NET SDK.
+add a project reference with the .NET 10 SDK.
 
 ```sh
 dotnet add reference ../Flee/src/Flee/Flee.csproj
@@ -56,8 +56,9 @@ of the expression syntax.
 
 ## Supported frameworks
 
-The library targets .NET Standard 2.0, .NET Standard 2.1, .NET 5 and .NET 6.
-.NET Framework 4.8 applications use the .NET Standard 2.0 build.
+The package includes builds for .NET 10, .NET 6, .NET 5 and .NET Standard
+2.1 and 2.0. We run the test suite on .NET 10 (Windows and Linux) and
+.NET Framework 4.8 (Windows, using the .NET Standard 2.0 build).
 
 Flee.Next generates IL at runtime and requires a runtime that supports
 dynamic code generation.
