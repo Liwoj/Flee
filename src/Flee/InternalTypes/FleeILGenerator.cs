@@ -257,13 +257,11 @@ namespace Flee.InternalTypes
         [Conditional("DEBUG")]
         public void ValidateLength()
         {
-            Debug.Assert(this.Length == this.ILGeneratorLength, "ILGenerator length mismatch");
+            Debug.Assert(this.Length == _myIlGenerator.ILOffset, "ILGenerator length mismatch");
         }
 
         public int Length => _myLength;
 
         public int LabelCount => _myLabelCount;
-
-        private int ILGeneratorLength => Utility.GetILGeneratorLength(_myIlGenerator);
     }
 }
