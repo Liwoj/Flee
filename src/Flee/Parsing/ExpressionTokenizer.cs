@@ -8,20 +8,13 @@ namespace Flee.Parsing
     /// </summary>
     internal class ExpressionTokenizer : Tokenizer
     {
-        private readonly ExpressionContext _myContext;
-        
         public ExpressionTokenizer(TextReader input, ExpressionContext context) : base(input, true)
         {
-            _myContext = context;
-            CreatePatterns();
+            // Clones can reuse this parser. Only pattern construction needs the originating context.
+            CreatePatterns(context);
         }
 
-        public ExpressionTokenizer(TextReader input) : base(input, true)
-        {
-            CreatePatterns();
-        }
-
-        private void CreatePatterns()
+        private void CreatePatterns(ExpressionContext context)
         {
             TokenPattern pattern = default(TokenPattern);
             CustomTokenPattern customPattern = default(CustomTokenPattern);
@@ -93,7 +86,7 @@ namespace Flee.Parsing
             AddPattern(pattern);
 
             customPattern = new ArgumentSeparatorPattern(Convert.ToInt32(ExpressionConstants.ARGUMENT_SEPARATOR), "ARGUMENT_SEPARATOR", TokenPattern.PatternType.STRING, ",");
-            customPattern.Initialize(Convert.ToInt32(ExpressionConstants.ARGUMENT_SEPARATOR), "ARGUMENT_SEPARATOR", TokenPattern.PatternType.STRING, ",", _myContext);
+            customPattern.Initialize(Convert.ToInt32(ExpressionConstants.ARGUMENT_SEPARATOR), "ARGUMENT_SEPARATOR", TokenPattern.PatternType.STRING, ",", context);
             AddPattern(customPattern);
 
             pattern = new TokenPattern(Convert.ToInt32(ExpressionConstants.ARRAY_BRACES), "ARRAY_BRACES", TokenPattern.PatternType.STRING, "[]");
@@ -113,7 +106,7 @@ namespace Flee.Parsing
             AddPattern(pattern);
 
             customPattern = new RealPattern(Convert.ToInt32(ExpressionConstants.REAL), "REAL", TokenPattern.PatternType.REGEXP, "\\d{0}\\{1}\\d+([e][+-]\\d{{1,3}})?(d|f|m)?");
-            customPattern.Initialize(Convert.ToInt32(ExpressionConstants.REAL), "REAL", TokenPattern.PatternType.REGEXP, "\\d{0}\\{1}\\d+([e][+-]\\d{{1,3}})?(d|f|m)?", _myContext);
+            customPattern.Initialize(Convert.ToInt32(ExpressionConstants.REAL), "REAL", TokenPattern.PatternType.REGEXP, "\\d{0}\\{1}\\d+([e][+-]\\d{{1,3}})?(d|f|m)?", context);
             AddPattern(customPattern, false);
 
             pattern = new TokenPattern(Convert.ToInt32(ExpressionConstants.STRING_LITERAL), "STRING_LITERAL", TokenPattern.PatternType.REGEXP, "\"([^\"\\r\\n\\\\]|\\\\u[0-9a-f]{4}|\\\\[\\\\\"'trn])*\"");

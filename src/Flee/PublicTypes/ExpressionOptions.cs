@@ -8,7 +8,7 @@ namespace Flee.PublicTypes
     public sealed class ExpressionOptions
     {
 
-        private PropertyDictionary _myProperties;
+        private readonly PropertyDictionary _myProperties;
         private Type _myOwnerType;
         private readonly ExpressionContext _myOwner;
         internal event EventHandler? CaseSensitiveChanged;
@@ -19,6 +19,17 @@ namespace Flee.PublicTypes
             _myProperties = new PropertyDictionary();
 
             this.InitializeProperties();
+        }
+
+        internal ExpressionOptions(ExpressionContext owner, ExpressionOptions source)
+        {
+            _myOwner = owner;
+            _myOwnerType = source._myOwnerType;
+            _myProperties = source._myProperties.Clone();
+            if (!source.ParseCulture.IsReadOnly)
+            {
+                _myProperties.SetValue("ParseCulture", source.ParseCulture.Clone());
+            }
         }
 
         #region "Methods - Private"
@@ -50,15 +61,6 @@ namespace Flee.PublicTypes
         #endregion
 
         #region "Methods - Internal"
-
-        internal ExpressionOptions Clone()
-        {
-            ExpressionOptions clonedOptions = (ExpressionOptions)this.MemberwiseClone();
-            clonedOptions._myProperties = _myProperties.Clone();
-            // The clone's variable collection subscribes to its own options.
-            clonedOptions.CaseSensitiveChanged = null;
-            return clonedOptions;
-        }
 
         internal bool IsOwnerType(Type t)
         {

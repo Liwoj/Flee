@@ -5,7 +5,7 @@ namespace Flee.PublicTypes
 {
     public class ExpressionParserOptions
     {
-        private PropertyDictionary _myProperties;
+        private readonly PropertyDictionary _myProperties;
         private readonly ExpressionContext _myOwner;
         private readonly CultureInfo _myParseCulture;
 
@@ -18,6 +18,13 @@ namespace Flee.PublicTypes
             this.InitializeProperties();
         }
 
+        internal ExpressionParserOptions(ExpressionContext owner, ExpressionParserOptions source)
+        {
+            _myOwner = owner;
+            _myProperties = source._myProperties.Clone();
+            _myParseCulture = (CultureInfo)source._myParseCulture.Clone();
+        }
+
         #region "Methods - Public"
 
         public void RecreateParser()
@@ -28,13 +35,6 @@ namespace Flee.PublicTypes
         #endregion
 
         #region "Methods - Internal"
-
-        internal ExpressionParserOptions Clone()
-        {
-            ExpressionParserOptions copy = (ExpressionParserOptions)this.MemberwiseClone();
-            copy._myProperties = _myProperties.Clone();
-            return copy;
-        }
 
         internal double ParseDouble(string image)
         {

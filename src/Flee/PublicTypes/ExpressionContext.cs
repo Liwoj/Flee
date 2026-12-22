@@ -32,7 +32,6 @@ namespace Flee.PublicTypes
 
             _myProperties.SetValue("CalculationEngine", null);
             _myProperties.SetValue("CalcEngineExpressionName", null);
-            _myProperties.SetValue("IdentifierParser", null);
 
             _myProperties.SetValue("ExpressionOwner", expressionOwner);
 
@@ -88,8 +87,10 @@ namespace Flee.PublicTypes
         {
             ExpressionContext context = (ExpressionContext)this.MemberwiseClone();
             context._myProperties = _myProperties.Clone();
-            context._myProperties.SetValue("Options", context.Options.Clone());
-            context._myProperties.SetValue("ParserOptions", context.ParserOptions.Clone());
+            context._myProperties.SetValue("Options", new ExpressionOptions(context, Options));
+            context._myProperties.SetValue("ParserOptions", new ExpressionParserOptions(context, ParserOptions));
+            // Identifier analysis has mutable state and is created lazily for each context.
+            context._myProperties.SetToDefault<ExpressionParser>("IdentifierParser");
             context._myProperties.SetValue("Imports", context.Imports.Clone());
             context.Imports.SetContext(context);
 
@@ -140,6 +141,7 @@ namespace Flee.PublicTypes
                 FleeExpressionAnalyzer analyzer = new FleeExpressionAnalyzer();
                 ExpressionParser parser = new ExpressionParser(TextReader.Null, analyzer, this);
                 _myProperties.SetValue("ExpressionParser", parser);
+                _myProperties.SetToDefault<ExpressionParser>("IdentifierParser");
             }
         }
 

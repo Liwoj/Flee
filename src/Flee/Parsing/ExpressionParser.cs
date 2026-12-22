@@ -32,16 +32,6 @@ namespace Flee.Parsing
             CreatePatterns();
         }
 
-        public ExpressionParser(TextReader input) : base(new ExpressionTokenizer(input))
-        {
-            CreatePatterns();
-        }
-
-        public ExpressionParser(TextReader input, Analyzer analyzer) : base(new ExpressionTokenizer(input), analyzer)
-        {
-            CreatePatterns();
-        }
-
         private void CreatePatterns()
         {
             ProductionPattern pattern = default(ProductionPattern);
