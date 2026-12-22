@@ -1,63 +1,83 @@
-# Flee (Supports Net6.0, Net5.0, Netstandard2.1, Netstandard2.0)
+# Flee.Next
 
-Fast Lightweight Expression Evaluator.
+Flee.Next (Fast Lightweight Expression Evaluator) compiles expressions written
+as strings into .NET intermediate language (IL). Compile a formula once, then
+evaluate it again as the values of its variables change.
 
-## Project Description
+This project continues the [C# port of Flee](https://github.com/mparlak/Flee)
+based on Eugene Ciloci's original Visual Basic library.
 
-Flee is an expression parser and evaluator for the .NET framework. It allows you to compute the value of string expressions such as sqrt(a^2 + b^2) at runtime. It uses a custom compiler, strongly-typed expression language, and lightweight codegen to compile expressions directly to IL. This means that expression evaluation is extremely fast and efficient.
+## Installation
 
-## Features
-* Fast and efficient expression evaluation
-* Small, lightweight library
-* Compiles expressions to IL using a custom compiler, lightweight codegen, and the DynamicMethod class
-* Expressions (and the IL generated for them) are garbage-collected when no longer used
-* Does not create any dynamic assemblies that stay in memory
-* Backed by a comprehensive suite of unit tests
-* Culture-sensitive decimal point
-* Fine-grained control of what types an expression can use
-* Supports all arithmetic operations including the power (^) operator
-* Supports string, char, boolean, and floating-point literals
-* Supports 32/64 bit, signed/unsigned, and hex integer literals
-* Features a true conditional operator
-* Supports short-circuited logical operations
-* Supports arithmetic, comparison, implicit, and explicit overloaded operators
-* Variables of any type can be dynamically defined and used in expressions
-* CalculationEngine: Reference other expressions in an expression and recalculate in natural order
-* Expressions can index arrays and collections, access fields and properties, and call functions on various types
-* Generated IL can be saved to an assembly and viewed with a disassembler
+The first Flee.Next NuGet release is pending. To try the library from source,
+clone [Liwoj/Flee](https://github.com/Liwoj/Flee) next to your application's
+project directory. From the directory containing your application's `.csproj`,
+add a project reference with the .NET SDK.
 
-## Using this fork
-
-This is [Liwoj/Flee](https://github.com/Liwoj/Flee), based on the
-[mparlak C# port](https://github.com/mparlak/Flee) of Eugene Ciloci's VB library.
-The existing [Flee 2.0.0 NuGet package](https://www.nuget.org/packages/Flee/2.0.0)
-is the upstream release. To build this fork from a source checkout, run
-`dotnet build src/Flee/Flee.csproj -c Release`.
-
-See the [upstream examples](https://github.com/mparlak/Flee/wiki/Examples)
-for expression syntax and usage.
-
-## License
-
-This fork as a whole is distributed under the GNU Lesser General Public
-License version 3 only (`LGPL-3.0-only`). See [LICENSE](LICENSE),
-[GPL version 3](LICENSES/GPL-3.0.txt) and [NOTICE.md](NOTICE.md) for
-attribution, component terms and the source of the changes.
-The NuGet package includes these files and the corresponding library
-source under `source/src/Flee/`.
-
-## Checking release artifacts
-
-Run these commands from a clean checkout of the intended release commit
-in PowerShell 7 with the .NET SDK and Git. Use a fresh output directory.
-
-```powershell
-$out = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-dotnet pack src/Flee/Flee.csproj -c Release -p:GeneratePackageOnBuild=false -o $out
-git archive --format=zip --output="$out/source.zip" HEAD
-$package = Get-ChildItem $out -Filter '*.nupkg' -File
-./test/Test-ReleaseArtifacts.ps1 -Package $package.FullName -SourceArchive "$out/source.zip"
+```sh
+dotnet add reference ../Flee/src/Flee/Flee.csproj
 ```
 
-Check both archives before distributing them. Keep the matching source
-archive available with the binary release.
+## Quick start
+
+This C# example calculates the total price of an order. Changing the quantity
+updates the result without recompiling the expression.
+
+```csharp
+using System;
+using System.Globalization;
+using Flee.PublicTypes;
+
+var context = new ExpressionContext();
+context.Options.ParseCulture = CultureInfo.InvariantCulture;
+context.Variables["price"] = 12.50m;
+context.Variables["quantity"] = 3;
+
+var total = context.CompileGeneric<decimal>("price * quantity");
+Console.WriteLine(total.Evaluate().ToString("F2", CultureInfo.InvariantCulture)); // 37.50
+
+context.Variables["quantity"] = 5;
+Console.WriteLine(total.Evaluate().ToString("F2", CultureInfo.InvariantCulture)); // 62.50
+```
+
+Set `ParseCulture` before compilation when formulas need consistent decimal
+and argument separators across machines. Output formatting is independent
+of the expression syntax.
+
+## Features
+
+- Compile to a known result type with `CompileGeneric<T>`, or use
+  `CompileDynamic` when the result type is determined by the expression.
+- Combine arithmetic, comparisons, short-circuit logic and conditional
+  expressions such as `if(quantity >= 10, price * 9 / 10, price)`.
+- Access fields, properties, methods, arrays and indexers through the
+  expression context.
+- Use `CalculationEngine` to recalculate dependent expressions in order.
+
+## Supported frameworks
+
+The library targets .NET Standard 2.0, .NET Standard 2.1, .NET 5 and .NET 6.
+.NET Framework 4.8 applications use the .NET Standard 2.0 build.
+
+Flee.Next generates IL at runtime and requires a runtime that supports
+dynamic code generation.
+
+## Migrating from Flee 2.0.0
+
+Replace the existing `Flee` package reference with the project reference
+above. Keep your `Flee.*` imports. Both projects produce `Flee.dll`, so
+check your dependency graph for a second copy of the assembly.
+
+## Security
+
+Use expressions from trusted sources. Expressions can call methods and
+access members on objects you expose. Restrict the available types and
+variables and treat expression evaluation as code execution.
+
+## License and credits
+
+Flee.Next is distributed under the [GNU Lesser General Public License v3.0 only](https://github.com/Liwoj/Flee/blob/master/LICENSE)
+(`LGPL-3.0-only`), which incorporates the [GNU GPL v3.0](https://github.com/Liwoj/Flee/blob/master/LICENSES/GPL-3.0.txt).
+See [NOTICE.md](https://github.com/Liwoj/Flee/blob/master/NOTICE.md) for
+credits, including Per Cederberg's Grammatica runtime, and the original
+component licenses.
