@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using Flee.ExpressionElements.Base;
 using Flee.PublicTypes;
 
@@ -318,7 +319,8 @@ namespace Flee.InternalTypes
             if (lastParam.IsDefined(typeof(ParamArrayAttribute), false) == false)
             {
                 //Extension method support
-                if (parameters.Length == argTypes.Length + 1)
+                if (parameters.Length == argTypes.Length + 1 &&
+                    _myTarget.IsDefined(typeof(ExtensionAttribute), false))
                 {
                     IsExtensionMethod = true;
                     return AreValidExtensionMethodArgumentsForParameters(argTypes, parameters, previous, context);
