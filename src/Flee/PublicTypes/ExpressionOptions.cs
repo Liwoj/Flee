@@ -11,7 +11,7 @@ namespace Flee.PublicTypes
         private PropertyDictionary _myProperties;
         private Type _myOwnerType;
         private readonly ExpressionContext _myOwner;
-        internal event EventHandler CaseSensitiveChanged;
+        internal event EventHandler? CaseSensitiveChanged;
 
         internal ExpressionOptions(ExpressionContext owner)
         {
@@ -55,6 +55,8 @@ namespace Flee.PublicTypes
         {
             ExpressionOptions clonedOptions = (ExpressionOptions)this.MemberwiseClone();
             clonedOptions._myProperties = _myProperties.Clone();
+            // The clone's variable collection subscribes to its own options.
+            clonedOptions.CaseSensitiveChanged = null;
             return clonedOptions;
         }
 

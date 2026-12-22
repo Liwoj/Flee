@@ -47,9 +47,6 @@ namespace Flee.PublicTypes
 
         internal void Copy(VariableCollection dest)
         {
-            dest.CreateDictionary();
-            dest.HookOptions();
-
             foreach (KeyValuePair<string, IVariable> pair in _myVariables)
             {
                 IVariable copyVariable = pair.Value.Clone();
