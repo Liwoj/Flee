@@ -15,15 +15,23 @@
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
         <PackageVersion>2.0.0</PackageVersion>
         <Title>Flee</Title>
-        <PackageProjectUrl>https://github.com/mparlak/Flee</PackageProjectUrl>
-        <PackageLicenseUrl>https://github.com/mparlak/Flee</PackageLicenseUrl>
-        <PackageIconUrl>https://github.com/mparlak/Flee</PackageIconUrl>
-        <RepositoryUrl>https://github.com/mparlak/Flee</RepositoryUrl>
+        <PackageProjectUrl>https://github.com/Liwoj/Flee</PackageProjectUrl>
+        <PackageLicenseExpression>LGPL-3.0-only</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <RepositoryUrl>https://github.com/Liwoj/Flee</RepositoryUrl>
         <PackageTags>flee,expression evaluator,Expression Evaluator for c#</PackageTags>
     </PropertyGroup>
 
     <ItemGroup>
-        <None Remove="Resources\DocComments.xml" />
+        <None Include="../../LICENSE;../../NOTICE.md" Pack="true" PackagePath="/" />
+        <None Include="../../LICENSES/*.txt" Pack="true" PackagePath="LICENSES/" />
+        <None Include="../../README.md" Pack="true" PackagePath="/" />
+
+        <!-- Keep the buildable source separate from NuGet's consumer assets. -->
+        <None Remove="Parsing/Expression.grammar;Resources/DocComments.xml" />
+        <None Include="Flee.csproj;**/*.cs;**/*.resx;**/*.grammar;**/DocComments.xml"
+              Exclude="bin/**;obj/**;$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)"
+              Pack="true" PackagePath="source/src/Flee/" />
     </ItemGroup>
 
     <ItemGroup>

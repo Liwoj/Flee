@@ -1,8 +1,9 @@
 # Flee (Supports Net6.0, Net5.0, Netstandard2.1, Netstandard2.0)
- Fast Lightweight Expression Evaluator.
- Convert this project vb.net to c#.
-  
- ## Project Description
+
+Fast Lightweight Expression Evaluator.
+
+## Project Description
+
 Flee is an expression parser and evaluator for the .NET framework. It allows you to compute the value of string expressions such as sqrt(a^2 + b^2) at runtime. It uses a custom compiler, strongly-typed expression language, and lightweight codegen to compile expressions directly to IL. This means that expression evaluation is extremely fast and efficient.
 
 ## Features
@@ -25,24 +26,38 @@ Flee is an expression parser and evaluator for the .NET framework. It allows you
 * Expressions can index arrays and collections, access fields and properties, and call functions on various types
 * Generated IL can be saved to an assembly and viewed with a disassembler
 
-### Installing Flee
+## Using this fork
 
-You should install [Flee with NuGet](https://www.nuget.org/packages/Flee):
+This is [Liwoj/Flee](https://github.com/Liwoj/Flee), based on the
+[mparlak C# port](https://github.com/mparlak/Flee) of Eugene Ciloci's VB library.
+The existing [Flee 2.0.0 NuGet package](https://www.nuget.org/packages/Flee/2.0.0)
+is the upstream release. To build this fork from a source checkout, run
+`dotnet build src/Flee/Flee.csproj -c Release`.
 
-    Install-Package Flee
-    
-Or via the .NET Core command line interface:
-
-    dotnet add package Flee
-    
-## NuGet Packages
-
-| Name  | NuGet |
-| :---  | :---  |
-| [Flee](https://www.nuget.org/packages/Flee)                       | [![Flee](https://img.shields.io/badge/nuget-v2.0.0-blue.svg)](https://www.nuget.org/packages/Flee)                 
-
-## More information
-* [Examples](https://github.com/mparlak/Flee/wiki/Examples) to learn how to create and evaluate expressions.
+See the [upstream examples](https://github.com/mparlak/Flee/wiki/Examples)
+for expression syntax and usage.
 
 ## License
-Flee is licensed under the LGPL. This means that as long as you dynamically link (ie: add a reference) to the officially released assemblies, you can use it in commercial and non-commercial applications.
+
+This fork as a whole is distributed under the GNU Lesser General Public
+License version 3 only (`LGPL-3.0-only`). See [LICENSE](LICENSE),
+[GPL version 3](LICENSES/GPL-3.0.txt) and [NOTICE.md](NOTICE.md) for
+attribution, component terms and the source of the changes.
+The NuGet package includes these files and the corresponding library
+source under `source/src/Flee/`.
+
+## Checking release artifacts
+
+Run these commands from a clean checkout of the intended release commit
+in PowerShell 7 with the .NET SDK and Git. Use a fresh output directory.
+
+```powershell
+$out = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+dotnet pack src/Flee/Flee.csproj -c Release -p:GeneratePackageOnBuild=false -o $out
+git archive --format=zip --output="$out/source.zip" HEAD
+$package = Get-ChildItem $out -Filter '*.nupkg' -File
+./test/Test-ReleaseArtifacts.ps1 -Package $package.FullName -SourceArchive "$out/source.zip"
+```
+
+Check both archives before distributing them. Keep the matching source
+archive available with the binary release.
