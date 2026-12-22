@@ -26,7 +26,7 @@ namespace Flee.ExpressionElements.Literals.Integral
 
         public override void Emit(FleeILGenerator ilg, IServiceProvider services)
         {
-            EmitLoad(Convert.ToInt32(_myValue), ilg);
+            EmitLoad(unchecked((int)_myValue), ilg);
         }
 
         public override System.Type ResultType => typeof(UInt32);

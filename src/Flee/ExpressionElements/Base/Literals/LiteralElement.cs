@@ -39,7 +39,9 @@ namespace Flee.ExpressionElements.Base.Literals
             }
             else if (value >= 0 & value <= UInt32.MaxValue)
             {
-                ilg.Emit(OpCodes.Ldc_I4, unchecked((int)Convert.ToUInt32(value)));
+                // Use the short form when the low 32 bits fit a small signed constant.
+                // This keeps branch offsets in sync with the runtime's emitted instructions.
+                EmitLoad(unchecked((int)value), ilg);
                 ilg.Emit(OpCodes.Conv_U8);
             }
             else
