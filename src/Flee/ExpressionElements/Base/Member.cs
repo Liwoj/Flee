@@ -93,7 +93,7 @@ namespace Flee.ExpressionElements.Base
 
         protected static void EmitMethodCall(Type resultType, bool nextRequiresAddress, MethodInfo mi, FleeILGenerator ilg)
         {
-            if (mi.GetType().IsValueType == false)
+            if (mi.ReflectedType?.IsValueType != true)
             {
                 EmitReferenceTypeMethodCall(mi, ilg);
             }
