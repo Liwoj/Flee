@@ -25,6 +25,8 @@
         <PackageTags>flee,expression evaluator,Expression Evaluator for c#</PackageTags>
     </PropertyGroup>
 
+    <Import Project="PackageValidation.targets" />
+
     <ItemGroup>
         <None Include="../../LICENSE;../../NOTICE.md" Pack="true" PackagePath="/" />
         <None Include="../../LICENSES/*.txt" Pack="true" PackagePath="LICENSES/" />
@@ -32,7 +34,7 @@
 
         <!-- Keep the buildable source separate from NuGet's consumer assets. -->
         <None Remove="Parsing/Expression.grammar;Resources/DocComments.xml" />
-        <None Include="Flee.csproj;**/*.cs;**/*.resx;**/*.grammar;**/DocComments.xml"
+        <None Include="Flee.csproj;PackageValidation.targets;**/*.cs;**/*.resx;**/*.grammar;**/DocComments.xml"
               Exclude="bin/**;obj/**;$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)"
               Pack="true" PackagePath="source/src/Flee/" />
     </ItemGroup>

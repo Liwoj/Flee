@@ -1,0 +1,40 @@
+<Project>
+    <PropertyGroup>
+        <EnablePackageValidation>true</EnablePackageValidation>
+        <PackageValidationBaselineName>Flee</PackageValidationBaselineName>
+        <PackageValidationBaselineVersion>2.0.0</PackageValidationBaselineVersion>
+        <ApiCompatEnableRuleCannotChangeParameterName>true</ApiCompatEnableRuleCannotChangeParameterName>
+
+        <!-- A patch must preserve the whole public API, including during previews. -->
+        <_ReleaseLine>$(Version.Split('.')[0]).$(Version.Split('.')[1])</_ReleaseLine>
+        <EnableStrictModeForBaselineValidation
+            Condition="'$(Version)' == '0.0.0-local' or $(PackageValidationBaselineVersion.StartsWith('$(_ReleaseLine).'))">true</EnableStrictModeForBaselineValidation>
+    </PropertyGroup>
+
+    <Target Name="CheckFleeBaseline" BeforeTargets="RunPackageValidation">
+        <Message Importance="high"
+                 Text="API baseline: $(PackageValidationBaselineName) $(PackageValidationBaselineVersion) for $(PackageId) $(PackageVersion)" />
+        <Error Condition="'$(PackageValidationBaselineName)' == '' or
+                          !$([System.Text.RegularExpressions.Regex]::IsMatch('$(PackageValidationBaselineVersion)', '^\d+\.\d+\.\d+$'))"
+               Text="Specify a stable API baseline package name and version." />
+
+        <PropertyGroup>
+            <_BaselineId>$(PackageValidationBaselineName.ToLowerInvariant())</_BaselineId>
+            <_BaselineDir>$([MSBuild]::NormalizeDirectory('$(NuGetPackageRoot)', '$(_BaselineId)', '$(PackageValidationBaselineVersion)'))</_BaselineDir>
+            <PackageValidationBaselinePath Condition="'$(PackageValidationBaselinePath)' == ''">$(_BaselineDir)$(_BaselineId).$(PackageValidationBaselineVersion).nupkg</PackageValidationBaselinePath>
+        </PropertyGroup>
+        <Error Condition="!Exists('$(PackageValidationBaselinePath)')"
+               Text="Cannot load API baseline $(PackageValidationBaselinePath). Run dotnet restore." />
+
+        <!-- SDK validation allows compatible fallback assets. Preserve each exact target as well. -->
+        <ItemGroup>
+            <_BaselineAssembly Include="$(_BaselineDir)lib/*/Flee.dll" />
+            <_CurrentFramework Include="$(TargetFrameworks)" />
+            <_MissingAssembly Include="@(_BaselineAssembly)" Exclude="@(_CurrentFramework->'$(_BaselineDir)lib/%(Identity)/Flee.dll')" />
+            <!-- Revalidate a newly packed artifact even if its source files have not changed. -->
+            <NuGetPackInput Include="@(NuGetPackOutput);$(PackageValidationBaselinePath)" />
+        </ItemGroup>
+        <Error Condition="'@(_BaselineAssembly)' == ''" Text="No Flee.dll assets found in $(_BaselineDir)." />
+        <Error Condition="'@(_MissingAssembly)' != ''" Text="Missing target for baseline assembly: @(_MissingAssembly)" />
+    </Target>
+</Project>
