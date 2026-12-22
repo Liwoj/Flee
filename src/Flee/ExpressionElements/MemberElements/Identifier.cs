@@ -166,6 +166,11 @@ namespace Flee.ExpressionElements.MemberElements
         {
             ilg.Emit(OpCodes.Ldarg_1);
             MyContext.CalculationEngine.EmitLoad(MyName, ilg);
+
+            if (ResultType.IsValueType && NextRequiresAddress)
+            {
+                EmitValueTypeLoadAddress(ilg, ResultType);
+            }
         }
 
         private void EmitFirst(FleeILGenerator ilg)
