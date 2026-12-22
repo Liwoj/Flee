@@ -106,6 +106,7 @@ namespace ExpressionBuildingTest
         public void IN_OperatorTest()
         {
             ExpressionContext context = new ExpressionContext();
+            context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
             var e1 = context.CompileGeneric<bool>("NOT 15 IN (1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,17,18,19,20,21,22,23)");
 
             Assert.IsTrue(e1.Evaluate());
