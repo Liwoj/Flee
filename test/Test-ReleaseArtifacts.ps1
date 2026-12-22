@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Package,
-    [Parameter(Mandatory)][string]$SourceArchive
+    [Parameter(Mandatory)][string]$SourceArchive,
+    [Parameter(Mandatory)][string]$ExpectedVersion
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,6 +23,30 @@ function Read-ArchiveText([IO.Compression.ZipArchive]$Archive, [string]$Name) {
     }
 }
 
+function Assert-ReleaseAssembly([IO.Compression.ZipArchiveEntry]$Entry, [string]$Version, [string]$Commit) {
+    $path = [IO.Path]::GetTempFileName()
+    try {
+        [IO.Compression.ZipFileExtensions]::ExtractToFile($Entry, $path, $true)
+        $identity = [Reflection.AssemblyName]::GetAssemblyName($path).FullName
+        if ($identity -cne 'Flee, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null') {
+            throw "Unexpected assembly identity in $($Entry.FullName): $identity"
+        }
+        $info = [Diagnostics.FileVersionInfo]::GetVersionInfo($path)
+        $fileVersion = $Version.Split('-')[0] + '.0'
+        if ($info.FileVersion -cne $fileVersion -or $info.ProductVersion -cne "$Version+$Commit") {
+            throw "Unexpected versions in $($Entry.FullName): $($info.FileVersion), $($info.ProductVersion)"
+        }
+    }
+    finally {
+        [IO.File]::Delete($path)
+    }
+}
+
+$number = '(?:0|[1-9][0-9]*)'
+if ($ExpectedVersion -cnotmatch "^$number\.$number\.$number(?:-(?:preview|rc)\.[1-9][0-9]*)?\z") {
+    throw "Expected a stable, preview or RC version, got '$ExpectedVersion'."
+}
+
 $revision = git -C $root rev-parse HEAD
 if ($LASTEXITCODE) { throw 'Run this check from the release checkout.' }
 git -C $root diff --quiet HEAD --
@@ -31,7 +56,10 @@ if ($LASTEXITCODE -or 'src/Flee/Flee.csproj' -cnotin $files) { throw 'Missing li
 
 $packageZip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Package).Path)
 try {
-    $metadata = ([xml](Read-ArchiveText $packageZip 'Flee.nuspec')).package.metadata
+    $metadata = ([xml](Read-ArchiveText $packageZip 'Flee.Next.nuspec')).package.metadata
+    if ($metadata.id -cne 'Flee.Next' -or $metadata.version -cne $ExpectedVersion) {
+        throw "Expected Flee.Next $ExpectedVersion, got $($metadata.id) $($metadata.version)."
+    }
     if ($metadata.license.type -cne 'expression' -or $metadata.license.InnerText -cne 'LGPL-3.0-only') {
         throw 'Expected the LGPL-3.0-only NuGet license expression.'
     }
@@ -44,7 +72,9 @@ try {
     $project = [xml][IO.File]::ReadAllText((Join-Path $root 'src/Flee/Flee.csproj'))
     foreach ($framework in $project.Project.PropertyGroup.TargetFrameworks.Split(';')) {
         $binary = "lib/$framework/Flee.dll"
-        if (!$packageZip.GetEntry($binary).Length) { throw "Missing or empty entry $binary" }
+        $entry = $packageZip.GetEntry($binary)
+        if (!$entry.Length) { throw "Missing or empty entry $binary" }
+        Assert-ReleaseAssembly $entry $ExpectedVersion $revision
     }
 
     $sourceZip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $SourceArchive).Path)
@@ -62,7 +92,7 @@ try {
         }
         $sources = @($packageZip.Entries | Where-Object { $_.FullName.StartsWith('source/') })
         if ($sources.Count -ne $files.Count) { throw 'Unexpected files in the packaged library sources.' }
-        "Checked the package for $revision and verified notices and $($files.Count) library files in both archives."
+        "Checked Flee.Next $ExpectedVersion for $revision and verified notices and $($files.Count) library files in both archives."
     }
     finally {
         $sourceZip.Dispose()

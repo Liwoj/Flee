@@ -64,9 +64,11 @@ dynamic code generation.
 
 ## Migrating from Flee 2.0.0
 
-Replace the existing `Flee` package reference with the project reference
-above. Keep your `Flee.*` imports. Both projects produce `Flee.dll`, so
-check your dependency graph for a second copy of the assembly.
+To migrate with NuGet, replace the `Flee` package reference with `Flee.Next`.
+To build from source, replace it with the project reference above.
+In either case, keep your `Flee.*` imports.
+Both packages supply `Flee.dll`. Installing both can cause assembly conflicts,
+so check transitive dependencies for a second copy as well.
 
 ## Security
 
