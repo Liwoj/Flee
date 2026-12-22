@@ -13,9 +13,15 @@ The original terms for individual components remain available to their recipient
 - Liwoj/Flee contributors modified the [upstream C# port](https://github.com/mparlak/Flee/tree/f3b4fe20653f8ab13657e136755c1885cf8fde7e)
   on 2026-12-22. Changes cover context cloning and lifetime, member binding,
   IL generation, integer literals, token matching, calculated values, tests
-  and packaging.
+  and packaging. This fork also restores the original notices.
 
-The [original VB headers](https://github.com/shoff/Flee/blob/9ac28fb92e03e2e4fa0b1d3479c13dbf5674032e/Lib/PublicTypes/ExpressionContext.vb#L1-L4)
+The Flee notices come from the original CodePlex source snapshot, cross-checked
+against the 0.9.26.0 source distribution. Both are in `Flee.zip` in the
+[Microsoft CodePlex Archive mirror](https://archive.org/details/sylirana_ms_codeplex_zips)
+(`tars/mscodeplex-f-2.tar`, project `flee`). Paths in the headers refer to
+`sourceCode/sourceCode.zip` inside that archive.
+
+The [VB headers](https://github.com/shoff/Flee/blob/9ac28fb92e03e2e4fa0b1d3479c13dbf5674032e/Lib/PublicTypes/ExpressionContext.vb#L1-L4)
 and the [grammar retained in the port](https://github.com/mparlak/Flee/blob/f3b4fe20653f8ab13657e136755c1885cf8fde7e/src/Flee/Parsing/Expression.grammar#L11-L14)
 permit LGPL 2.1 or later. The [C# port's README](https://github.com/mparlak/Flee/blob/f3b4fe20653f8ab13657e136755c1885cf8fde7e/README.markdown#L47-L48)
 names the LGPL without a version. This fork selects version 3 under
@@ -28,10 +34,20 @@ in later versions of the parser runtime.
 Parts of `src/Flee/Parsing` derive from Per Cederberg's Grammatica runtime,
 including the tokenizer, parser, syntax tree, look-ahead and regular
 expression classes. The C# port combines code from different generations
-of the runtime. Its exact source revision is unknown.
+of the runtime. The restored headers identify the source notices for
+that code. The exact revision used by the port is unknown.
+
+`Automaton` and `LookAheadReader` retain the notices from the
+[earlier C# runtime](https://github.com/cederberg/grammatica/tree/9017e4f5bba50ac8cb5e963907425f10ecf89568/src/csharp/PerCederberg.Grammatica.Runtime).
+For the other 29 runtime files, Grammatica changed only the headers
+between the [LGPL revision](https://github.com/cederberg/grammatica/tree/eb4a62cd8958a44f29bbf017f025db6af2ce16a0/src/csharp)
+and the BSD revision linked below. The fork preserves both attributions.
+[`StackParser`](https://github.com/mparlak/Flee/commit/297bf9ae3ea5bed8e6bef726cd848efe946dab96)
+is a later adaptation of `RecursiveDescentParser` and credits that source.
 
 - [Earlier runtime distributed with VB Flee](https://github.com/shoff/Flee/tree/9ac28fb92e03e2e4fa0b1d3479c13dbf5674032e/Lib/Parsing/grammatica-1.5.alpha2)
   (LGPL 2.1 or later). Copyright (c) 2003-2005, 2004-2005 Per Cederberg. All rights reserved.
+  The 26 VB files credit Eugene Ciloci for the conversion on 24 November 2007.
 - [Grammatica v1.5 C# runtime](https://github.com/cederberg/grammatica/tree/5fc58641a6631d481c9dcf2b6accb9f5d8432d2a/src/csharp/PerCederberg.Grammatica.Runtime)
   (LGPL 3 or later). The additional files in the C# port have counterparts
   with the following notices. All rights reserved.
