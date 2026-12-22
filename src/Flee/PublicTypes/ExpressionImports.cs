@@ -45,6 +45,7 @@ namespace Flee.PublicTypes
         {
             MyContext = context;
             MyRootImport.SetContext(context);
+            MyOwnerImport?.SetContext(context);
         }
 
         internal ExpressionImports Clone()
@@ -52,7 +53,10 @@ namespace Flee.PublicTypes
             ExpressionImports copy = new ExpressionImports();
 
             copy.MyRootImport = (NamespaceImport)MyRootImport.Clone();
-            copy.MyOwnerImport = MyOwnerImport;
+            if (MyOwnerImport != null)
+            {
+                copy.MyOwnerImport = (TypeImport)MyOwnerImport.Clone();
+            }
 
             return copy;
         }

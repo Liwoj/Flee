@@ -24,7 +24,7 @@ namespace Flee.PublicTypes
         protected abstract void AddMembers(string memberName, MemberTypes memberType, ICollection<MemberInfo> dest);
         protected abstract void AddMembers(MemberTypes memberType, ICollection<MemberInfo> dest);
 
-        internal ImportBase Clone()
+        internal virtual ImportBase Clone()
         {
             return (ImportBase)this.MemberwiseClone();
         }
@@ -282,6 +282,17 @@ namespace Flee.PublicTypes
 
             _myNamespace = importNamespace;
             _myImports = new List<ImportBase>();
+        }
+
+        internal override ImportBase Clone()
+        {
+            // SetContext rebinds every child, so no child can be shared with the original tree.
+            var copy = new NamespaceImport(_myNamespace);
+            foreach (var import in _myImports)
+            {
+                copy.Add(import.Clone());
+            }
+            return copy;
         }
 
         internal override void SetContext(ExpressionContext context)

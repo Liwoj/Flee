@@ -21,11 +21,33 @@ namespace Flee.Test.ExpressionTests
             Assert.That(original.Variables["AMOUNT"], Is.EqualTo(42));
         }
 
-        [TestCase(false)]
-        [TestCase(true)]
-        public void LiveExpressionReleasesDiscardedClones(bool cloneTemplate)
+        [Test]
+        public void ClonesKeepExistingImportsAndIsolateNewOnes()
+        {
+            var original = new ExpressionContext();
+            original.Imports.AddType(typeof(Math), "Numbers");
+            var clone = original.Clone();
+
+            clone.Imports.AddType(typeof(Convert), "Numbers");
+            original.Imports.AddType(typeof(string), "Text");
+
+            Assert.That(clone.CompileDynamic("Numbers.Abs(-2)").Evaluate(), Is.EqualTo(2));
+            Assert.That(clone.CompileDynamic("Numbers.ToInt32(true)").Evaluate(), Is.EqualTo(1));
+            Assert.Throws<ExpressionCompileException>(() => original.CompileDynamic("Numbers.ToInt32(true)"));
+            Assert.Throws<ExpressionCompileException>(() => clone.CompileDynamic("Text.IsNullOrEmpty(\"\")"));
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void LiveExpressionReleasesDiscardedClones(bool cloneTemplate, bool importType)
         {
             var context = new ExpressionContext();
+            if (importType)
+            {
+                context.Imports.AddType(typeof(Math), "Math");
+            }
             var original = (cloneTemplate ? context.Clone() : context).CompileDynamic("1 + 2");
             var variables = DiscardClones(original);
 
