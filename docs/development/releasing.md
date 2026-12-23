@@ -12,26 +12,30 @@
 
 ## Verify the candidate
 
-Use a clean checkout, Git, PowerShell 7+ and the .NET 10 SDK. Run tests on
-Windows (`net10.0` and `net48`, with the .NET Framework 4.8 Developer Pack and runtime)
-and Linux (`net10.0`, with ICU). The project supplies the NUnit adapter for VSTest.
-Expect a nonempty run per host and configuration. Pack once after both platforms pass.
+Use a clean checkout, Git, PowerShell 7+, .NET 10 and 11 SDKs, ICU on Linux and
+the .NET Framework 4.8 Developer Pack and runtime on Windows.
+Keep disposable local output under `.scratch/` and exclude it in `.git/info/exclude`.
 
 ```powershell
 $version = '2.0.1-preview.1'
-$out = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
-foreach ($config in 'Debug', 'Release') {
-    dotnet test Flee.sln -c $config -p:GeneratePackageOnBuild=false
-    if ($LASTEXITCODE) { throw "$config tests failed" }
+$out = Join-Path .scratch ([guid]::NewGuid().ToString())
+./test/Test-Commits.ps1 -Base origin/master
+./test/Build-Package.ps1 -Version $version -Output $out
+$hosts = @('net10.0', 'net11.0')
+if ($IsWindows) { $hosts += 'net48' }
+foreach ($framework in $hosts) {
+    ./test/Test-Runtime.ps1 -Framework $framework -Version $version -Output $out
 }
-dotnet pack src/Flee/Flee.csproj -c Release -p:GeneratePackageOnBuild=false -p:Version=$version -o $out
-if ($LASTEXITCODE) { throw 'Pack failed' }
-git archive --format=zip --output="$out/source.zip" HEAD
-if ($LASTEXITCODE) { throw 'Archive failed' }
-$package = @(Get-ChildItem $out -Filter '*.nupkg' -File)
-if ($package.Count -ne 1) { throw 'Expected one NuGet package' }
-./test/Test-ReleaseArtifacts.ps1 -Package $package[0].FullName -SourceArchive "$out/source.zip" -ExpectedVersion $version
 ```
+
+Before merging, require [CI](../../.github/workflows/ci.yml) to pass the commit check,
+package validation and all five runtime jobs. Use Conventional Commits such as
+`fix(parser): handle decimal commas`. Merge commits are excluded.
+
+CI packs once. Windows and Linux test Debug and Release, then run a consumer
+against the same package. Expect `netstandard2.0` on .NET Framework 4.8 and
+`net10.0` on both modern runtimes. Inspect the uploaded TRX files and logs on failure.
+Release workflows call CI with the candidate version and reuse its `candidate` artifact.
 
 - Check the `API baseline` line in the pack log. Discard artifacts if any check fails.
 - For `CP0002`, a member only on `[Baseline]` was removed or renamed. A candidate-only member

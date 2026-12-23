@@ -57,8 +57,8 @@ of the expression syntax.
 ## Supported frameworks
 
 The package includes builds for .NET 10, .NET 6, .NET 5 and .NET Standard
-2.1 and 2.0. We run the test suite on .NET 10 (Windows and Linux) and
-.NET Framework 4.8 (Windows, using the .NET Standard 2.0 build).
+2.1 and 2.0. We test the .NET 10 build on .NET 10 and 11 (Windows and Linux)
+and the .NET Standard 2.0 build on .NET Framework 4.8 (Windows).
 
 Flee.Next generates IL at runtime and requires a runtime that supports
 dynamic code generation.
