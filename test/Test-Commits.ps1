@@ -1,19 +1,28 @@
 #Requires -Version 7.0
+[CmdletBinding(DefaultParameterSetName = 'Range')]
 param(
-    [string]$Base = 'origin/master',
-    [string]$Head = 'HEAD'
+    [Parameter(ParameterSetName = 'Range')][string]$Base = 'origin/master',
+    [Parameter(ParameterSetName = 'Range')][string]$Head = 'HEAD',
+    [Parameter(ParameterSetName = 'Hook', Mandatory)][string]$MessageFile
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-if ($Base -match '^0{40}$') { $Base = 'f3b4fe20653f8ab13657e136755c1885cf8fde7e' }
+$isHook = $PSCmdlet.ParameterSetName -eq 'Hook'
 
-$commits = @(git -C $root log --no-merges --format='%h %s' "$Base..$Head" --)
-if ($LASTEXITCODE) { throw "Cannot read commits in $Base..$Head" }
-
-$types = 'feat|fix|perf|build|chore|ci|docs|refactor|revert|style|test'
-$invalid = @($commits -cnotmatch "^[0-9a-f]+ ($types)(\([^()]+\))?!?: \S")
-if ($invalid.Count) {
-    throw "Expected type(scope): subject or type: subject in $Base..$Head.`n$($invalid -join "`n")"
+if ($isHook) {
+    $merge = git -C $root rev-parse --path-format=absolute --git-path MERGE_HEAD
+    if ($LASTEXITCODE) { throw 'Cannot determine merge state.' }
+    if (Test-Path -LiteralPath $merge) { return }
 }
-"Checked $($commits.Count) non-merge commits in $Base..$Head."
+
+$convco = & "$root/tools/Restore-Tools.ps1" -Tool convco -CheckOnly
+if ($isHook) {
+    (Get-Content -LiteralPath $MessageFile -Raw) | & $convco check -C $root --from-stdin --strip
+    exit $LASTEXITCODE
+}
+
+# On the first push of a branch, GitHub supplies an all-zero previous revision.
+if ($Base -match '^0{40}$') { $Base = 'f3b4fe20653f8ab13657e136755c1885cf8fde7e' }
+& $convco check -C $root "$Base..$Head"
+if ($LASTEXITCODE) { throw "Commit validation failed in $Base..$Head." }

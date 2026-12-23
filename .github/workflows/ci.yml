@@ -27,6 +27,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Restore Convco
+        shell: pwsh
+        run: ./tools/Restore-Tools.ps1 -Tool convco
       - name: Check introduced commits
         shell: pwsh
         env:

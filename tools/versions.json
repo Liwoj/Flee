@@ -1,0 +1,17 @@
+{
+    "convco": {
+        "version": "0.7.2",
+        "platforms": {
+            "win-x64": {
+                "target": "x86_64-pc-windows-msvc",
+                "archiveSha256": "57601b963de1b3a8ffff75041b76e2caa20d375305037ffe120f4fc423ece3e6",
+                "binarySha256": "385750771be87c5c5d8707a1aa3f7b8474050dd732f0810adf93798f20f9fb0b"
+            },
+            "linux-x64": {
+                "target": "x86_64-unknown-linux-musl",
+                "archiveSha256": "a34797bb6867d3444cce9466c96d49abea4cecd02cac12dce218b637570fd0d4",
+                "binarySha256": "820e7665871d88ee76b37b06be6385b9ff73f4d239fa894ae8969fbe5c783247"
+            }
+        }
+    }
+}

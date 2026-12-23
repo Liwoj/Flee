@@ -1,5 +1,15 @@
 # Flee.Next release checklist
 
+## Commit checks
+
+Run `./tools/Initialize-Dev.ps1` once per clone (Git 2.54+, PowerShell 7+, `tar`,
+Windows or Linux x64). The local `commit-msg` hook checks messages offline.
+Use Conventional Commits such as `fix(parser): handle decimal commas`. Merges are excluded.
+
+After a version change, run `./tools/Restore-Tools.ps1`. CI uses the same restore.
+To upgrade Convco, update the version and both archive and executable SHA-256
+hashes for each platform in [versions.json](../../tools/versions.json).
+
 ## Choose the version
 
 - Check the [API baseline](../../src/Flee/PackageValidation.targets). Start with `Flee 2.0.0`.
@@ -29,8 +39,7 @@ foreach ($framework in $hosts) {
 ```
 
 Before merging, require [CI](../../.github/workflows/ci.yml) to pass the commit check,
-package validation and all five runtime jobs. Use Conventional Commits such as
-`fix(parser): handle decimal commas`. Merge commits are excluded.
+package validation and all five runtime jobs.
 
 CI packs once. Windows and Linux test Debug and Release, then run a consumer
 against the same package. Expect `netstandard2.0` on .NET Framework 4.8 and
