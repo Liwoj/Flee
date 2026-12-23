@@ -83,12 +83,12 @@ try {
 } finally { $zip.Dispose() }
 
 function Invoke-WebRequest($Uri, $Headers, $OutFile, $TimeoutSec, [switch]$PassThru, [switch]$SkipHttpErrorCheck) {
-    switch -Wildcard ($Uri) {
-        "https://api.nuget.org/v3-flatcontainer/flee.next/$Version/flee.next.$Version.nupkg" {
+    switch -CaseSensitive -Wildcard ($Uri) {
+        "https://api.nuget.org/v3-flatcontainer/flee.next/$lookupVersion/flee.next.$lookupVersion.nupkg" {
             if (!$fixture.package) { return @{ StatusCode = 404 } }
             return @{ StatusCode = 200 }
         }
-        "https://api.nuget.org/v3/registration5-gz-semver2/flee.next/$Version.json" {
+        "https://api.nuget.org/v3/registration5-gz-semver2/flee.next/$lookupVersion.json" {
             if ($fixture.delay -gt 0) { $fixture.delay--; return @{ StatusCode = 404 } }
             return @{ StatusCode = 200; Content = '{"listed":true}' }
         }
@@ -135,6 +135,16 @@ function Assert-Failure($stage, $reason) {
     }
     throw "Expected $stage to reject $reason."
 }
+
+# Exercise URL casing independently of the stricter release manifest validation.
+. "$root/tools/NuGetPublication.ps1"
+$lookupVersion = '2.0.1-preview.1'
+$fixture.package = $true
+if ((Get-NuGetState '2.0.1-Preview.1' $fixturePackage $fixtureSymbols) -ne 'SymbolsMissing') {
+    throw 'Expected a lowercase package URL and registration URL.'
+}
+$fixture.package = $false
+$lookupVersion = $Version
 
 $fixtureRecord.dryRun = $true
 $fixtureRecord.draftId = ''

@@ -56,7 +56,8 @@ function Test-NuGetSymbols($Package, $Symbols) {
 }
 
 function Get-NuGetState($Version, $Package, $Symbols) {
-    $url = "https://api.nuget.org/v3-flatcontainer/flee.next/$Version/flee.next.$Version.nupkg"
+    $lowerVersion = $Version.ToLowerInvariant()
+    $url = "https://api.nuget.org/v3-flatcontainer/flee.next/$lowerVersion/flee.next.$lowerVersion.nupkg"
     $download = Join-Path $env:RUNNER_TEMP "flee.next.$Version.nupkg"
     $response = Invoke-WebRequest $url -OutFile $download -PassThru -SkipHttpErrorCheck -TimeoutSec 30
     if ($response.StatusCode -eq 404) { return 'Missing' }
@@ -64,7 +65,7 @@ function Get-NuGetState($Version, $Package, $Symbols) {
 
     $hash = [Convert]::ToBase64String([Security.Cryptography.SHA512]::HashData([IO.File]::ReadAllBytes($Package)))
     Assert-NuGetContent $download $hash
-    $listing = Invoke-WebRequest "https://api.nuget.org/v3/registration5-gz-semver2/flee.next/$Version.json" -SkipHttpErrorCheck -TimeoutSec 30
+    $listing = Invoke-WebRequest "https://api.nuget.org/v3/registration5-gz-semver2/flee.next/$lowerVersion.json" -SkipHttpErrorCheck -TimeoutSec 30
     if ($listing.StatusCode -eq 404) { return 'Indexing' }
     if ($listing.StatusCode -ne 200 -or ($listing.Content | ConvertFrom-Json).listed -ne $true) {
         throw 'Package listing is unavailable or unlisted.'
