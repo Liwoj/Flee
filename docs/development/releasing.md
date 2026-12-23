@@ -53,6 +53,11 @@ Each dispatch validates its own build. Check the commit again if `master` moved.
 Edit the draft text while the publication job waits for approval. Keep the target, version
 and files unchanged. No tag or NuGet publication is part of preparation.
 
+When editing notes through the GitHub API, send `tag_name`, `target_commitish`,
+`draft: true` and the existing `prerelease` flag with the new `body`. A body-only
+update can reset the planned tag to `untagged-…`. Read the draft back by ID and
+verify the planned tag, commit and asset hashes against the run before approval.
+
 - Keep the successful run and its `release-record/candidate.json` for approval.
   It records the commit, draft ID, candidate artifact ID and SHA-256 of the package,
   symbols and source archive. A dry run has no draft ID.
