@@ -69,6 +69,9 @@ jobs:
           ./test/Build-Package.ps1 -Version $env:FLEE_VERSION -Output artifacts/ci
           $hashes = ./tools/Get-CandidateHashes.ps1 -Directory artifacts/ci/package -Version $env:FLEE_VERSION
           "hashes=$($hashes | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
+      - name: Simulate publication and recovery using the candidate
+        shell: pwsh
+        run: pwsh -NoProfile -File ./test/Test-Publication.ps1 -Version $env:FLEE_VERSION -Directory artifacts/ci/package
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

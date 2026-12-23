@@ -44,24 +44,60 @@ $release.Notes
 
 ## Prepare a draft
 
-Run **Actions → Prepare release → Run workflow** on `master`. Keep **Validate without
-creating a draft** checked first. Review the proposed version, changes and validation
-summary. The run pins the dispatch SHA and checks for conflicting tags and releases.
+Run **Actions → Prepare release → Run workflow** on `master`. Keep **Dry run** checked first.
+Review the proposed version, changes and validation summary. The run pins the
+dispatch SHA and checks for conflicting tags and releases.
 
 For a real draft, dispatch again with the same channel and bump, unchecking the box.
 Each dispatch validates its own build. Check the commit again if `master` moved.
-Only the draft job can write. Edit the draft text freely. Keep the target, version
+Edit the draft text while the publication job waits for approval. Keep the target, version
 and files unchanged. No tag or NuGet publication is part of preparation.
 
 - Keep the successful run and its `release-record/candidate.json` for approval.
   It records the commit, draft ID, candidate artifact ID and SHA-256 of the package,
   symbols and source archive. A dry run has no draft ID.
-- After failure or cancellation, inspect Releases before a fresh dispatch. An upload
+- If preparation fails before approval, inspect Releases before a fresh dispatch. An upload
   failure may leave a partial draft. Delete only the confirmed unpublished draft
   for that run, after saving any edited notes. Never reuse a published version,
   replace individual assets or delete a tag. If a tag exists, investigate before retrying.
-- If the record expires before approval, replace the draft through a fresh run.
+- If the record expires before approval, cancel the run and replace the unpublished draft.
   Use `pwsh -NoProfile -File ./test/Test-ReleaseDraft.ps1` to test the draft API locally with doubles.
+
+## Set up publishing once
+
+1. [Register on NuGet.org](https://learn.microsoft.com/nuget/nuget-org/individual-accounts)
+   with a Microsoft account and two-factor authentication. Choose a permanent public username.
+   An individual account can own the package.
+2. In [GitHub environments](https://github.com/Liwoj/Flee/settings/environments), configure
+   `nuget` with Liwoj as required reviewer, self-review allowed, admin bypass disabled and
+   only the branch `master` selected. Set its **environment variable** `NUGET_USER` to the
+   exact NuGet profile name. The workflow needs no stored API key.
+3. On NuGet.org, open your username → [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing).
+   Select your account as package owner. Trust GitHub owner `Liwoj`, repository `Flee`,
+   workflow file `release.yml` and environment `nuget`. Leave unlisting disabled. Limit the package pattern to
+   `Flee.Next`. Allow new packages and versions for the first upload. If the policy has
+   a temporary activation window, check it before approving. After the first successful
+   upload, restrict the policy to new versions of that package only.
+
+## Approve and recover
+
+A dry run checks the candidate without requesting NuGet credentials or creating a tag.
+For a real run, review the draft, edited notes, commit and hashes in the Actions summary.
+**Review deployments → nuget → Approve and deploy** authorizes public distribution,
+including for previews. Reject or cancel to stop. Never use GitHub's manual Publish button.
+
+The approved job checks the draft against the run's immutable candidate, then creates
+`v<version>` on the reviewed commit and uploads the package and symbols. It verifies
+NuGet's signed content hash, listing and served PDBs before publishing the same draft.
+
+- After a publication failure, keep the draft, tag and artifacts. Check NuGet.org for
+  pending validation. Once processing finishes, use **Re-run failed jobs** on that run
+  and review the deployment again. Do not start a new build for the same version.
+- A retry can upload missing symbols alone or finish the GitHub release without uploading
+  again. If GitHub already published the release, verify it before retrying.
+- Stop on conflicting contents, tag or draft. Never move a tag or overwrite a package.
+  If a tag exists and the candidate expired or the package is bad, investigate and
+  prepare a new version. Published package versions cannot be replaced.
 
 ## Verify the candidate
 

@@ -17,7 +17,7 @@ on:
         options: [auto, patch, minor, major]
         default: auto
       dry_run:
-        description: Validate without creating a draft
+        description: Dry run (uncheck to create a draft and request publication approval)
         required: true
         type: boolean
         default: true
@@ -118,6 +118,17 @@ jobs:
     outputs:
       manifest: ${{ steps.record.outputs.manifest }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.dry_run
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.dry_run
+        with:
+          artifact-ids: ${{ needs.validate.outputs.candidate_id }}
+          merge-multiple: true
+          path: artifacts/package
       - name: Record validated candidate
         id: record
         shell: pwsh
@@ -149,3 +160,67 @@ jobs:
           name: release-record
           path: candidate.json
           if-no-files-found: error
+      - name: Verify the publication inputs without credentials for NuGet
+        if: inputs.dry_run
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_MANIFEST: ${{ steps.record.outputs.manifest }}
+        run: ./tools/Publish-Release.ps1 -Stage Check -Directory artifacts/package
+
+  publish:
+    needs: [validate, review]
+    if: >-
+      ${{ !cancelled() && !inputs.dry_run && github.ref == 'refs/heads/master' &&
+          github.repository == 'Liwoj/Flee' && needs.review.result == 'success' }}
+    environment: nuget
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RELEASE_MANIFEST: ${{ needs.review.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.validate.outputs.candidate_id }}
+          merge-multiple: true
+          path: artifacts/package
+      - name: Verify approval, draft, tag and NuGet state
+        id: plan
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUGET_USER: ${{ vars.NUGET_USER }}
+        run: |
+          $plan = ./tools/Publish-Release.ps1 -Stage Plan -Directory artifacts/package
+          "state=$plan" >> $env:GITHUB_OUTPUT
+      - name: Exchange GitHub OIDC token for a short-lived NuGet API key
+        if: steps.plan.outputs.state == 'Missing' || steps.plan.outputs.state == 'SymbolsMissing'
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Tag the approved commit and upload the verified files
+        if: steps.login.outcome == 'success'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPLOAD_PLAN: ${{ steps.plan.outputs.state }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          NUGET_SYMBOL_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: ./tools/Publish-Release.ps1 -Stage Upload -Directory artifacts/package
+      - name: Verify NuGet listing and symbols, then publish the reviewed draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tools/Publish-Release.ps1 -Stage Finish -Directory artifacts/package
