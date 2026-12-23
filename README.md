@@ -9,10 +9,16 @@ based on Eugene Ciloci's original Visual Basic library.
 
 ## Installation
 
-The first Flee.Next NuGet release is pending. To try the library from source,
-clone [Liwoj/Flee](https://github.com/Liwoj/Flee) next to your application's
-project directory. From the directory containing your application's `.csproj`,
-add a project reference with the .NET 10 SDK.
+From the directory containing your application's `.csproj`, install the
+latest Flee.Next package from NuGet, including prerelease versions.
+
+```sh
+dotnet add package Flee.Next --prerelease
+```
+
+To build from source instead, clone [Liwoj/Flee](https://github.com/Liwoj/Flee)
+next to your application's project directory and add a project reference
+with the .NET 10 SDK.
 
 ```sh
 dotnet add reference ../Flee/src/Flee/Flee.csproj
