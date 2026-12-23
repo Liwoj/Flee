@@ -39,7 +39,7 @@ namespace Flee.Test.ExpressionTests
             IDynamicExpression e1 = context.CompileDynamic("m1 + m2");
 
             Base added = (Base) e1.Evaluate();
-            Assert.AreEqual(7, added.Value);
+            Assert.That(added.Value, Is.EqualTo(7));
         }
 
         [Test]
@@ -54,7 +54,7 @@ namespace Flee.Test.ExpressionTests
             IDynamicExpression e1 = context.CompileDynamic("m1 + m2");
 
             Base added = (Base)e1.Evaluate();
-            Assert.AreEqual(7, added.Value);
+            Assert.That(added.Value, Is.EqualTo(7));
         }
 
         [Test]
@@ -69,7 +69,7 @@ namespace Flee.Test.ExpressionTests
             IDynamicExpression e1 = context.CompileDynamic("m1 + m2");
 
             Base added = (Base)e1.Evaluate();
-            Assert.AreEqual(7, added.Value);
+            Assert.That(added.Value, Is.EqualTo(7));
         }
 
         [Test]
@@ -84,7 +84,7 @@ namespace Flee.Test.ExpressionTests
             IDynamicExpression e1 = context.CompileDynamic("m1 + m2");
 
             Base added = (Base)e1.Evaluate();
-            Assert.AreEqual(7, added.Value);
+            Assert.That(added.Value, Is.EqualTo(7));
         }
 
         [Test]
@@ -99,7 +99,7 @@ namespace Flee.Test.ExpressionTests
             IDynamicExpression e1 = context.CompileDynamic("m1 + m2");
 
             Base added = (Base)e1.Evaluate();
-            Assert.AreEqual(7, added.Value);
+            Assert.That(added.Value, Is.EqualTo(7));
         }
 
         [Test]
@@ -126,7 +126,7 @@ namespace Flee.Test.ExpressionTests
             IDynamicExpression e1 = context.CompileDynamic("-m1");
 
             Base negated = (Base)e1.Evaluate();
-            Assert.AreEqual(-2, negated.Value);
+            Assert.That(negated.Value, Is.EqualTo(-2));
         }
 
         [Test]
@@ -139,7 +139,7 @@ namespace Flee.Test.ExpressionTests
             IDynamicExpression e1 = context.CompileDynamic("-m1");
 
             Base negated = (Base)e1.Evaluate();
-            Assert.AreEqual(-2, negated.Value);
+            Assert.That(negated.Value, Is.EqualTo(-2));
         }
 
         [Test]
@@ -152,7 +152,7 @@ namespace Flee.Test.ExpressionTests
             IDynamicExpression e1 = context.CompileDynamic("-m1 + m1");
 
             Base negated = (Base)e1.Evaluate();
-            Assert.AreEqual(0, negated.Value);
+            Assert.That(negated.Value, Is.EqualTo(0));
         }
     }
 }

@@ -63,7 +63,7 @@ namespace Flee.Test.CalcEngineTests
 			var expr = _myEngine.Context.CompileDynamic(script);
 			var result = expr.Evaluate();
 
-			Assert.AreEqual(84.0d, result);
+			Assert.That(result, Is.EqualTo(84.0d));
 		}
 
 
@@ -94,7 +94,7 @@ If(""A"" = ""A"",
 			var expr = _myEngine.Context.CompileDynamic(script);
 			var result = expr.Evaluate();
 
-			Assert.AreEqual(84.0d, result);
+			Assert.That(result, Is.EqualTo(84.0d));
 		}
 
 		[Test]
@@ -111,7 +111,7 @@ IF(2.1 > 2.1 AND 2.1 <= 2.1, 2.1, 2.1))))";
 			var expr = _myEngine.Context.CompileDynamic(script);
 			var result = expr.Evaluate();
 
-			Assert.AreEqual(2.1d, Convert.ToDecimal(result));
+			Assert.That(Convert.ToDecimal(result), Is.EqualTo(2.1d));
 		}
 
 		[Test]
@@ -127,7 +127,7 @@ AND (5*6+13-6*9-3+1+2+3+4+5+6+7+8 = 5+6+7+8+9+1+2+3+4+5+6+1+2+3+4+9-48 OR 6+5+2+
 			var expr = _myEngine.Context.CompileDynamic(script);
 			var result = expr.Evaluate();
 
-			Assert.AreEqual(2.6d, result);
+			Assert.That(result, Is.EqualTo(2.6d));
 		}
 
 
@@ -157,7 +157,7 @@ if(ceiling(First(6.29,if(6.39<100.01,6.39*0.66,6.39*.25)))-.01 = 90.99, ceiling(
             {
 				gotex = true;
             }
-			Assert.IsTrue(gotex);
+			Assert.That(gotex, Is.True);
 		}
 
 
@@ -171,7 +171,7 @@ if(ceiling(First(6.29,if(6.39<100.01,6.39*0.66,6.39*.25)))-.01 = 90.99, ceiling(
 			var expr = context.CompileDynamic(script);
 			var result = expr.Evaluate();
 
-			Assert.AreEqual(3.57d, result);
+			Assert.That(result, Is.EqualTo(3.57d));
 		}
 
 
@@ -181,7 +181,7 @@ if(ceiling(First(6.29,if(6.39<100.01,6.39*0.66,6.39*.25)))-.01 = 90.99, ceiling(
 			var e = _myEngine.Context.CompileDynamic("\"TEST\".Substring(0,2)");
 			var result = e.Evaluate();
 
-			Assert.AreEqual("TE", result);
+			Assert.That(result, Is.EqualTo("TE"));
 		}
 
 
@@ -195,7 +195,7 @@ if(ceiling(First(6.29,if(6.39<100.01,6.39*0.66,6.39*.25)))-.01 = 90.99, ceiling(
 			var expr = context.CompileDynamic(script);
 			var result = expr.Evaluate();
 
-			Assert.AreEqual(0d, result);
+			Assert.That(result, Is.EqualTo(0d));
 		}
 
 	}
