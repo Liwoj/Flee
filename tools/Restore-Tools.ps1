@@ -38,8 +38,8 @@ if ($Tool -eq 'git-cliff') {
     $folder = "convco-v$version-$($asset.target)"
     $url = "https://github.com/convco/convco/releases/download/v$version/$folder.tar.gz"
 }
-$stage = "$directory/$([guid]::NewGuid())"
-$null = New-Item -ItemType Directory -Path $stage
+$stage = Join-Path $directory ([guid]::NewGuid().ToString())
+$stage = (New-Item -ItemType Directory -Path $stage).FullName
 try {
     Write-Host "Restoring $Tool $version for $platform"
     Invoke-WebRequest -Uri $url -OutFile "$stage/archive"
@@ -59,7 +59,11 @@ try {
     $path
 }
 finally {
-    [IO.File]::Delete("$stage/archive")
-    [IO.File]::Delete("$stage/$executable")
-    [IO.Directory]::Delete($stage)
+    try {
+        if ([IO.Directory]::Exists($stage)) {
+            [IO.Directory]::Delete($stage, $true)
+        }
+    } catch {
+        Write-Warning "Could not clean up $stage. $($_.Exception.Message)"
+    }
 }

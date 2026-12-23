@@ -103,7 +103,7 @@ NuGet's signed content hash, listing and served PDBs before publishing the same 
 
 Use a clean checkout, Git, PowerShell 7.4+, .NET 10 and 11 SDKs, ICU on Linux and
 the .NET Framework 4.8 Developer Pack and runtime on Windows.
-Keep disposable local output under `.scratch/` and exclude it in `.git/info/exclude`.
+Keep disposable local output under the Git-ignored `.scratch/` directory.
 
 ```powershell
 $version = $release.Version
