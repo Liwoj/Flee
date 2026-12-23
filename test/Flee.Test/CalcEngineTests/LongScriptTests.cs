@@ -195,7 +195,7 @@ if(ceiling(First(6.29,if(6.39<100.01,6.39*0.66,6.39*.25)))-.01 = 90.99, ceiling(
 			var expr = context.CompileDynamic(script);
 			var result = expr.Evaluate();
 
-			Assert.That(result, Is.EqualTo(0d));
+			Assert.That(result, Is.Zero);
 		}
 
 	}

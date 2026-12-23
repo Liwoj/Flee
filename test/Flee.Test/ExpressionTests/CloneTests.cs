@@ -17,8 +17,11 @@ namespace Flee.Test.ExpressionTests
 
             clone.Options.CaseSensitive = true;
 
-            Assert.That(clone.Variables.ContainsKey("amount"), Is.False);
-            Assert.That(original.Variables["AMOUNT"], Is.EqualTo(42));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(clone.Variables.ContainsKey("amount"), Is.False);
+                Assert.That(original.Variables["AMOUNT"], Is.EqualTo(42));
+            }
         }
 
         [Test]
@@ -31,10 +34,13 @@ namespace Flee.Test.ExpressionTests
             clone.Imports.AddType(typeof(Convert), "Numbers");
             original.Imports.AddType(typeof(string), "Text");
 
-            Assert.That(clone.CompileDynamic("Numbers.Abs(-2)").Evaluate(), Is.EqualTo(2));
-            Assert.That(clone.CompileDynamic("Numbers.ToInt32(true)").Evaluate(), Is.EqualTo(1));
-            Assert.Throws<ExpressionCompileException>(() => original.CompileDynamic("Numbers.ToInt32(true)"));
-            Assert.Throws<ExpressionCompileException>(() => clone.CompileDynamic("Text.IsNullOrEmpty(\"\")"));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(clone.CompileDynamic("Numbers.Abs(-2)").Evaluate(), Is.EqualTo(2));
+                Assert.That(clone.CompileDynamic("Numbers.ToInt32(true)").Evaluate(), Is.EqualTo(1));
+                Assert.Throws<ExpressionCompileException>(() => original.CompileDynamic("Numbers.ToInt32(true)"));
+                Assert.Throws<ExpressionCompileException>(() => clone.CompileDynamic("Text.IsNullOrEmpty(\"\")"));
+            }
         }
 
         [TestCase(false, false)]

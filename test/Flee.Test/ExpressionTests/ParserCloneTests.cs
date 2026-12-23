@@ -60,10 +60,13 @@ namespace Flee.Test.ExpressionTests
 
             changed.Options.ParseCulture = new CultureInfo("de-DE", false);
 
-            Assert.That(unchanged.CompileDynamic("if(true, 1.5, 2.5)").Evaluate(), Is.EqualTo(1.5));
-            Assert.That(changed.CompileDynamic("if(true; 1,5; 2,5)").Evaluate(), Is.EqualTo(1.5));
-            Assert.That(unchanged.CompileDynamic("#12/31/2024#").Evaluate(), Is.EqualTo(new DateTime(2024, 12, 31)));
-            Assert.That(changed.CompileDynamic("#31.12.2024#").Evaluate(), Is.EqualTo(new DateTime(2024, 12, 31)));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(unchanged.CompileDynamic("if(true, 1.5, 2.5)").Evaluate(), Is.EqualTo(1.5));
+                Assert.That(changed.CompileDynamic("if(true; 1,5; 2,5)").Evaluate(), Is.EqualTo(1.5));
+                Assert.That(unchanged.CompileDynamic("#12/31/2024#").Evaluate(), Is.EqualTo(new DateTime(2024, 12, 31)));
+                Assert.That(changed.CompileDynamic("#31.12.2024#").Evaluate(), Is.EqualTo(new DateTime(2024, 12, 31)));
+            }
         }
 
         [Test]
@@ -81,8 +84,11 @@ namespace Flee.Test.ExpressionTests
             child.ParserOptions.FunctionArgumentSeparator = ',';
             child.ParserOptions.RecreateParser();
 
-            Assert.That(parent.CompileDynamic(localized).Evaluate(), Is.EqualTo(1.25m));
-            Assert.That(child.CompileDynamic("if(true, 1.25M, 2.5M)").Evaluate(), Is.EqualTo(1.25m));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(parent.CompileDynamic(localized).Evaluate(), Is.EqualTo(1.25m));
+                Assert.That(child.CompileDynamic("if(true, 1.25M, 2.5M)").Evaluate(), Is.EqualTo(1.25m));
+            }
         }
 
         [Test]
@@ -95,9 +101,12 @@ namespace Flee.Test.ExpressionTests
             expression.Context.Options.ParseCulture = new CultureInfo("de-DE", false);
             original.Variables["x"] = 2.0;
 
-            Assert.That(expression.Evaluate(), Is.EqualTo(3.5));
-            Assert.That(expression.Context.CompileDynamic("x + 1,5").Evaluate(), Is.EqualTo(3.5));
-            Assert.That(original.CompileDynamic("x + 1.5").Evaluate(), Is.EqualTo(3.5));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(expression.Evaluate(), Is.EqualTo(3.5));
+                Assert.That(expression.Context.CompileDynamic("x + 1,5").Evaluate(), Is.EqualTo(3.5));
+                Assert.That(original.CompileDynamic("x + 1.5").Evaluate(), Is.EqualTo(3.5));
+            }
         }
 
         [TestCase(true)]

@@ -26,8 +26,11 @@ namespace Flee.Test.ExpressionTests
             context.Variables["number"] = 42;
             context.Variables["text"] = "abc";
 
-            Assert.That(context.CompileDynamic("number.GetType()").Evaluate(), Is.EqualTo(typeof(int)));
-            Assert.That(context.CompileDynamic("text.GetType()").Evaluate(), Is.EqualTo(typeof(string)));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileDynamic("number.GetType()").Evaluate(), Is.EqualTo(typeof(int)));
+                Assert.That(context.CompileDynamic("text.GetType()").Evaluate(), Is.EqualTo(typeof(string)));
+            }
         }
 
         [Test]
