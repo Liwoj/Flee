@@ -6,9 +6,31 @@ Run `./tools/Initialize-Dev.ps1` once per clone (Git 2.54+, PowerShell 7+, `tar`
 Windows or Linux x64). The local `commit-msg` hook checks messages offline.
 Use Conventional Commits such as `fix(parser): handle decimal commas`. Merges are excluded.
 
-After a version change, run `./tools/Restore-Tools.ps1`. CI uses the same restore.
-To upgrade Convco, update the version and both archive and executable SHA-256
-hashes for each platform in [versions.json](../../tools/versions.json).
+After a Convco version change, run `./tools/Restore-Tools.ps1`. CI uses the same restore.
+To upgrade a tool, update its version and both SHA-256 hashes per platform in
+[versions.json](../../tools/versions.json).
+
+## Propose a release
+
+Use full history and up-to-date tags. Keep [issue references and release notes](../../AGENTS.md)
+in the final commit message when squashing.
+
+```powershell
+./tools/Restore-Tools.ps1 -Tool git-cliff
+$release = ./tools/Get-ReleaseProposal.ps1 -Channel preview
+$release.Version
+$release.Notes
+```
+
+- Defaults are `-Target HEAD -Channel stable -Bump auto`. The result includes
+  `BaseRevision`, `BaseVersion`, `TargetRevision`, `Bump`, `Version` and Markdown `Notes`.
+  With no releasable commits, the version is null. The command runs offline and creates no tags.
+- `fix`, `perf` and `build(package)` propose patch, `feat` minor, any breaking change major.
+  `-Bump patch|minor|major` may raise the minimum. `Release-note:` changes only the wording.
+- Notes start after the highest stable tag reachable from the target, initially
+  the upstream `flee` commit. `-Channel preview` and `-Channel rc` count existing tags
+  separately for each proposed version. Keep any bump override through promotion.
+- Run `./test/Test-ReleaseProposal.ps1` after changing version rules or [cliff.toml](../../cliff.toml).
 
 ## Choose the version
 
@@ -27,7 +49,8 @@ the .NET Framework 4.8 Developer Pack and runtime on Windows.
 Keep disposable local output under `.scratch/` and exclude it in `.git/info/exclude`.
 
 ```powershell
-$version = '2.0.1-preview.1'
+$version = $release.Version
+if (!$version) { throw 'No releasable changes.' }
 $out = Join-Path .scratch ([guid]::NewGuid().ToString())
 ./test/Test-Commits.ps1 -Base origin/master
 ./test/Build-Package.ps1 -Version $version -Output $out

@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [ValidateSet('convco')][string]$Tool = 'convco',
+    [ValidateSet('convco', 'git-cliff')][string]$Tool = 'convco',
     [switch]$CheckOnly
 )
 
@@ -9,14 +9,15 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $manifest = Get-Content "$PSScriptRoot/versions.json" -Raw | ConvertFrom-Json
+$Tool = $Tool.ToLowerInvariant()
 $version = $manifest.$Tool.version
 $platform = if ($IsWindows) { 'win-x64' } elseif ($IsLinux) { 'linux-x64' }
 if (!$platform -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'X64') {
-    throw 'Convco restore supports Windows x64 and Linux x64.'
+    throw 'Tool restore supports Windows x64 and Linux x64.'
 }
 $asset = $manifest.$Tool.platforms.$platform
-$directory = "$root/.tools/convco/$version"
-$executable = if ($IsWindows) { 'convco.exe' } else { 'convco' }
+$directory = "$root/.tools/$Tool/$version"
+$executable = if ($IsWindows) { "$Tool.exe" } else { $Tool }
 $path = "$directory/$executable"
 
 if ((Test-Path -LiteralPath $path -PathType Leaf) -and
@@ -26,33 +27,39 @@ if ((Test-Path -LiteralPath $path -PathType Leaf) -and
     if ($LASTEXITCODE -eq 0) { return $path }
 }
 if ($CheckOnly) {
-    throw "Convco $version is missing or damaged. Run ./tools/Restore-Tools.ps1"
+    throw "$Tool $version is missing or damaged. Run ./tools/Restore-Tools.ps1 -Tool $Tool"
 }
 
-$stem = "convco-v$version-$($asset.target)"
-$url = "https://github.com/convco/convco/releases/download/v$version/$stem.tar.gz"
+if ($Tool -eq 'git-cliff') {
+    $folder = "git-cliff-$version"
+    $extension = if ($IsWindows) { 'zip' } else { 'tar.gz' }
+    $url = "https://github.com/orhun/git-cliff/releases/download/v$version/$folder-$($asset.target).$extension"
+} else {
+    $folder = "convco-v$version-$($asset.target)"
+    $url = "https://github.com/convco/convco/releases/download/v$version/$folder.tar.gz"
+}
 $stage = "$directory/$([guid]::NewGuid())"
 $null = New-Item -ItemType Directory -Path $stage
 try {
-    Write-Host "Restoring Convco $version for $platform"
-    Invoke-WebRequest -Uri $url -OutFile "$stage/archive.tar.gz"
-    if ((Get-FileHash "$stage/archive.tar.gz" -Algorithm SHA256).Hash -ne $asset.archiveSha256) {
+    Write-Host "Restoring $Tool $version for $platform"
+    Invoke-WebRequest -Uri $url -OutFile "$stage/archive"
+    if ((Get-FileHash "$stage/archive" -Algorithm SHA256).Hash -ne $asset.archiveSha256) {
         throw "Archive checksum mismatch for $url"
     }
-    tar -xzf "$stage/archive.tar.gz" -C $stage --strip-components=1 "$stem/$executable"
+    tar -xf "$stage/archive" -C $stage --strip-components=1 "$folder/$executable"
     if ($LASTEXITCODE) { throw "Cannot extract $executable." }
     if ((Get-FileHash "$stage/$executable" -Algorithm SHA256).Hash -ne $asset.binarySha256) {
         throw "Executable checksum mismatch for $executable."
     }
     $reported = & "$stage/$executable" --version
-    if ($LASTEXITCODE -or $reported -cne "convco $version") {
-        throw "Expected Convco $version, got '$reported'."
+    if ($LASTEXITCODE -or $reported -cne "$Tool $version") {
+        throw "Expected $Tool $version, got '$reported'."
     }
     [IO.File]::Move("$stage/$executable", $path, $true)
     $path
 }
 finally {
-    [IO.File]::Delete("$stage/archive.tar.gz")
+    [IO.File]::Delete("$stage/archive")
     [IO.File]::Delete("$stage/$executable")
     [IO.Directory]::Delete($stage)
 }

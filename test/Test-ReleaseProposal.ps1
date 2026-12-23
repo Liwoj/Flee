@@ -1,0 +1,112 @@
+#Requires -Version 7.0
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$proposal = "$root/tools/Get-ReleaseProposal.ps1"
+$tests = Join-Path $root '.scratch/release-tests'
+$sample = Join-Path $tests ([guid]::NewGuid().ToString())
+$null = New-Item -ItemType Directory -Path $sample
+Write-Host "Testing release proposals in $sample"
+
+function Invoke-SampleGit {
+    git -C $sample -c user.name=Tester -c user.email=test@example.invalid -c commit.gpgSign=false -c tag.gpgSign=false @args
+    if ($LASTEXITCODE) { throw "Sample command failed ($args)." }
+}
+
+function Assert-Equal($actual, $expected) {
+    if ($actual -cne $expected) { throw "Expected [$expected], got [$actual] at $($MyInvocation.Line)" }
+}
+
+function Assert-Rejected([scriptblock]$action, $pattern) {
+    try { & $action }
+    catch {
+        if ($_.Exception.Message -notmatch $pattern) { throw }
+        return
+    }
+    throw "Expected rejection matching '$pattern'."
+}
+
+function Get-SampleProposal {
+    & $proposal -Repository $sample @args
+}
+
+# Replay the real bootstrap history locally, independent of tags created after #24.
+$snapshot = 'e9f06401adc1eef7454d8879a17370554b3cef49'
+Invoke-SampleGit init -q -b main
+# Borrow the checkout's objects without copying its history or sharing refs.
+$objects = git -C $root rev-parse --path-format=absolute --git-path objects
+if ($LASTEXITCODE) { throw 'Cannot find local Git objects.' }
+Set-Content -LiteralPath "$sample/.git/objects/info/alternates" -Value "$objects`n" -NoNewline -Encoding utf8NoBOM
+Invoke-SampleGit update-ref refs/heads/main $snapshot
+Invoke-SampleGit read-tree $snapshot
+$first = Get-SampleProposal
+Assert-Equal $first.BaseRevision 'f3b4fe20653f8ab13657e136755c1885cf8fde7e'
+Assert-Equal $first.BaseVersion '2.0.0'
+Assert-Equal $first.TargetRevision $snapshot
+Assert-Equal $first.Version '2.0.1'
+Assert-Equal ([regex]::Matches($first.Notes, '(?m)^- ').Count) 13
+foreach ($issue in 1,2,3,4,6,7,8,9,10,11,12,13,15,21) {
+    Assert-Equal $first.Notes.Contains("[#$issue](https://github.com/Liwoj/Flee/issues/$issue)") $true
+}
+
+Invoke-SampleGit tag -a v2.0.1 -m stable
+Assert-Equal (Get-SampleProposal).Bump 'none'
+foreach ($type in 'test', 'ci', 'docs', 'build') {
+    Invoke-SampleGit commit -q --allow-empty -m "${type}: routine update"
+}
+$empty = Get-SampleProposal
+Assert-Equal $empty.Version $null
+Assert-Equal $empty.Notes ''
+Assert-Rejected { Get-SampleProposal -Bump patch } 'No releasable'
+
+Invoke-SampleGit commit -q --allow-empty -m 'build(package): ship sources'
+Assert-Equal (Get-SampleProposal).Version '2.0.2'
+Invoke-SampleGit tag v2.0.2
+Invoke-SampleGit commit -q --allow-empty -m 'Fix: change binding internals' -m 'See #41 and upstream/repo#91.' `
+    -m "Release-note: Correct the result of GetType().`nFixes #42`nFixes #43`nRefs #41`nRefs #44"
+$preview = Get-SampleProposal -Channel preview
+Assert-Equal $preview.Version '2.0.3-preview.1'
+Assert-Equal $preview.Notes.Contains('Correct the result of GetType().') $true
+Assert-Equal $preview.Notes.Contains('binding internals') $false
+Assert-Equal $preview.Notes.Contains('/issues/91') $false
+foreach ($issue in 41,42,43,44) {
+    Assert-Equal ([regex]::Matches($preview.Notes, "/issues/$issue\)").Count) 1
+}
+Assert-Equal (Get-SampleProposal -Bump minor -Channel preview).Version '2.1.0-preview.1'
+
+Invoke-SampleGit tag v2.0.3-preview.1
+Invoke-SampleGit commit -q --allow-empty -m 'perf: reduce allocations'
+Assert-Equal (Get-SampleProposal -Channel preview).Version '2.0.3-preview.2'
+Invoke-SampleGit tag v2.0.3-preview.2
+Assert-Equal (Get-SampleProposal -Channel rc).Version '2.0.3-rc.1'
+Invoke-SampleGit tag v2.0.3-rc.1
+Invoke-SampleGit tag v2.0.3-rc.10
+Invoke-SampleGit tag v2.0.3-rc.9
+Assert-Equal (Get-SampleProposal -Channel rc).Version '2.0.3-rc.11'
+$stable = Get-SampleProposal
+Assert-Equal $stable.Version '2.0.3'
+Assert-Equal $stable.BaseVersion '2.0.2'
+Assert-Equal $stable.Notes.Contains('Correct the result') $true
+Assert-Equal $stable.Notes.Contains('Reduce allocations') $true
+Assert-Equal $stable.Notes.Contains('Ship sources') $false
+
+Invoke-SampleGit tag v2.0.3
+Invoke-SampleGit commit -q --allow-empty -m 'feat(parser): add an operator'
+$feature = Invoke-SampleGit rev-parse HEAD
+Invoke-SampleGit commit -q --allow-empty -m 'fix: handle whitespace'
+Assert-Equal (Get-SampleProposal).Version '2.1.0'
+Assert-Rejected { Get-SampleProposal -Bump patch } 'required minor'
+Invoke-SampleGit commit -q --allow-empty -m 'docs: change syntax' -m 'BREAKING CHANGE: Replace old operators.'
+$breaking = Get-SampleProposal
+Assert-Equal $breaking.Version '3.0.0'
+Assert-Equal $breaking.Notes.Contains('Replace old operators.') $true
+Assert-Rejected { Get-SampleProposal -Bump minor } 'required major'
+Invoke-SampleGit tag v3.0.0
+Invoke-SampleGit commit -q --allow-empty -m 'fix!: remove legacy syntax' -m "Release-note: Remove legacy syntax.`nFixes #55"
+Assert-Equal (Get-SampleProposal).Version '4.0.0'
+Assert-Equal (Get-SampleProposal -Target $feature).Version '2.1.0'
+Assert-Rejected { Get-SampleProposal -Target $feature -Bump major } 'already exists'
+Invoke-SampleGit tag v4.0.0
+Invoke-SampleGit commit -q --allow-empty -m 'perf: reduce memory use'
+Assert-Equal (Get-SampleProposal).Version '4.0.1'
+
+Write-Host 'Release proposal checks passed.'

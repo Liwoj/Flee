@@ -13,5 +13,20 @@
                 "binarySha256": "820e7665871d88ee76b37b06be6385b9ff73f4d239fa894ae8969fbe5c783247"
             }
         }
+    },
+    "git-cliff": {
+        "version": "2.14.2",
+        "platforms": {
+            "win-x64": {
+                "target": "x86_64-pc-windows-msvc",
+                "archiveSha256": "6ece2112b3f4af462190ecbea4aeb1315fff6af415629b597f84319073c31131",
+                "binarySha256": "c65ba98a7323a10e1ce524f0c952c432ff7057a25eff8690eb19bb5c31825a9c"
+            },
+            "linux-x64": {
+                "target": "x86_64-unknown-linux-musl",
+                "archiveSha256": "fa21e2fc70046fcfd0e43e5e4613873ab799aff3d9dc8559c00d31b270e417d0",
+                "binarySha256": "4cf58f1dfa57c73bc66db3e23b2890582243f1eb234a5621487d659225f1614f"
+            }
+        }
     }
 }

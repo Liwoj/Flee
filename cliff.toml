@@ -1,0 +1,47 @@
+[changelog]
+header = ""
+body = """
+## Flee.Next {{ version | default(value="Unreleased") | trim_start_matches(pat="v") }}
+{% for group, items in commits | group_by(attribute="group") %}
+### {{ group }}
+
+{% for item in items -%}
+{% set notes = item.footers | filter(attribute="token", value="Release-note") -%}
+- {% if notes %}{{ notes[0].value }}{% else %}{{ item.message | upper_first }}{% endif %}
+    {%- if item.links %} (
+        {%- for link in item.links | unique(attribute="href") -%}
+            [{{ link.text }}]({{ link.href }}){% if not loop.last %}, {% endif %}
+        {%- endfor -%})
+    {%- endif %}
+    {%- if item.breaking_description and item.breaking_description != item.message %}
+
+{{ item.breaking_description | indent(prefix="  ", first=true) }}
+    {%- endif %}
+{% endfor -%}
+{% endfor %}
+"""
+footer = ""
+trim = true
+
+[git]
+tag_pattern = '^v[0-9]+\.[0-9]+\.[0-9]+$'
+conventional_commits = true
+filter_unconventional = true
+sort_commits = "oldest"
+commit_parsers = [
+    { field = "merge_commit", pattern = "true", skip = true },
+    { field = "breaking", pattern = "true", group = "Breaking changes" },
+    { message = '(?i)^feat(?:\(|:)', group = "Features" },
+    { message = '(?i)^fix(?:\(|:)', group = "Bug fixes" },
+    { message = '(?i)^perf(?:\(|:)', group = "Performance" },
+    { message = '(?i)^build\(package\):', group = "Packaging" },
+    # Include the four package changes that predate build(package).
+    { sha = "7d0c65c2ad460cccb76d60b8d7c7327c0f381c8f", group = "Packaging" }, #7
+    { sha = "b13a67b17a7e290da29f78eec75c293f34e09094", group = "Packaging" }, #13
+    { sha = "456b4ee71315fe527292f633686cea0274ebf5a1", group = "Packaging" }, #15
+    { sha = "6c8e4a2c0e20b781e3738254c4a7c1ae9c34c19b", group = "Packaging" }, #21
+    { message = '.*', skip = true },
+]
+link_parsers = [
+    { pattern = '(?:^|[\s(,])#([0-9]+)\b', text = '#$1', href = 'https://github.com/Liwoj/Flee/issues/$1' },
+]
