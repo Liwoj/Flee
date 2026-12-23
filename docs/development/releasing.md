@@ -91,18 +91,30 @@ For a real run, review the draft, edited notes, commit and hashes in the Actions
 **Review deployments → nuget → Approve and deploy** authorizes public distribution,
 including for previews. Reject or cancel to stop. Never use GitHub's manual Publish button.
 
-The approved job checks the draft against the run's immutable candidate, then creates
-`v<version>` on the reviewed commit and uploads the package and symbols. It verifies
-NuGet's signed content hash, listing and served PDBs before publishing the same draft.
+The approved job checks the reviewed files, tags the commit and uploads the package
+and symbols separately. After both uploads succeed it rechecks the draft and tag,
+then publishes the GitHub release. NuGet validation and indexing can still be pending.
 
-- After a publication failure, keep the draft, tag and artifacts. Check NuGet.org for
-  pending validation. Once processing finishes, use **Re-run failed jobs** on that run
-  and review the deployment again. Do not start a new build for the same version.
-- A retry can upload missing symbols alone or finish the GitHub release without uploading
-  again. If GitHub already published the release, verify it before retrying.
-- Stop on conflicting contents, tag or draft. Never move a tag or overwrite a package.
-  If a tag exists and the candidate expired or the package is bad, investigate and
-  prepare a new version. Published package versions cannot be replaced.
+- On failure keep the tag, draft and artifacts. Check the upload logs and
+  [Manage Packages](https://www.nuget.org/account/Packages). Never move a tag,
+  replace a package or start a fresh build for the same version.
+- If both files were accepted, wait for availability and **Re-run failed jobs** on
+  the same run. Approve again without a comment. Matching downloads let the job
+  finish the draft without uploading. If the release is already public, verify it.
+- A 404 alone cannot confirm a failed upload. Only after confirming an upload never
+  reached NuGet, approve the retry with the exact comment `retry-symbols <version> <attempt>`
+  for missing symbols or `retry-package <version> <attempt>` for both files.
+  Use the new run attempt number, for example `retry-symbols 2.0.1-preview.2 2`.
+- Stop on conflicting contents, tag or draft. Investigate validation failures in
+  Manage Packages and the owner's email. Use a new version for corrected packages.
+
+## Verify a published release
+
+Run **Actions → Verify release** on `master` with the exact version, e.g.
+`2.0.1-preview.2`. This read-only check compares the public release assets,
+signed NuGet contents, listing, symbols and Source Link, then runs five clean
+NuGet.org consumers. Retry pending checks after indexing. Investigate mismatches
+before promoting a release. Verification never uploads files.
 
 ## Verify the candidate
 

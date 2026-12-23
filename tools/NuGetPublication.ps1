@@ -17,7 +17,7 @@ function Get-SymbolRequest($Assembly) {
         $entries = $pe.ReadDebugDirectory()
         $code = $pe.ReadCodeViewDebugDirectoryData(($entries | Where-Object Type -eq CodeView))
         $checksum = $pe.ReadPdbChecksumDebugDirectoryData(($entries | Where-Object Type -eq PdbChecksum))
-        $id = $code.Guid.ToString('N').ToUpperInvariant() + 'FFFFFFFF'
+        $id = $code.Guid.ToString('N') + 'ffffffff'
         $name = [IO.Path]::GetFileName($code.Path.Replace('\', '/'))
         @{
             Uri = "https://symbols.nuget.org/download/symbols/$name/$id/$name"
@@ -40,7 +40,11 @@ function Test-NuGetSymbols($Package, $Symbols) {
             $copy.Position = 0
             $request = Get-SymbolRequest $copy
             $response = Invoke-WebRequest @request -SkipHttpErrorCheck -TimeoutSec 30
-            if ($response.StatusCode -eq 404) { $complete = $false; continue }
+            if ($response.StatusCode -eq 404) {
+                Write-Host "Pending symbols for $($dll.FullName)."
+                $complete = $false
+                continue
+            }
             if ($response.StatusCode -ne 200) { throw "Symbol server returned $($response.StatusCode)." }
             $stream = $symbolsZip.GetEntry([IO.Path]::ChangeExtension($dll.FullName, 'pdb')).Open()
             try { $expected = (Get-FileHash -InputStream $stream).Hash } finally { $stream.Dispose() }
@@ -55,16 +59,30 @@ function Test-NuGetSymbols($Package, $Symbols) {
     }
 }
 
-function Get-NuGetState($Version, $Package, $Symbols) {
+# A 404 cannot distinguish an interrupted upload from pending validation.
+function Get-NuGetUploadState($Version, $Package, $Symbols, $DownloadDirectory = $env:RUNNER_TEMP) {
     $lowerVersion = $Version.ToLowerInvariant()
     $url = "https://api.nuget.org/v3-flatcontainer/fleenext/$lowerVersion/fleenext.$lowerVersion.nupkg"
-    $download = Join-Path $env:RUNNER_TEMP "fleenext.$Version.nupkg"
+    $download = Join-Path $DownloadDirectory "fleenext.$Version.nupkg"
     $response = Invoke-WebRequest $url -OutFile $download -PassThru -SkipHttpErrorCheck -TimeoutSec 30
     if ($response.StatusCode -eq 404) { return 'Missing' }
     if ($response.StatusCode -ne 200) { throw "NuGet returned $($response.StatusCode)." }
 
     $hash = [Convert]::ToBase64String([Security.Cryptography.SHA512]::HashData([IO.File]::ReadAllBytes($Package)))
     Assert-NuGetContent $download $hash
+    $archive = Invoke-WebRequest "https://www.nuget.org/api/v2/symbolpackage/FleeNext/$lowerVersion" -SkipHttpErrorCheck -TimeoutSec 30
+    if ($archive.StatusCode -eq 404) { return 'PackageOnly' }
+    if ($archive.StatusCode -ne 200) { throw "Symbol package download returned $($archive.StatusCode)." }
+    if ((Get-FileHash -InputStream $archive.RawContentStream).Hash -ne (Get-FileHash -LiteralPath $Symbols).Hash) {
+        throw 'Conflicting symbol package.'
+    }
+    return 'Uploaded'
+}
+
+function Get-NuGetState($Version, $Package, $Symbols, $DownloadDirectory = $env:RUNNER_TEMP) {
+    $state = Get-NuGetUploadState $Version $Package $Symbols $DownloadDirectory
+    if ($state -ne 'Uploaded') { return $state }
+    $lowerVersion = $Version.ToLowerInvariant()
     $listing = Invoke-WebRequest "https://api.nuget.org/v3/registration5-gz-semver2/fleenext/$lowerVersion.json" -SkipHttpErrorCheck -TimeoutSec 30
     if ($listing.StatusCode -eq 404) { return 'Indexing' }
     if ($listing.StatusCode -ne 200 -or ($listing.Content | ConvertFrom-Json).listed -ne $true) {
@@ -72,14 +90,4 @@ function Get-NuGetState($Version, $Package, $Symbols) {
     }
     if (!(Test-NuGetSymbols $Package $Symbols)) { return 'SymbolsMissing' }
     return 'Ready'
-}
-
-function Wait-NuGetPublication($Version, $Package, $Symbols) {
-    for ($i = 0; $i -lt 30; $i++) {
-        $state = Get-NuGetState $Version $Package $Symbols
-        if ($state -eq 'Ready') { return }
-        Write-Host "Waiting for FleeNext $Version on NuGet.org ($state)."
-        Start-Sleep -Seconds 20
-    }
-    throw "NuGet verification timed out ($state). Leave the draft and tag intact."
 }

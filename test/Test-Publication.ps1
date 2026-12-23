@@ -31,14 +31,14 @@ $fixtureDraft = [pscustomobject]@{
         [pscustomobject]@{ name = $name; digest = "sha256:$($hashes[$name])"; state = 'uploaded' }
     })
 }
-$fixture = @{ approved = $false; tag = ''; package = $false; symbols = $false; delay = 0; waits = 0 }
+$fixture = @{ approved = $false; tag = ''; package = $false; symbols = $false; delay = 0 }
 $writes = [Collections.Generic.List[string]]::new()
 
 function Invoke-RestMethod($Uri, $Headers, $Method = 'Get', $Body, $ContentType) {
     switch ("$Method $Uri".Replace('https://api.github.com/repos/Liwoj/Flee/', '')) {
         'Get actions/runs/123/approvals' {
             if ($fixture.approved) {
-                [pscustomobject]@{ state = 'approved'; user = @{ login = 'Liwoj' }; environments = @([pscustomobject]@{ name = 'nuget' }) }
+                [pscustomobject]@{ state = 'approved'; comment = $fixture.comment; user = @{ login = 'Liwoj' }; environments = @([pscustomobject]@{ name = 'nuget' }) }
             }
         }
         'Get releases/42' { $fixtureDraft }
@@ -83,7 +83,14 @@ try {
 } finally { $zip.Dispose() }
 
 function Invoke-WebRequest($Uri, $Headers, $OutFile, $TimeoutSec, [switch]$PassThru, [switch]$SkipHttpErrorCheck) {
+    if ($fixture.offline) { throw 'Unexpected NuGet request after upload.' }
     switch -CaseSensitive -Wildcard ($Uri) {
+        "https://www.nuget.org/api/v2/symbolpackage/FleeNext/$lookupVersion" {
+            if (!$fixture.archive) { return @{ StatusCode = 404 } }
+            $bytes = [IO.File]::ReadAllBytes($fixtureSymbols)
+            if ($fixture.wrongArchive) { $bytes[0] = 0 }
+            return @{ StatusCode = 200; RawContentStream = [IO.MemoryStream]::new($bytes) }
+        }
         "https://api.nuget.org/v3-flatcontainer/fleenext/$lookupVersion/fleenext.$lookupVersion.nupkg" {
             if (!$fixture.package) { return @{ StatusCode = 404 } }
             return @{ StatusCode = 200 }
@@ -113,16 +120,21 @@ function dotnet {
             if ($args -contains '--skip-duplicate' -or $args[-1] -ne 'https://api.nuget.org/v3/index.json') { throw 'Unsafe push.' }
             $writes.Add((Split-Path $args[2] -Leaf))
             if ($args[2] -eq $fixturePackage) {
+                if ($args -cnotcontains '--no-symbols') { throw 'Unexpected implicit upload.' }
                 $fixture.package = $true
-                throw 'Interrupted before symbols.'
+                if ($fixture.interrupt) { throw 'Interrupted before symbols.' }
+                'Your package was pushed.'
+                return
             }
             if ($args[2] -ne $fixtureSymbols) { throw 'Unexpected upload.' }
-            $fixture.symbols = $true
+            if ($fixture.failSymbols) { return }
+            'Your package was pushed.'
+            $fixture.archive = $true
         }
         default { throw 'Unexpected NuGet operation.' }
     }
 }
-function Start-Sleep($Seconds) { $fixture.waits++ }
+function Start-Sleep($Seconds) { throw 'Unexpected polling.' }
 function Invoke-Stage($stage) {
     $env:RELEASE_MANIFEST = $fixtureRecord | ConvertTo-Json -Depth 4 -Compress
     & "$root/tools/Publish-Release.ps1" -Stage $stage -Directory $Directory 6>$null
@@ -139,11 +151,11 @@ function Assert-Failure($stage, $reason) {
 # Exercise URL casing independently of the stricter release manifest validation.
 . "$root/tools/NuGetPublication.ps1"
 $lookupVersion = '2.0.1-preview.1'
-$fixture.package = $true
+$fixture.package = $fixture.archive = $true
 if ((Get-NuGetState '2.0.1-Preview.1' $fixturePackage $fixtureSymbols) -ne 'SymbolsMissing') {
     throw 'Expected a lowercase package URL and registration URL.'
 }
-$fixture.package = $false
+$fixture.package = $fixture.archive = $false
 $lookupVersion = $Version
 
 $fixtureRecord.dryRun = $true
@@ -173,24 +185,99 @@ Assert-Failure Plan 'existed before'
 $fixture.tag = ''
 $env:UPLOAD_PLAN = Invoke-Stage Plan
 if ($env:UPLOAD_PLAN -ne 'Missing' -or $writes.Count) { throw 'Preflight changed state.' }
+# Simulate a connection loss after the package was accepted, before symbols.
+$fixture.interrupt = $true
 Assert-Failure Upload 'Interrupted before symbols'
+$env:UPLOAD_RESULT = 'failure'
+Assert-Failure Finish 'No confirmed'
 $env:GITHUB_RUN_ATTEMPT = '2'
+$fixture.package = $false
+Assert-Failure Plan 'uncertain'
+$fixture.comment = "retry-package $Version 2"
+if ((Invoke-Stage Plan) -ne 'Missing') { throw 'Expected an explicit package retry.' }
+$fixture.package = $true
 $fixture.conflict = $true
 Assert-Failure Plan 'conflicts'
 $fixture.conflict = $false
+Assert-Failure Plan 'uncertain'
+$fixture.comment = "retry-symbols $Version 1"
+Assert-Failure Plan 'uncertain'
+$fixture.comment = "retry-symbols $Version 2"
 $env:UPLOAD_PLAN = Invoke-Stage Plan
-if ($env:UPLOAD_PLAN -ne 'SymbolsMissing') { throw 'Expected a symbols-only retry.' }
+if ($env:UPLOAD_PLAN -ne 'PackageOnly') { throw 'Expected a symbols-only retry.' }
+$fixture.archive = $true
+Assert-Failure Upload 'changed upload plan'
+$fixture.archive = $false
 Invoke-Stage Upload
-$fixture.wrongSymbols = $true
-Assert-Failure Finish 'Conflicting symbols'
-$fixture.wrongSymbols = $false
-$fixture.delay = 2
+$env:UPLOAD_RESULT = 'success'
+
+# GitHub fails after both uploads. No public NuGet endpoint is required to finish.
+$fixture.offline = $true
 $fixture.reject = $true
 Assert-Failure Finish 'Publication failed'
 $fixture.reject = $false
-if ((Invoke-Stage Plan) -ne 'Ready' -or $fixture.waits -ne 2) { throw 'Retry should only publish the draft.' }
+$fixture.offline = $false
+$env:GITHUB_RUN_ATTEMPT = '3'
+$fixture.archive = $false
+Assert-Failure Plan 'uncertain'
+$fixture.archive = $true
+$fixture.wrongArchive = $true
+Assert-Failure Plan 'Conflicting symbol package'
+$fixture.wrongArchive = $false
+$fixture.delay = 1
+$env:UPLOAD_PLAN = Invoke-Stage Plan
+if ($env:UPLOAD_PLAN -ne 'Uploaded') { throw 'Retry should only publish the draft.' }
+$env:UPLOAD_RESULT = 'skipped'
+$fixture.offline = $true
 Invoke-Stage Finish
 if (($writes -join ',') -cne "tag,FleeNext.$Version.nupkg,FleeNext.$Version.snupkg,publish,publish") {
     throw "Unexpected writes $writes"
 }
-Write-Host 'Simulated publication and recovery checks passed.'
+
+# A new release must not publish after only one successful upload.
+$writes.Clear()
+$env:GITHUB_RUN_ATTEMPT = '1'
+$fixture.tag = ''
+$fixture.offline = $fixture.package = $fixture.archive = $fixture.interrupt = $false
+$fixture.failSymbols = $true
+$env:UPLOAD_PLAN = Invoke-Stage Plan
+Assert-Failure Upload 'did not confirm upload'
+$env:UPLOAD_RESULT = 'failure'
+Assert-Failure Finish 'No confirmed'
+if (($writes -join ',') -cne "tag,FleeNext.$Version.nupkg,FleeNext.$Version.snupkg") { throw 'Unexpected partial upload.' }
+
+# The ordinary path can finish immediately with no public listing or PDBs.
+$fixture.failSymbols = $fixture.package = $false
+$fixture.tag = ''
+$writes.Clear()
+$env:UPLOAD_PLAN = Invoke-Stage Plan
+Invoke-Stage Upload
+$env:UPLOAD_RESULT = 'success'
+$fixture.offline = $true
+$fixtureDraft.id = 43
+Assert-Failure Finish 'Draft ID'
+$fixtureDraft.id = 42
+$fixture.tag = 'c' * 40
+Assert-Failure Finish 'Conflicting tag'
+$fixture.tag = $env:GITHUB_SHA
+Invoke-Stage Finish
+if (($writes -join ',') -cne "tag,FleeNext.$Version.nupkg,FleeNext.$Version.snupkg,publish") {
+    throw "Unexpected first attempt $writes"
+}
+$fixture.offline = $false
+
+# Test the independent, repeatable distribution checks.
+$writes.Clear()
+$fixture.archive = $true
+if ((Get-NuGetState $Version $fixturePackage $fixtureSymbols) -ne 'Indexing') { throw 'Expected pending listing.' }
+if ((Get-NuGetState $Version $fixturePackage $fixtureSymbols) -ne 'SymbolsMissing') { throw 'Expected pending symbols.' }
+$fixture.symbols = $fixture.wrongSymbols = $true
+try {
+    Get-NuGetState $Version $fixturePackage $fixtureSymbols
+    throw 'Expected PDB mismatch.'
+} catch { if ($_.Exception.Message -notmatch 'Conflicting symbols') { throw } }
+$fixture.wrongSymbols = $false
+if ((Get-NuGetState $Version $fixturePackage $fixtureSymbols) -ne 'Ready' -or $writes.Count) {
+    throw 'Verification must succeed without writes.'
+}
+Write-Host 'Simulated publication, recovery and distribution checks passed.'

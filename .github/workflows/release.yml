@@ -205,12 +205,13 @@ jobs:
           $plan = ./tools/Publish-Release.ps1 -Stage Plan -Directory artifacts/package
           "state=$plan" >> $env:GITHUB_OUTPUT
       - name: Exchange GitHub OIDC token for a short-lived NuGet API key
-        if: steps.plan.outputs.state == 'Missing' || steps.plan.outputs.state == 'SymbolsMissing'
+        if: steps.plan.outputs.state == 'Missing' || steps.plan.outputs.state == 'PackageOnly'
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         id: login
         with:
           user: ${{ vars.NUGET_USER }}
       - name: Tag the approved commit and upload the verified files
+        id: upload
         if: steps.login.outcome == 'success'
         shell: pwsh
         env:
@@ -219,8 +220,10 @@ jobs:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
           NUGET_SYMBOL_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: ./tools/Publish-Release.ps1 -Stage Upload -Directory artifacts/package
-      - name: Verify NuGet listing and symbols, then publish the reviewed draft
+      - name: Recheck the draft and tag and publish the reviewed release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          UPLOAD_PLAN: ${{ steps.plan.outputs.state }}
+          UPLOAD_RESULT: ${{ steps.upload.outcome }}
         run: ./tools/Publish-Release.ps1 -Stage Finish -Directory artifacts/package

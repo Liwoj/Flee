@@ -40,26 +40,4 @@ foreach ($config in 'Debug', 'Release') {
     "$config $Framework using $asset. Passed $($counts.passed) of $($counts.total) tests." | Tee-Object -FilePath $log -Append
 }
 
-# Keep the consumer independent of project references and previously restored versions.
-$work = "$Output/consumer/$Framework"
-$null = New-Item "$work/feed" -ItemType Directory
-Copy-Item "$PSScriptRoot/Consumer/Consumer.csproj", "$PSScriptRoot/Consumer/Program.cs", "$PSScriptRoot/Consumer/NuGet.Config" $work
-Copy-Item -LiteralPath $package.FullName -Destination "$work/feed"
-$log = "$reports/consumer.log"
-dotnet build "$work/Consumer.csproj" -c Release "-p:ConsumerFramework=$Framework" "-p:FleeVersion=$Version" `
-    "-p:RestoreConfigFile=$work/NuGet.Config" "-p:RestorePackagesPath=$Output/packages/$Framework" *> $log
-if ($LASTEXITCODE) {
-    Get-Content $log -Tail 30
-    throw "Consumer build failed on $Framework."
-}
-
-$restored = Get-FileHash "$Output/packages/$Framework/fleenext/$Version/fleenext.$Version.nupkg"
-if ($restored.Hash -ne (Get-FileHash $package.FullName).Hash) { throw 'Restored a different package.' }
-$bin = "$work/bin/Release/$Framework"
-$expected = Get-FileHash $assembly
-if ($expected.Hash -ne (Get-FileHash "$bin/Flee.dll").Hash) { throw "Wrong DLL for $Framework." }
-
-"Consumer $Framework using $($package.Name) lib/$asset/Flee.dll" | Tee-Object -FilePath $log -Append
-if ($Framework -eq 'net48') { & "$bin/Consumer.exe" | Tee-Object -FilePath $log -Append }
-else { dotnet "$bin/Consumer.dll" | Tee-Object -FilePath $log -Append }
-if ($LASTEXITCODE) { throw "Consumer failed on $Framework." }
+& "$PSScriptRoot/Test-Consumer.ps1" -Framework $Framework -Version $Version -Output $Output

@@ -1,0 +1,63 @@
+name: Verify release
+run-name: Verify FleeNext ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact published version without v (for example 2.0.1-preview.2)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FLEE_VERSION: ${{ inputs.version }}
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      package_hash: ${{ steps.verify.outputs.package_hash }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+      - name: Check published files, listing, signature and symbols
+        id: verify
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./test/Test-PublishedRelease.ps1 -Version $env:FLEE_VERSION -Output artifacts/verification
+
+  consumer:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        framework: [net10.0, net11.0]
+        include:
+          - os: windows-latest
+            framework: net48
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ matrix.framework == 'net11.0' && '11.0.x' || '10.0.x' }}
+      - name: Restore and run a clean consumer from NuGet.org
+        shell: pwsh
+        env:
+          PACKAGE_HASH: ${{ needs.verify.outputs.package_hash }}
+        run: >-
+          ./test/Test-Consumer.ps1 -Framework ${{ matrix.framework }} -Version $env:FLEE_VERSION
+          -Output artifacts/verification -PublishedHash $env:PACKAGE_HASH

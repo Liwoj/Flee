@@ -52,7 +52,7 @@ function Assert-ApprovedDraft {
 }
 
 if ($dry) {
-    if ($record.draftId -or (Get-ReleaseTag) -or (Get-NuGetState $version $package $symbols) -ne 'Missing') {
+    if ($record.draftId -or (Get-ReleaseTag) -or (Get-NuGetUploadState $version $package $symbols) -ne 'Missing') {
         throw "Dry run expected a new version without a draft, tag or package."
     }
     Write-Host "Verified candidate files and availability of version $version. No publication requested."
@@ -71,9 +71,10 @@ Assert-ApprovedDraft
 $existing = Get-ReleaseTag
 if ($Stage -eq 'Finish') {
     if (!$existing) { throw "Missing $tag." }
-    Wait-NuGetPublication $version $package $symbols
-    Assert-ApprovedDraft
-    if (!(Get-ReleaseTag)) { throw "Tag $tag disappeared." }
+    if ($env:UPLOAD_RESULT -cne 'success' -and
+        !($env:UPLOAD_PLAN -ceq 'Uploaded' -and $env:UPLOAD_RESULT -ceq 'skipped' -and [int]$env:GITHUB_RUN_ATTEMPT -gt 1)) {
+        throw 'No confirmed NuGet upload.'
+    }
     # Preserve the maintainer's edited title and notes.
     $patch = @{ draft = $false; prerelease = $version.Contains('-') } | ConvertTo-Json
     $published = Invoke-RestMethod $releaseUrl -Headers $headers -Method Patch -ContentType 'application/json' -Body $patch
@@ -85,17 +86,24 @@ if ($Stage -eq 'Finish') {
 
 # Resume only a failed attempt of this run. A matching tag alone proves no package identity.
 if ($existing -and [int]$env:GITHUB_RUN_ATTEMPT -le 1) { throw "$tag existed before this run." }
-$state = Get-NuGetState $version $package $symbols
+$state = Get-NuGetUploadState $version $package $symbols
 if (!$existing -and $state -ne 'Missing') { throw 'NuGet version exists without the reviewed tag.' }
+if ($existing -and $state -ne 'Uploaded') {
+    # Never infer permission to resend from a public 404. Bind consent to this attempt.
+    $kind = if ($state -eq 'Missing') { 'package' } else { 'symbols' }
+    $confirmation = "retry-$kind $version $env:GITHUB_RUN_ATTEMPT"
+    if ($confirmation -cnotin @($approved.comment)) {
+        throw "NuGet upload uncertain ($state). Check Manage Packages before explicitly approving a retry."
+    }
+}
 if ($Stage -eq 'Plan') {
-    if ($state -eq 'Indexing') { throw 'NuGet indexing is pending. Retry after listing.' }
-    if ($state -ne 'Ready' -and [string]::IsNullOrWhiteSpace($env:NUGET_USER)) {
+    if ($state -ne 'Uploaded' -and [string]::IsNullOrWhiteSpace($env:NUGET_USER)) {
         throw 'Set the NUGET_USER variable on the nuget environment.'
     }
     return $state
 }
 
-if (!$env:NUGET_API_KEY -or $state -cne $env:UPLOAD_PLAN -or $state -notin 'Missing', 'SymbolsMissing') {
+if (!$env:NUGET_API_KEY -or $state -cne $env:UPLOAD_PLAN -or $state -notin 'Missing', 'PackageOnly') {
     throw 'Missing credential or changed upload plan.'
 }
 if (!$existing) {
@@ -103,7 +111,16 @@ if (!$existing) {
     $null = Invoke-RestMethod "$api/git/refs" -Headers $headers -Method Post -ContentType 'application/json' -Body $ref
     if (!(Get-ReleaseTag)) { throw "Could not verify $tag." }
 }
-# NuGet pushes the adjacent .snupkg automatically. A symbols-only retry skips the main package.
-$file = if ($state -eq 'Missing') { $package } else { $symbols }
-dotnet nuget push $file --source https://api.nuget.org/v3/index.json
-if ($LASTEXITCODE) { throw "NuGet upload failed for $file." }
+
+# An unsupported symbols endpoint can cause a successful exit without any PUT.
+function Send-NuGetFile($File, [switch]$NoSymbols) {
+    $options = @(if ($NoSymbols) { '--no-symbols' })
+    $log = dotnet nuget push $File @options --force-english-output --source https://api.nuget.org/v3/index.json
+    $log | Write-Host
+    if ($LASTEXITCODE -or $log -cnotcontains 'Your package was pushed.') {
+        throw "NuGet did not confirm upload of $File."
+    }
+}
+
+if ($state -eq 'Missing') { Send-NuGetFile $package -NoSymbols }
+Send-NuGetFile $symbols
