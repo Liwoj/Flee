@@ -45,8 +45,8 @@ namespace Flee.Parsing
         private bool _myInUnaryNegate;
         internal FleeExpressionAnalyzer()
         {
-            _myUnicodeEscapeRegex = new Regex("\\\\u[0-9a-f]{4}", RegexOptions.IgnoreCase);
-            _myRegularEscapeRegex = new Regex("\\\\[\\\\\"'trn]", RegexOptions.IgnoreCase);
+            _myUnicodeEscapeRegex = new Regex("\\\\u[0-9a-f]{4}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            _myRegularEscapeRegex = new Regex("\\\\[\\\\\"'trn]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
         public void SetServices(IServiceProvider services)

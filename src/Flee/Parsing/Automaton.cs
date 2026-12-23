@@ -93,7 +93,7 @@ namespace Flee.Parsing
         {
             if (lowerCase)
             {
-                c = Char.ToLower(c);
+                c = Char.ToLowerInvariant(c);
             }
             if (_value == (char)0 || _value == c)
             {
@@ -113,7 +113,7 @@ namespace Flee.Parsing
         {
             if (lowerCase)
             {
-                c = Char.ToLower(c);
+                c = Char.ToLowerInvariant(c);
             }
             if (_value == (char)0)
             {

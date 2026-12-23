@@ -34,6 +34,26 @@ namespace Flee.Test.ExpressionTests
             Assert.That(expression.Evaluate(), Is.EqualTo(1.5));
         }
 
+        // No current expression token exercises Turkish I in the regex fallback paths.
+        [TestCase("GrammaticaRE", "I{1,2}", "i")]
+        [TestCase("GrammaticaRE", "i{1,2}", "I")]
+        [TestCase("GrammaticaRE", "[a-z]", "I")]
+        [TestCase("SystemRE", "i", "I")]
+        [SetCulture("tr-TR")]
+        public void RegexTokenHandlersUseInvariantCasing(string engine, string pattern, string input)
+        {
+            var library = typeof(ExpressionContext).Assembly;
+            var handlerType = library.GetType("Flee.Parsing." + engine, true)!;
+            var bufferType = library.GetType("Flee.Parsing.ReaderBuffer", true)!;
+            using var reader = new System.IO.StringReader(input);
+            var buffer = System.Activator.CreateInstance(bufferType, reader);
+            var handler = System.Activator.CreateInstance(handlerType, pattern, true);
+
+            var length = handlerType.GetMethod("Match")!.Invoke(handler, new[] { buffer });
+
+            Assert.That(length, Is.EqualTo(input.Length));
+        }
+
         [Test, SetCulture("en-US")]
         public void InvariantSyntaxWorksInTheControlCulture()
         {

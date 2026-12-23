@@ -440,7 +440,7 @@ namespace Flee.Parsing
         {
             if (ignoreCase)
             {
-                _reg = new Regex(regex, RegexOptions.IgnoreCase);
+                _reg = new Regex(regex, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             }
             else
             {
