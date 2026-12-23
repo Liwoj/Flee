@@ -4,7 +4,7 @@
         <AssemblyName>Flee</AssemblyName>
         <AssemblyTitle>Flee</AssemblyTitle>
         <Description>Flee.Next compiles expressions to .NET IL for repeated evaluation with different variable values.</Description>
-        <Copyright>Copyright © 2022 Flee Contributors</Copyright>
+        <Copyright>Copyright © 2022–2026 Flee Contributors</Copyright>
         <Authors>Flee Contributors</Authors>
         <Company>Flee</Company>
         <Product>Flee</Product>
@@ -37,10 +37,6 @@
         <None Include="Flee.csproj;PackageValidation.targets;**/*.cs;**/*.resx;**/*.grammar;**/DocComments.xml"
               Exclude="bin/**;obj/**;$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)"
               Pack="true" PackagePath="source/src/Flee/" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <Content Include="Resources\DocComments.xml" />
     </ItemGroup>
 
     <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">

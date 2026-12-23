@@ -57,6 +57,10 @@ if ($LASTEXITCODE -or 'src/Flee/Flee.csproj' -cnotin $files) { throw 'Missing li
 $packageZip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Package).Path)
 try {
     $metadata = ([xml](Read-ArchiveText $packageZip 'Flee.Next.nuspec')).package.metadata
+    $content = $packageZip.Entries.FullName -match '^(content|contentFiles)/'
+    if ($content -or $metadata.contentFiles) {
+        throw "Unexpected NuGet consumer content: $($content -join ', ')"
+    }
     if ($metadata.id -cne 'Flee.Next' -or $metadata.version -cne $ExpectedVersion) {
         throw "Expected Flee.Next $ExpectedVersion, got $($metadata.id) $($metadata.version)."
     }
