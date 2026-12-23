@@ -8,8 +8,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $Directory = (Resolve-Path $Directory).Path
 $hashes = & "$root/tools/Get-CandidateHashes.ps1" -Directory $Directory -Version $Version
-$fixturePackage = Join-Path $Directory "Flee.Next.$Version.nupkg"
-$fixtureSymbols = Join-Path $Directory "Flee.Next.$Version.snupkg"
+$fixturePackage = Join-Path $Directory "FleeNext.$Version.nupkg"
+$fixtureSymbols = Join-Path $Directory "FleeNext.$Version.snupkg"
 $fixtureHash = [Convert]::ToBase64String([Security.Cryptography.SHA512]::HashData([IO.File]::ReadAllBytes($fixturePackage)))
 $env:GITHUB_EVENT_NAME = 'workflow_dispatch'
 $env:GITHUB_REPOSITORY = 'Liwoj/Flee'
@@ -84,11 +84,11 @@ try {
 
 function Invoke-WebRequest($Uri, $Headers, $OutFile, $TimeoutSec, [switch]$PassThru, [switch]$SkipHttpErrorCheck) {
     switch -CaseSensitive -Wildcard ($Uri) {
-        "https://api.nuget.org/v3-flatcontainer/flee.next/$lookupVersion/flee.next.$lookupVersion.nupkg" {
+        "https://api.nuget.org/v3-flatcontainer/fleenext/$lookupVersion/fleenext.$lookupVersion.nupkg" {
             if (!$fixture.package) { return @{ StatusCode = 404 } }
             return @{ StatusCode = 200 }
         }
-        "https://api.nuget.org/v3/registration5-gz-semver2/flee.next/$lookupVersion.json" {
+        "https://api.nuget.org/v3/registration5-gz-semver2/fleenext/$lookupVersion.json" {
             if ($fixture.delay -gt 0) { $fixture.delay--; return @{ StatusCode = 404 } }
             return @{ StatusCode = 200; Content = '{"listed":true}' }
         }
@@ -190,7 +190,7 @@ Assert-Failure Finish 'Publication failed'
 $fixture.reject = $false
 if ((Invoke-Stage Plan) -ne 'Ready' -or $fixture.waits -ne 2) { throw 'Retry should only publish the draft.' }
 Invoke-Stage Finish
-if (($writes -join ',') -cne "tag,Flee.Next.$Version.nupkg,Flee.Next.$Version.snupkg,publish,publish") {
+if (($writes -join ',') -cne "tag,FleeNext.$Version.nupkg,FleeNext.$Version.snupkg,publish,publish") {
     throw "Unexpected writes $writes"
 }
 Write-Host 'Simulated publication and recovery checks passed.'

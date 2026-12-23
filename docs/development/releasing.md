@@ -1,4 +1,4 @@
-# Flee.Next release checklist
+# FleeNext release checklist
 
 ## Commit checks
 
@@ -35,7 +35,7 @@ $release.Notes
 ## Choose the version
 
 - Check the [API baseline](../../src/Flee/PackageValidation.targets). Start with `Flee 2.0.0`.
-  After each stable release, pin `Flee.Next` to that version on its release line. Never pin a preview or RC.
+  After each stable release, pin `FleeNext` to that version on its release line. Never pin a preview or RC.
 - **Patch** fixes bugs without changing the public API. Document corrected calculation results.
   **Minor** allows compatible additions. **Major** requires review and migration notes for each break,
   including incompatible changes to expression syntax or evaluation.
@@ -80,7 +80,7 @@ verify the planned tag, commit and asset hashes against the run before approval.
 3. On NuGet.org, open your username → [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing).
    Select your account as package owner. Trust GitHub owner `Liwoj`, repository `Flee`,
    workflow file `release.yml` and environment `nuget`. Leave unlisting disabled. Limit the package pattern to
-   `Flee.Next`. Allow new packages and versions for the first upload. If the policy has
+   `FleeNext`. Allow new packages and versions for the first upload. If the policy has
    a temporary activation window, check it before approving. After the first successful
    upload, restrict the policy to new versions of that package only.
 
@@ -138,5 +138,5 @@ Release workflows call CI with the candidate version and reuse its `candidate` a
 - Suppress only reviewed major-version breaks in `src/Flee/CompatibilitySuppressions.xml`.
   Specify the diagnostic, member and assemblies. Link the rationale and migration notes.
   Include the file in packaged sources and remove obsolete entries when updating the baseline.
-- Before first publication, confirm NuGet.org access to the `Flee.Next` ID.
+- Before first publication, confirm NuGet.org access to the `FleeNext` ID.
   Keep the matching `source.zip` with the release.

@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $files = @(Get-ChildItem -LiteralPath $Directory -Force)
-$names = "Flee.Next.$Version.nupkg", "Flee.Next.$Version.snupkg", 'source.zip'
+$names = "FleeNext.$Version.nupkg", "FleeNext.$Version.snupkg", 'source.zip'
 if (Compare-Object $names $files.Name -CaseSensitive) { throw 'Unexpected release candidate files.' }
 $hashes = [ordered]@{}
 foreach ($name in $names) {

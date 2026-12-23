@@ -3,7 +3,7 @@
     <PropertyGroup>
         <AssemblyName>Flee</AssemblyName>
         <AssemblyTitle>Flee</AssemblyTitle>
-        <Description>Flee.Next compiles expressions to .NET IL for repeated evaluation with different variable values.</Description>
+        <Description>FleeNext compiles expressions to .NET IL for repeated evaluation with different variable values.</Description>
         <Copyright>Copyright © 2022–2026 Flee Contributors</Copyright>
         <Authors>Flee Contributors</Authors>
         <Company>Flee</Company>
@@ -13,8 +13,8 @@
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-        <PackageId>Flee.Next</PackageId>
-        <Title>Flee.Next</Title>
+        <PackageId>FleeNext</PackageId>
+        <Title>FleeNext</Title>
         <Version Condition="'$(Version)' == ''">0.0.0-local</Version>
         <AssemblyVersion>1.0.0.0</AssemblyVersion>
         <FileVersion>$(Version.Split('-')[0]).0</FileVersion>

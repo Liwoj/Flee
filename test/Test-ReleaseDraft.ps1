@@ -8,7 +8,7 @@ $null = New-Item $directory -ItemType Directory
 $notes = Join-Path $work 'notes.md'
 'First preview' | Set-Content $notes -NoNewline
 $version = '2.0.1-preview.1'
-$names = "Flee.Next.$version.nupkg", "Flee.Next.$version.snupkg", 'source.zip'
+$names = "FleeNext.$version.nupkg", "FleeNext.$version.snupkg", 'source.zip'
 foreach ($name in $names) { $name | Set-Content (Join-Path $directory $name) }
 
 $env:GITHUB_REPOSITORY = 'Liwoj/Flee'
@@ -34,6 +34,7 @@ function Invoke-RestMethod($Method, $Uri, $Headers, $ContentType, $Body, $InFile
     if ($Uri -eq 'https://api.github.com/repos/Liwoj/Flee/releases') {
         $request = $Body | ConvertFrom-Json
         if (!$request.draft -or !$request.prerelease -or $request.tag_name -cne "v$version" -or
+            $request.name -cne "FleeNext $version" -or
             $request.body -cne 'First preview' -or $request.target_commitish -cne $env:GITHUB_SHA) {
             throw 'Unexpected release payload.'
         }

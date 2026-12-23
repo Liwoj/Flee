@@ -4,6 +4,6 @@
         <TargetFramework>$(ConsumerFramework)</TargetFramework>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="Flee.Next" Version="[$(FleeVersion)]" />
+        <PackageReference Include="FleeNext" Version="[$(FleeVersion)]" />
     </ItemGroup>
 </Project>

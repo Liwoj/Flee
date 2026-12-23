@@ -56,14 +56,15 @@ if ($LASTEXITCODE -or 'src/Flee/Flee.csproj' -cnotin $files) { throw 'Missing li
 
 $packageZip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Package).Path)
 try {
-    $metadata = ([xml](Read-ArchiveText $packageZip 'Flee.Next.nuspec')).package.metadata
+    $metadata = ([xml](Read-ArchiveText $packageZip 'FleeNext.nuspec')).package.metadata
     $content = $packageZip.Entries.FullName -match '^(content|contentFiles)/'
     if ($content -or $metadata.contentFiles) {
         throw "Unexpected NuGet consumer content: $($content -join ', ')"
     }
-    if ($metadata.id -cne 'Flee.Next' -or $metadata.version -cne $ExpectedVersion) {
-        throw "Expected Flee.Next $ExpectedVersion, got $($metadata.id) $($metadata.version)."
+    if ($metadata.id -cne 'FleeNext' -or $metadata.version -cne $ExpectedVersion) {
+        throw "Expected FleeNext $ExpectedVersion, got $($metadata.id) $($metadata.version)."
     }
+    if ($metadata.title -cne $metadata.id) { throw "Package title must match $($metadata.id)." }
     if ($metadata.license.type -cne 'expression' -or $metadata.license.InnerText -cne 'LGPL-3.0-only') {
         throw 'Expected the LGPL-3.0-only NuGet license expression.'
     }
@@ -100,7 +101,7 @@ try {
         }
         $sources = @($packageZip.Entries | Where-Object { $_.FullName.StartsWith('source/') })
         if ($sources.Count -ne $files.Count) { throw 'Unexpected files in the packaged library sources.' }
-        "Checked Flee.Next $ExpectedVersion for $revision and verified notices and $($files.Count) library files in both archives."
+        "Checked FleeNext $ExpectedVersion for $revision and verified notices and $($files.Count) library files in both archives."
     }
     finally {
         $sourceZip.Dispose()

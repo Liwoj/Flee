@@ -1,6 +1,6 @@
-# Flee.Next
+# FleeNext
 
-Flee.Next (Fast Lightweight Expression Evaluator) compiles expressions written
+FleeNext (Fast Lightweight Expression Evaluator) compiles expressions written
 as strings into .NET intermediate language (IL). Compile a formula once, then
 evaluate it again as the values of its variables change.
 
@@ -10,10 +10,10 @@ based on Eugene Ciloci's original Visual Basic library.
 ## Installation
 
 From the directory containing your application's `.csproj`, install the
-latest Flee.Next package from NuGet, including prerelease versions.
+latest FleeNext package from NuGet, including prerelease versions.
 
 ```sh
-dotnet add package Flee.Next --prerelease
+dotnet add package FleeNext --prerelease
 ```
 
 To build from source instead, clone [Liwoj/Flee](https://github.com/Liwoj/Flee)
@@ -66,12 +66,12 @@ The package includes builds for .NET 10, .NET 6, .NET 5 and .NET Standard
 2.1 and 2.0. We test the .NET 10 build on .NET 10 and 11 (Windows and Linux)
 and the .NET Standard 2.0 build on .NET Framework 4.8 (Windows).
 
-Flee.Next generates IL at runtime and requires a runtime that supports
+FleeNext generates IL at runtime and requires a runtime that supports
 dynamic code generation.
 
 ## Migrating from Flee 2.0.0
 
-To migrate with NuGet, replace the `Flee` package reference with `Flee.Next`.
+To migrate with NuGet, replace the `Flee` package reference with `FleeNext`.
 To build from source, replace it with the project reference above.
 In either case, keep your `Flee.*` imports.
 Both packages supply `Flee.dll`. Installing both can cause assembly conflicts,
@@ -85,7 +85,7 @@ variables and treat expression evaluation as code execution.
 
 ## License and credits
 
-Flee.Next is distributed under the [GNU Lesser General Public License v3.0 only](https://github.com/Liwoj/Flee/blob/master/LICENSE)
+FleeNext is distributed under the [GNU Lesser General Public License v3.0 only](https://github.com/Liwoj/Flee/blob/master/LICENSE)
 (`LGPL-3.0-only`), which incorporates the [GNU GPL v3.0](https://github.com/Liwoj/Flee/blob/master/LICENSES/GPL-3.0.txt).
 See [NOTICE.md](https://github.com/Liwoj/Flee/blob/master/NOTICE.md) for
 credits, including Per Cederberg's Grammatica runtime, and the original

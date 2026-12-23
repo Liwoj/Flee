@@ -1,13 +1,19 @@
 [changelog]
 header = ""
 body = """
-## Flee.Next {{ version | default(value="Unreleased") | trim_start_matches(pat="v") }}
+## FleeNext {{ version | default(value="Unreleased") | trim_start_matches(pat="v") }}
 {% for group, items in commits | group_by(attribute="group") %}
 ### {{ group }}
 
 {% for item in items -%}
 {% set notes = item.footers | filter(attribute="token", value="Release-note") -%}
-- {% if notes %}{{ notes[0].value }}{% else %}{{ item.message | upper_first }}{% endif %}
+{# The original package identity commit predates the final NuGet name. -#}
+{% if item.id == "b13a67b17a7e290da29f78eec75c293f34e09094" -%}
+{% set subject = "Define the NuGet package identity and release version checks" -%}
+{% else -%}
+{% set subject = item.message | upper_first -%}
+{% endif -%}
+- {% if notes %}{{ notes[0].value }}{% else %}{{ subject }}{% endif %}
     {%- if item.links %} (
         {%- for link in item.links | unique(attribute="href") -%}
             [{{ link.text }}]({{ link.href }}){% if not loop.last %}, {% endif %}

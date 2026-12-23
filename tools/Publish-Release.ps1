@@ -22,8 +22,8 @@ $hashes = & "$PSScriptRoot/Get-CandidateHashes.ps1" -Directory $Directory -Versi
 foreach ($name in $hashes.Keys) {
     if ($record.sha256.$name -cne $hashes[$name]) { throw "Candidate hash mismatch for $name." }
 }
-$package = Join-Path $Directory "Flee.Next.$version.nupkg"
-$symbols = Join-Path $Directory "Flee.Next.$version.snupkg"
+$package = Join-Path $Directory "FleeNext.$version.nupkg"
+$symbols = Join-Path $Directory "FleeNext.$version.snupkg"
 $tag = "v$version"
 $api = 'https://api.github.com/repos/Liwoj/Flee'
 $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; Accept = 'application/vnd.github+json' }

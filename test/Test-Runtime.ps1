@@ -11,7 +11,7 @@ $Output = [IO.Path]::GetFullPath($Output, $PWD.Path)
 $reports = "$Output/reports/$Framework"
 $asset = if ($Framework -eq 'net48') { 'netstandard2.0' } else { 'net10.0' }
 $null = New-Item $reports -ItemType Directory -Force
-$package = Get-Item -LiteralPath "$Output/package/Flee.Next.$Version.nupkg"
+$package = Get-Item -LiteralPath "$Output/package/FleeNext.$Version.nupkg"
 
 # Keep Debug coverage and run the Release suite against the actual candidate.
 $assembly = "$reports/Flee.dll"
@@ -53,7 +53,7 @@ if ($LASTEXITCODE) {
     throw "Consumer build failed on $Framework."
 }
 
-$restored = Get-FileHash "$Output/packages/$Framework/flee.next/$Version/flee.next.$Version.nupkg"
+$restored = Get-FileHash "$Output/packages/$Framework/fleenext/$Version/fleenext.$Version.nupkg"
 if ($restored.Hash -ne (Get-FileHash $package.FullName).Hash) { throw 'Restored a different package.' }
 $bin = "$work/bin/Release/$Framework"
 $expected = Get-FileHash $assembly

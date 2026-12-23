@@ -43,6 +43,8 @@ Assert-Equal $first.BaseRevision 'f3b4fe20653f8ab13657e136755c1885cf8fde7e'
 Assert-Equal $first.BaseVersion '2.0.0'
 Assert-Equal $first.TargetRevision $snapshot
 Assert-Equal $first.Version '2.0.1'
+Assert-Equal $first.Notes.StartsWith('## FleeNext 2.0.1') $true
+Assert-Equal $first.Notes.Contains('Define the NuGet package identity') $true
 Assert-Equal ([regex]::Matches($first.Notes, '(?m)^- ').Count) 13
 foreach ($issue in 1,2,3,4,6,7,8,9,10,11,12,13,15,21) {
     Assert-Equal $first.Notes.Contains("[#$issue](https://github.com/Liwoj/Flee/issues/$issue)") $true

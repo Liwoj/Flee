@@ -79,9 +79,9 @@ function Assert-Symbols($framework) {
 
 $zip = [IO.Compression.ZipFile]::OpenRead($Symbols)
 try {
-    $reader = [IO.StreamReader]::new((Open-Entry $zip 'Flee.Next.nuspec'))
+    $reader = [IO.StreamReader]::new((Open-Entry $zip 'FleeNext.nuspec'))
     try { $meta = ([xml]$reader.ReadToEnd()).package.metadata } finally { $reader.Dispose() }
-    if ($meta.id -cne 'Flee.Next' -or $meta.version -cne $Version -or
+    if ($meta.id -cne 'FleeNext' -or $meta.version -cne $Version -or
         $meta.packageTypes.packageType.name -cne 'SymbolsPackage' -or
         $meta.repository.url -cne 'https://github.com/Liwoj/Flee' -or $meta.repository.commit -cne $Revision) {
         throw 'Unexpected symbol package identity, type or revision.'
