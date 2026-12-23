@@ -42,9 +42,30 @@ $release.Notes
 - Start preview and RC numbering at 1 for each target, e.g. `2.0.1-preview.1` → `2.0.1-rc.1` → `2.0.1`.
   Use immutable `v<version>` tags. Never reuse a published version or publish `0.0.0-local`.
 
+## Prepare a draft
+
+Run **Actions → Prepare release → Run workflow** on `master`. Keep **Validate without
+creating a draft** checked first. Review the proposed version, changes and validation
+summary. The run pins the dispatch SHA and checks for conflicting tags and releases.
+
+For a real draft, dispatch again with the same channel and bump, unchecking the box.
+Each dispatch validates its own build. Check the commit again if `master` moved.
+Only the draft job can write. Edit the draft text freely. Keep the target, version
+and files unchanged. No tag or NuGet publication is part of preparation.
+
+- Keep the successful run and its `release-record/candidate.json` for approval.
+  It records the commit, draft ID, candidate artifact ID and SHA-256 of the package,
+  symbols and source archive. A dry run has no draft ID.
+- After failure or cancellation, inspect Releases before a fresh dispatch. An upload
+  failure may leave a partial draft. Delete only the confirmed unpublished draft
+  for that run, after saving any edited notes. Never reuse a published version,
+  replace individual assets or delete a tag. If a tag exists, investigate before retrying.
+- If the record expires before approval, replace the draft through a fresh run.
+  Use `pwsh -NoProfile -File ./test/Test-ReleaseDraft.ps1` to test the draft API locally with doubles.
+
 ## Verify the candidate
 
-Use a clean checkout, Git, PowerShell 7+, .NET 10 and 11 SDKs, ICU on Linux and
+Use a clean checkout, Git, PowerShell 7.4+, .NET 10 and 11 SDKs, ICU on Linux and
 the .NET Framework 4.8 Developer Pack and runtime on Windows.
 Keep disposable local output under `.scratch/` and exclude it in `.git/info/exclude`.
 
@@ -64,7 +85,8 @@ foreach ($framework in $hosts) {
 Before merging, require [CI](../../.github/workflows/ci.yml) to pass the commit check,
 package validation and all five runtime jobs.
 
-CI packs once. Windows and Linux test Debug and Release, then run a consumer
+CI packs once and checks each portable PDB against the DLL, Source Link revision and source hashes.
+Windows and Linux test a Debug build and the packaged Release DLL, then run a consumer
 against the same package. Expect `netstandard2.0` on .NET Framework 4.8 and
 `net10.0` on both modern runtimes. Inspect the uploaded TRX files and logs on failure.
 Release workflows call CI with the candidate version and reuse its `candidate` artifact.

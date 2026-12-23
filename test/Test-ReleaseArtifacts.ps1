@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+#Requires -Version 7.4
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Package,
@@ -70,7 +70,10 @@ try {
     }
 
     $project = [xml][IO.File]::ReadAllText((Join-Path $root 'src/Flee/Flee.csproj'))
-    foreach ($framework in $project.Project.PropertyGroup.TargetFrameworks.Split(';')) {
+    $frameworks = $project.Project.PropertyGroup.TargetFrameworks.Split(';')
+    & "$PSScriptRoot/Test-ReleaseSymbols.ps1" -Symbols ([IO.Path]::ChangeExtension($Package, 'snupkg')) `
+        -Package $packageZip -Frameworks $frameworks -Sources $files -Version $ExpectedVersion -Revision $revision
+    foreach ($framework in $frameworks) {
         $binary = "lib/$framework/Flee.dll"
         $entry = $packageZip.GetEntry($binary)
         if (!$entry.Length) { throw "Missing or empty entry $binary" }
@@ -79,6 +82,7 @@ try {
 
     $sourceZip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $SourceArchive).Path)
     try {
+        if ($sourceZip.Comment -cne $revision) { throw 'Source ZIP does not identify the release commit.' }
         $notices = @('LICENSE', 'LICENSES/GPL-3.0.txt', 'LICENSES/Grammatica.txt', 'NOTICE.md', 'README.md')
         foreach ($file in $notices + $files) {
             $expected = [IO.File]::ReadAllText((Join-Path $root $file)).Replace("`r`n", "`n")

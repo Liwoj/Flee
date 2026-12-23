@@ -18,7 +18,8 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\..\src\Flee\Flee.csproj" />
+        <ProjectReference Include="..\..\src\Flee\Flee.csproj" Condition="'$(FleeTestAssembly)' == ''" />
+        <Reference Include="Flee" HintPath="$(FleeTestAssembly)" Condition="'$(FleeTestAssembly)' != ''" />
     </ItemGroup>
 
 </Project>

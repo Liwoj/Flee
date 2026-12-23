@@ -13,11 +13,18 @@ $asset = if ($Framework -eq 'net48') { 'netstandard2.0' } else { 'net10.0' }
 $null = New-Item $reports -ItemType Directory -Force
 $package = Get-Item -LiteralPath "$Output/package/Flee.Next.$Version.nupkg"
 
+# Keep Debug coverage and run the Release suite against the actual candidate.
+$assembly = "$reports/Flee.dll"
+$zip = [IO.Compression.ZipFile]::OpenRead($package.FullName)
+try { [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry("lib/$asset/Flee.dll"), $assembly) }
+finally { $zip.Dispose() }
+
 foreach ($config in 'Debug', 'Release') {
     $log = "$reports/$config.log"
     $trx = "$reports/$config.trx"
     if (Test-Path $trx) { throw "Use a fresh output directory. $trx already exists." }
-    dotnet test "$PSScriptRoot/Flee.Test/Flee.Test.csproj" -c $config "-p:FleeTestFramework=$Framework" `
+    $reference = if ($config -eq 'Release') { $assembly } else { '' }
+    dotnet test "$PSScriptRoot/Flee.Test/Flee.Test.csproj" "-p:FleeTestAssembly=$reference" -c $config "-p:FleeTestFramework=$Framework" `
         -p:GeneratePackageOnBuild=false --results-directory $reports --logger "trx;LogFileName=$config.trx" *> $log
     if ($LASTEXITCODE) {
         Get-Content $log -Tail 30
@@ -26,7 +33,8 @@ foreach ($config in 'Debug', 'Release') {
     $counts = ([xml][IO.File]::ReadAllText($trx)).TestRun.ResultSummary.Counters
     if ([int]$counts.passed -lt 1) { throw "No passing tests on $Framework in $config." }
 
-    $expected = Get-FileHash "$root/src/Flee/bin/$config/$asset/Flee.dll"
+    $expected = if ($config -eq 'Release') { Get-FileHash $assembly }
+                else { Get-FileHash "$root/src/Flee/bin/Debug/$asset/Flee.dll" }
     $actual = Get-FileHash "$PSScriptRoot/Flee.Test/bin/$config/$Framework/Flee.dll"
     if ($actual.Hash -ne $expected.Hash) { throw "Expected $asset in the $Framework test output." }
     "$config $Framework using $asset. Passed $($counts.passed) of $($counts.total) tests." | Tee-Object -FilePath $log -Append
@@ -48,13 +56,7 @@ if ($LASTEXITCODE) {
 $restored = Get-FileHash "$Output/packages/$Framework/flee.next/$Version/flee.next.$Version.nupkg"
 if ($restored.Hash -ne (Get-FileHash $package.FullName).Hash) { throw 'Restored a different package.' }
 $bin = "$work/bin/Release/$Framework"
-$zip = [IO.Compression.ZipFile]::OpenRead($package.FullName)
-try {
-    $stream = $zip.GetEntry("lib/$asset/Flee.dll").Open()
-    try { $expected = Get-FileHash -InputStream $stream }
-    finally { $stream.Dispose() }
-}
-finally { $zip.Dispose() }
+$expected = Get-FileHash $assembly
 if ($expected.Hash -ne (Get-FileHash "$bin/Flee.dll").Hash) { throw "Wrong DLL for $Framework." }
 
 "Consumer $Framework using $($package.Name) lib/$asset/Flee.dll" | Tee-Object -FilePath $log -Append

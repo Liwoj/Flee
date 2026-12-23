@@ -1,0 +1,151 @@
+name: Prepare release
+run-name: ${{ inputs.dry_run && 'Dry run' || 'Draft' }} · ${{ inputs.channel }} · ${{ inputs.bump }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Release channel
+        required: true
+        type: choice
+        options: [preview, rc, stable]
+        default: preview
+      bump:
+        description: Minimum version bump
+        required: true
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+      dry_run:
+        description: Validate without creating a draft
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flee-next-release
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.proposal.outputs.version }}
+      notes_id: ${{ steps.notes.outputs.artifact-id }}
+    steps:
+      - name: Require master
+        if: github.ref != 'refs/heads/master' || github.repository != 'Liwoj/Flee'
+        run: exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Restore git-cliff
+        shell: pwsh
+        run: ./tools/Restore-Tools.ps1 -Tool git-cliff
+      - name: Propose version and release notes
+        id: proposal
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNEL: ${{ inputs.channel }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          $release = ./tools/Get-ReleaseProposal.ps1 -Target $env:GITHUB_SHA -Channel $env:CHANNEL -Bump $env:BUMP
+          if (!$release.Version) { throw 'No releasable changes.' }
+          ./tools/Test-ReleaseVersion.ps1 -Version $release.Version
+          "version=$($release.Version)" >> $env:GITHUB_OUTPUT
+          "$($release.Bump) from $($release.BaseVersion) · $($release.BaseRevision)..$($release.TargetRevision)" >> $env:GITHUB_STEP_SUMMARY
+          $release.Notes >> $env:GITHUB_STEP_SUMMARY
+          $release.Notes | Set-Content notes.md -NoNewline
+      - id: notes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: notes.md
+          if-no-files-found: error
+
+  validate:
+    needs: propose
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.propose.outputs.version }}
+
+  draft:
+    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/master' }}
+    needs: [propose, validate]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    outputs:
+      draft_id: ${{ steps.create.outputs.draft_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.validate.outputs.candidate_id }}
+          merge-multiple: true
+          path: artifacts/package
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.propose.outputs.notes_id }}
+          merge-multiple: true
+          path: artifacts/notes
+      - name: Create unpublished draft and verify uploaded files
+        id: create
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.propose.outputs.version }}
+          HASHES: ${{ needs.validate.outputs.hashes }}
+        run: |
+          $id = ./tools/New-ReleaseDraft.ps1 -Version $env:VERSION -Hashes $env:HASHES -Directory artifacts/package -Notes artifacts/notes/notes.md
+          "draft_id=$id" >> $env:GITHUB_OUTPUT
+
+  review:
+    needs: [propose, validate, draft]
+    if: >-
+      ${{ !cancelled() && needs.validate.result == 'success' &&
+          ((inputs.dry_run && needs.draft.result == 'skipped') || needs.draft.result == 'success') }}
+    runs-on: ubuntu-latest
+    outputs:
+      manifest: ${{ steps.record.outputs.manifest }}
+    steps:
+      - name: Record validated candidate
+        id: record
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.propose.outputs.version }}
+          CANDIDATE_ID: ${{ needs.validate.outputs.candidate_id }}
+          HASHES: ${{ needs.validate.outputs.hashes }}
+          DRAFT_ID: ${{ needs.draft.outputs.draft_id }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          $dry = [bool]::Parse($env:DRY_RUN)
+          if (!$env:CANDIDATE_ID -or !$env:HASHES -or (!$dry -and !$env:DRAFT_ID)) { throw 'Incomplete candidate.' }
+          $record = [ordered]@{
+            version = $env:VERSION
+            commit = $env:GITHUB_SHA
+            candidateId = $env:CANDIDATE_ID
+            draftId = $env:DRAFT_ID
+            dryRun = $dry
+            sha256 = $env:HASHES | ConvertFrom-Json
+          }
+          "manifest=$($record | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
+          $record | ConvertTo-Json | Set-Content candidate.json
+          '### API, source, symbols and all five runtime jobs passed' >> $env:GITHUB_STEP_SUMMARY
+          '~~~json' >> $env:GITHUB_STEP_SUMMARY
+          Get-Content candidate.json >> $env:GITHUB_STEP_SUMMARY
+          '~~~' >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-record
+          path: candidate.json
+          if-no-files-found: error

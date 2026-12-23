@@ -3,6 +3,9 @@
 ###############################################################################
 * text=auto
 
+# Source Link downloads the exact Git blobs, including their line endings.
+src/Flee/**/*.cs text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #
