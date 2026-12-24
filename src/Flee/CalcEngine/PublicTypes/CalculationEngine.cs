@@ -156,6 +156,11 @@ namespace Flee.CalcEngine.PublicTypes
             _myDependencies.ReplaceDependency(oldPair, pair);
             _myNameNodeMap[headName] = pair;
 
+            if (!object.ReferenceEquals(resultType, typeof(int)) && _myDependencies.HasDependency(pair, pair))
+            {
+                throw new CircularReferenceException(headName);
+            }
+
             // Let the pair store the result of its expression
             pair.Recalculate();
         }

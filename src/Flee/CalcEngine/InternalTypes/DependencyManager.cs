@@ -109,6 +109,12 @@ namespace Flee.CalcEngine.InternalTypes
             return copy;
         }
 
+        public bool HasDependency(T tail, T head)
+        {
+            IDictionary<T, object> innerDict = this.GetInnerDictionary(tail);
+            return innerDict != null && innerDict.ContainsKey(head);
+        }
+
         public T[] GetTails()
         {
             T[] arr = new T[_myDependentsMap.Keys.Count];

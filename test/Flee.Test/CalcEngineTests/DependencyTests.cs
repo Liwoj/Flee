@@ -407,6 +407,32 @@ namespace Flee.Test.CalcEngineTests
             Assert.Throws<CircularReferenceException>(() => engine.BatchLoad(cycleLoader));
         }
 
+        [Test]
+        public void NonIntSelfReferencingAtomThrowsCircularReferenceExceptionAndRollsBack()
+        {
+            var engine = new CalculationEngine();
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.Throws<CircularReferenceException>(() => engine.Add("a", "a + 1.5", context));
+                Assert.That(engine.Contains("a"), Is.False);
+
+                Assert.Throws<CircularReferenceException>(() => engine.Add("b", "b + 1L", context));
+                Assert.That(engine.Contains("b"), Is.False);
+
+                Assert.Throws<CircularReferenceException>(() => engine.Add("s", "s + \"x\"", context));
+                Assert.That(engine.Contains("s"), Is.False);
+
+                Assert.That(engine.Count, Is.Zero);
+            }
+
+            // Engine remains usable after rolled-back self-references.
+            engine.Add("a", "2.5", context);
+            Assert.That(engine.GetResult<double>("a"), Is.EqualTo(2.5));
+        }
+
         public sealed class BatchShadowOwner
         {
             public int x { get; set; }
