@@ -62,8 +62,8 @@ namespace Flee.ExtensionMethodTests
         [Test]
         public void TestExtensionMethodCallOnPropertyWithArgumentsOnOverload()
         {
-            var result = GetExpressionContext().CompileDynamic("Sub.SayHello(\"!!!\")").Evaluate();
-            Assert.That(result, Is.EqualTo("Hello SubWorld!!!"));
+            var result = GetExpressionContext().CompileDynamic("Sub.SayHello(true)").Evaluate();
+            Assert.That(result, Is.EqualTo("Hello dear SubWorld"));
         }
 
         /// <summary>

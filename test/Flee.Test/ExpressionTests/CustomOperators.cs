@@ -113,7 +113,9 @@ namespace Flee.Test.ExpressionTests
             context.Variables.Add("m2", m2);
 
             var message = "ArithmeticElement: Operation 'Subtract' is not defined for types 'Derived' and 'OtherDerived'";
-            Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("m1 - m2"), message);
+            var ex = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("m1 - m2"));
+            Assert.That(ex?.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+            Assert.That(ex?.Message, Is.EqualTo(message));
         }
 
         [Test]

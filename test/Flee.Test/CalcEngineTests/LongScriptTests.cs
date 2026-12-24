@@ -8,10 +8,7 @@ namespace Flee.Test.CalcEngineTests
     [TestFixture]
     public class LongScriptTests
     {
-        private SimpleCalcEngine _myEngine;
-
-
-		public class TestFunction
+        public class TestFunction
         {
 			static public Decimal Price(String s)
             {
@@ -24,21 +21,15 @@ namespace Flee.Test.CalcEngineTests
             }
         }
 
-        public LongScriptTests()
+        private static ExpressionContext CreateContext()
         {
-            var engine = new SimpleCalcEngine();
             var context = new ExpressionContext();
             context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
-			context.Imports.AddType(typeof(TestFunction));
-			context.Imports.AddType(typeof(Math));
-			//            context.Imports.AddType(typeof(Math), "math");
-
-			//' add convert methods e.g. .ToInt64, .ToString, .ToDateTime...  https://msdn.microsoft.com/en-us/library/system.convert.aspx?f=255&MSPPError=-2147217396 
-			context.Imports.AddType(typeof(Convert));
-			context.Imports.AddType(typeof(string));
-
-			engine.Context = context;
-            _myEngine = engine;
+            context.Imports.AddType(typeof(TestFunction));
+            context.Imports.AddType(typeof(Math));
+            context.Imports.AddType(typeof(Convert));
+            context.Imports.AddType(typeof(string));
+            return context;
         }
 
         [Test]
@@ -60,7 +51,7 @@ namespace Flee.Test.CalcEngineTests
 	)
 )";
 			
-			var expr = _myEngine.Context.CompileDynamic(script);
+			var expr = CreateContext().CompileDynamic(script);
 			var result = expr.Evaluate();
 
 			Assert.That(result, Is.EqualTo(84.0d));
@@ -91,7 +82,7 @@ If(""A"" = ""A"",
 	),0
   )
 ";
-			var expr = _myEngine.Context.CompileDynamic(script);
+			var expr = CreateContext().CompileDynamic(script);
 			var result = expr.Evaluate();
 
 			Assert.That(result, Is.EqualTo(84.0d));
@@ -108,7 +99,7 @@ IF(2.1 > 2.1 AND 2.1 <= 2.1, 2.1, 2.1))),
 IF(2.1 > 2.1, 2.1, 
 IF(2.1 > 2.1 AND 2.1 <= 2.1, 2.1, 
 IF(2.1 > 2.1 AND 2.1 <= 2.1, 2.1, 2.1))))";
-			var expr = _myEngine.Context.CompileDynamic(script);
+			var expr = CreateContext().CompileDynamic(script);
 			var result = expr.Evaluate();
 
 			Assert.That(Convert.ToDecimal(result), Is.EqualTo(2.1d));
@@ -124,7 +115,7 @@ AND (5*6+13-6*9-3+1+2+3+4+5+6+7+8 = 5+6+7+8+9+1+2+3+4+5+6+1+2+3+4+9-48 OR 6+5+2+
 ,
 1.4d,2.6d
 )";
-			var expr = _myEngine.Context.CompileDynamic(script);
+			var expr = CreateContext().CompileDynamic(script);
 			var result = expr.Evaluate();
 
 			Assert.That(result, Is.EqualTo(2.6d));
@@ -147,17 +138,10 @@ if(ceiling(First(6.29,if(6.39<100.01,6.39*0.66,6.39*.25)))-.01 = 90.99, ceiling(
 		[Test]
 		public void CrashTest()
 		{
-			_myEngine.Context.Options.RealLiteralDataType = RealLiteralDataType.Decimal;
-			bool gotex = false;
-			try
-			{
-				var e = _myEngine.Context.CompileDynamic(crashscript);
-			}
-			catch (ExpressionCompileException e)
-            {
-				gotex = true;
-            }
-			Assert.That(gotex, Is.True);
+			var context = CreateContext();
+			context.Options.RealLiteralDataType = RealLiteralDataType.Decimal;
+			var ex = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(crashscript));
+			Assert.That(ex?.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
 		}
 
 
@@ -178,7 +162,7 @@ if(ceiling(First(6.29,if(6.39<100.01,6.39*0.66,6.39*.25)))-.01 = 90.99, ceiling(
 		[Test]
 		public void StringTest()
         {
-			var e = _myEngine.Context.CompileDynamic("\"TEST\".Substring(0,2)");
+			var e = CreateContext().CompileDynamic("\"TEST\".Substring(0,2)");
 			var result = e.Evaluate();
 
 			Assert.That(result, Is.EqualTo("TE"));
