@@ -147,7 +147,7 @@ namespace Flee.ExpressionElements
                 // Emit a compare of numeric operands
                 EmitChildWithConvert(MyLeftChild, binaryResultType, ilg, services);
                 EmitChildWithConvert(MyRightChild, binaryResultType, ilg, services);
-                EmitCompareOperation(ilg, _myOperation);
+                EmitCompareOperation(ilg, _myOperation, binaryResultType);
             }
             else if (this.AreBothChildrenOfType(typeof(bool)))
             {
@@ -173,7 +173,7 @@ namespace Flee.ExpressionElements
         {
             MyLeftChild.Emit(ilg, services);
             MyRightChild.Emit(ilg, services);
-            this.EmitCompareOperation(ilg, _myOperation);
+            EmitCompareOperation(ilg, _myOperation, MyLeftChild.ResultType);
         }
 
         private static void EmitStringEquality(FleeILGenerator ilg, LogicalCompareOperation op, IServiceProvider services)
@@ -215,10 +215,12 @@ namespace Flee.ExpressionElements
         /// </summary>
         /// <param name="ilg"></param>
         /// <param name="op"></param>
-        private void EmitCompareOperation(FleeILGenerator ilg, LogicalCompareOperation op)
+        /// <param name="operandType">The operand type after numeric promotion.</param>
+        private static void EmitCompareOperation(FleeILGenerator ilg, LogicalCompareOperation op, Type operandType)
         {
-            OpCode ltOpcode = this.GetCompareGTLTOpcode(false);
-            OpCode gtOpcode = this.GetCompareGTLTOpcode(true);
+            bool unsigned = operandType == typeof(uint) || operandType == typeof(ulong);
+            OpCode ltOpcode = unsigned ? OpCodes.Clt_Un : OpCodes.Clt;
+            OpCode gtOpcode = unsigned ? OpCodes.Cgt_Un : OpCodes.Cgt;
 
             switch (op)
             {
@@ -249,51 +251,6 @@ namespace Flee.ExpressionElements
                 default:
                     Debug.Fail("Unknown op type");
                     break;
-            }
-        }
-
-        /// <summary>
-        /// Get the correct greater/less than opcode
-        /// </summary>
-        /// <param name="greaterThan"></param>
-        /// <returns></returns>
-        private OpCode GetCompareGTLTOpcode(bool greaterThan)
-        {
-            Type leftType = MyLeftChild.ResultType;
-
-            if (object.ReferenceEquals(leftType, MyRightChild.ResultType))
-            {
-                if (object.ReferenceEquals(leftType, typeof(UInt32)) | object.ReferenceEquals(leftType, typeof(UInt64)))
-                {
-                    if (greaterThan == true)
-                    {
-                        return OpCodes.Cgt_Un;
-                    }
-                    else
-                    {
-                        return OpCodes.Clt_Un;
-                    }
-                }
-                else
-                {
-                    return GetCompareOpcode(greaterThan);
-                }
-            }
-            else
-            {
-                return GetCompareOpcode(greaterThan);
-            }
-        }
-
-        private static OpCode GetCompareOpcode(bool greaterThan)
-        {
-            if (greaterThan == true)
-            {
-                return OpCodes.Cgt;
-            }
-            else
-            {
-                return OpCodes.Clt;
             }
         }
     }
