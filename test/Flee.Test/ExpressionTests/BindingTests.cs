@@ -481,6 +481,47 @@ namespace Flee.Test.ExpressionTests
             public T Read<T>() => default!;
         }
 
+        [Test]
+        public void QualifiedNamespaceAccessDoesNotFallBackToVariablesAtomsOrOnDemandFunctions()
+        {
+            var context = new ExpressionContext();
+            context.Imports.AddType(typeof(Math), "Math");
+            context.Variables["x"] = 42;
+
+            bool varResolverCalled = false;
+            bool funcResolverCalled = false;
+            context.Variables.ResolveVariableType += (_, args) =>
+            {
+                varResolverCalled = true;
+                args.VariableType = typeof(int);
+            };
+            context.Variables.ResolveFunction += (_, args) =>
+            {
+                funcResolverCalled = true;
+                args.ReturnType = typeof(int);
+            };
+
+            var engine = new Flee.CalcEngine.PublicTypes.CalculationEngine();
+            engine.Add("atom", "10", new ExpressionContext());
+
+            using (Assert.EnterMultipleScope())
+            {
+                var varErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("Math.x"));
+                Assert.That(varErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var dynVarErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("Math.missingVar"));
+                Assert.That(dynVarErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+                Assert.That(varResolverCalled, Is.False);
+
+                var funcErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("Math.foo()"));
+                Assert.That(funcErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+                Assert.That(funcResolverCalled, Is.False);
+
+                var atomErr = Assert.Throws<ExpressionCompileException>(() => engine.Add("other", "Math.atom", context));
+                Assert.That(atomErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+            }
+        }
+
         public interface IBaseRedecl { object Prop { get; } object Method(int x); object this[int i] { get; } }
         public interface IRedeclaringInterface : IBaseRedecl
         {

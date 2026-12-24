@@ -75,7 +75,7 @@ namespace Flee.ExpressionElements.MemberElements
             }
 
             // No methods with this name exist; try to bind to an on-demand function
-            if (MyPrevious == null)
+            if (MyPrevious == null && MyImport == null)
             {
                 _myOnDemandFunctionReturnType = MyContext.Variables.ResolveOnDemandFunction(MyName, argTypes);
             }

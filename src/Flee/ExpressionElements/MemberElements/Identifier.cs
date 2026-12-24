@@ -58,23 +58,26 @@ namespace Flee.ExpressionElements.MemberElements
                 return;
             }
 
-            // Try to find a variable with our name
-            _myVariableType = MyContext.Variables.GetVariableTypeInternal(MyName);
-
-            // Variables are only usable as the first element
-            if (MyPrevious == null && (_myVariableType != null))
+            // Variables and CalculationEngine atoms are only usable as unqualified first elements
+            if (MyPrevious == null && MyImport == null)
             {
-                this.AddReferencedVariable(MyPrevious);
-                return;
-            }
+                // Try to find a variable with our name
+                _myVariableType = MyContext.Variables.GetVariableTypeInternal(MyName);
 
-            CalculationEngine ce = MyContext.CalculationEngine;
+                if (_myVariableType != null)
+                {
+                    this.AddReferencedVariable(MyPrevious);
+                    return;
+                }
 
-            if (MyPrevious == null && ce != null && ce.HasTail(MyName))
-            {
-                ce.AddDependency(MyName, MyContext);
-                _myCalcEngineReferenceType = ce.ResolveTailType(MyName);
-                return;
+                CalculationEngine ce = MyContext.CalculationEngine;
+
+                if (ce != null && ce.HasTail(MyName))
+                {
+                    ce.AddDependency(MyName, MyContext);
+                    _myCalcEngineReferenceType = ce.ResolveTailType(MyName);
+                    return;
+                }
             }
 
             if (MyPrevious == null)
