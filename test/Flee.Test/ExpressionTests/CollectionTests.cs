@@ -175,5 +175,56 @@ namespace Flee.Test.ExpressionTests
             Assert.That(inList.Evaluate(), Is.True);
             Assert.That(inMap.Evaluate(), Is.False);
         }
+
+        [Test]
+        public void CustomStructArraysLoadAndStoreInParamArraysCorrectly()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(StructArrayHelpers));
+            var guid = Guid.NewGuid();
+            context.Variables["pairs"] = new[] { new ValuePair(3, 4), new ValuePair(10, 20) };
+            context.Variables["guids"] = new[] { guid };
+            context.Variables["nullables"] = new int?[] { 7, null };
+            context.Variables["p1"] = new ValuePair(1, 2);
+            context.Variables["p2"] = new ValuePair(5, 6);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<ValuePair>("pairs[0]").Evaluate(), Is.EqualTo(new ValuePair(3, 4)));
+                Assert.That(context.CompileGeneric<int>("pairs[1].SumPair()").Evaluate(), Is.EqualTo(30));
+                Assert.That(context.CompileGeneric<Guid>("guids[0]").Evaluate(), Is.EqualTo(guid));
+                Assert.That(context.CompileGeneric<int?>("nullables[0]").Evaluate(), Is.EqualTo(7));
+                Assert.That(context.CompileGeneric<int?>("nullables[1]").Evaluate(), Is.Null);
+                Assert.That(context.CompileGeneric<int>("SumPairs(p1, p2)").Evaluate(), Is.EqualTo(14));
+            }
+        }
+    }
+
+    public readonly struct ValuePair
+    {
+        public int A { get; }
+        public int B { get; }
+
+        public ValuePair(int a, int b)
+        {
+            A = a;
+            B = b;
+        }
+    }
+
+    public static class StructArrayHelpers
+    {
+        public static int SumPair(this ValuePair pair) => pair.A + pair.B;
+
+        public static int SumPairs(params ValuePair[] pairs)
+        {
+            int sum = 0;
+            foreach (var pair in pairs)
+            {
+                sum += pair.A + pair.B;
+            }
+            return sum;
+        }
     }
 }

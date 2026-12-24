@@ -137,6 +137,7 @@ namespace Flee.InternalTypes
                 case TypeCode.Int16:
                     ilg.Emit(OpCodes.Ldelem_I2);
                     break;
+                case TypeCode.Char:
                 case TypeCode.UInt16:
                     ilg.Emit(OpCodes.Ldelem_U2);
                     break;
@@ -156,15 +157,19 @@ namespace Flee.InternalTypes
                 case TypeCode.Double:
                     ilg.Emit(OpCodes.Ldelem_R8);
                     break;
-                case TypeCode.Object:
                 case TypeCode.String:
                     ilg.Emit(OpCodes.Ldelem_Ref);
                     break;
                 default:
-                    // Must be a non-primitive value type
-                    ilg.Emit(OpCodes.Ldelema, elementType);
-                    ilg.Emit(OpCodes.Ldobj, elementType);
-                    return;
+                    if (elementType.IsValueType)
+                    {
+                        ilg.Emit(OpCodes.Ldelem, elementType);
+                    }
+                    else
+                    {
+                        ilg.Emit(OpCodes.Ldelem_Ref);
+                    }
+                    break;
             }
         }
 
@@ -179,6 +184,7 @@ namespace Flee.InternalTypes
                 case TypeCode.Boolean:
                     ilg.Emit(OpCodes.Stelem_I1);
                     break;
+                case TypeCode.Char:
                 case TypeCode.Int16:
                 case TypeCode.UInt16:
                     ilg.Emit(OpCodes.Stelem_I2);
@@ -197,13 +203,18 @@ namespace Flee.InternalTypes
                 case TypeCode.Double:
                     ilg.Emit(OpCodes.Stelem_R8);
                     break;
-                case TypeCode.Object:
                 case TypeCode.String:
                     ilg.Emit(OpCodes.Stelem_Ref);
                     break;
                 default:
-                    // Must be a non-primitive value type
-                    ilg.Emit(OpCodes.Stelem, elementType);
+                    if (elementType.IsValueType)
+                    {
+                        ilg.Emit(OpCodes.Stelem, elementType);
+                    }
+                    else
+                    {
+                        ilg.Emit(OpCodes.Stelem_Ref);
+                    }
                     break;
             }
         }
