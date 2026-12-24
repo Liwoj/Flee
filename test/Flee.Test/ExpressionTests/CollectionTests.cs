@@ -203,6 +203,61 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<int>("SumPairs(p1, p2)").Evaluate(), Is.EqualTo(14));
             }
         }
+
+        [Test]
+        public void InListSearchRejectsNonBooleanOverloadedEquality()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Variables["a"] = new TriStateValue(1);
+            context.Variables["b"] = new TriStateValue(2);
+            context.Variables["sql1"] = new System.Data.SqlTypes.SqlInt32(1);
+            context.Variables["sql2"] = new System.Data.SqlTypes.SqlInt32(2);
+            context.Variables["b1"] = new BoolEquatableValue(1);
+            context.Variables["b2"] = new BoolEquatableValue(2);
+
+            using (Assert.EnterMultipleScope())
+            {
+                var triErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("a in (b)"));
+                Assert.That(triErr?.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+
+                var sqlErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("sql1 in (sql2)"));
+                Assert.That(sqlErr?.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+
+                // Direct comparison still works and returns the overloaded operator's type.
+                Assert.That(context.CompileDynamic("a = b").Evaluate(), Is.TypeOf<TriStateResult>());
+
+                // Overloaded equality returning bool continues to work with list IN.
+                Assert.That(context.CompileGeneric<bool>("b1 in (b2, b1)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("b1 in (b2)").Evaluate(), Is.False);
+            }
+        }
+    }
+
+    public readonly struct TriStateResult
+    {
+        public bool Value { get; }
+        public TriStateResult(bool value) => Value = value;
+    }
+
+    public readonly struct TriStateValue
+    {
+        public int Value { get; }
+        public TriStateValue(int value) => Value = value;
+        public static TriStateResult operator ==(TriStateValue left, TriStateValue right) => new TriStateResult(left.Value == right.Value);
+        public static TriStateResult operator !=(TriStateValue left, TriStateValue right) => new TriStateResult(left.Value != right.Value);
+        public override bool Equals(object? obj) => obj is TriStateValue other && Value == other.Value;
+        public override int GetHashCode() => Value;
+    }
+
+    public readonly struct BoolEquatableValue
+    {
+        public int Value { get; }
+        public BoolEquatableValue(int value) => Value = value;
+        public static bool operator ==(BoolEquatableValue left, BoolEquatableValue right) => left.Value == right.Value;
+        public static bool operator !=(BoolEquatableValue left, BoolEquatableValue right) => left.Value != right.Value;
+        public override bool Equals(object? obj) => obj is BoolEquatableValue other && Value == other.Value;
+        public override int GetHashCode() => Value;
     }
 
     public readonly struct ValuePair

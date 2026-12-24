@@ -81,6 +81,11 @@ namespace Flee.ExpressionElements
             {
                 ce.Initialize(MyOperand, argumentElement, LogicalCompareOperation.Equal);
                 ce.Validate();
+
+                if (ce.ResultType != typeof(bool))
+                {
+                    base.ThrowCompileException(CompileErrorResourceKeys.CannotConvertType, CompileExceptionReason.TypeMismatch, ce.ResultType.Name, typeof(bool).Name);
+                }
             }
         }
 
