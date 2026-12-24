@@ -1,0 +1,143 @@
+---
+title: Variables
+description: Compile a rule with known input types, then supply fresh values each time you evaluate it.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/DeveloperGuide/Inventory.cs?raw';
+import checks from '@examples/csharp/DeveloperGuide/StockChecks.cs?raw';
+import results from '@examples/csharp/DeveloperGuide/stock-results.json';
+import Examples from '@components/Examples.astro';
+import variables from '@examples/language/variables.json';
+
+A warehouse can load a shipping rule from a trusted database at startup,
+long before the first order arrives. To compile the rule, FleeNext needs
+the **names and types** of its inputs. To evaluate it, FleeNext reads
+their **current values**.
+
+## Define a variable
+
+### Infer the type from a value
+
+When you already have the value, assign it through the indexer.
+The first assignment registers the name and infers its type from the value.
+
+```csharp
+context.Variables["weight"] = 2m;
+```
+
+In [Your first expression](../../getting-started/first-expression/), the
+`m` suffix makes the weight a `decimal`.
+
+### Declare the type first
+
+If the weight will arrive later, use this declaration **instead of** the
+first assignment.
+
+```csharp
+context.Variables.DefineVariable("weight", typeof(decimal));
+```
+
+You can now compile the shipping formula. Assign the actual weight through
+`context.Variables["weight"]` before the first evaluation. This also avoids
+using a placeholder such as zero that could be mistaken for real data.
+
+## Compile before the order arrives
+
+The warehouse accepts a request only when the quantity is positive and
+there is enough stock. Both inputs are integers. The constructor compiles
+the rule once for each inventory instance.
+
+<Code code={source} lang="csharp" title="Inventory.cs" />
+
+## Update the values
+
+Keep the same instance for successive checks. Seven items can ship when
+nine are available. When stock falls to five, the same request fails.
+Reducing the request to three makes it possible to ship again.
+
+<Code code={checks} lang="csharp" title="StockChecks.cs" />
+
+`StockChecks.Run()` returns <code>{JSON.stringify(results)}</code>.
+
+Each call replaces both values. The context holds mutable state, so avoid
+overlapping calls on the same instance.
+
+Try reading the first order in three ways. The host supplies the two
+variables. The language supplies `and` and the comparison operators,
+including `<>` for inequality.
+
+<Examples group={variables.groups.stock} />
+
+## Keep the declared type
+
+Use `GetVariableType("available")` on the variable collection to inspect
+the type known to the compiler. If you declared an `int`, supply an `int`
+even when a decimal value such as `7m` represents a whole number.
+
+Changing the value does not change the declared type. If the warehouse
+starts selling fractional quantities, declare decimal inputs in a fresh
+context and recompile the rule so the compiler can select the appropriate
+operations.
+
+## Null and default values
+
+An unknown name, a declared variable with no assigned value and an
+explicitly assigned `null` are different cases.
+
+- An unknown name causes `UndefinedName` during compilation unless another
+  source resolves it.
+- A first assignment of `null` cannot establish a type. Declare the type
+  first, for example with `context.Variables.DefineVariable("label", typeof(string))`.
+- An existing string variable can hold `null`. For an existing `int`,
+  assigning `null` resets the value to zero.
+
+:::caution[Supply every input before evaluation]
+In FleeNext 2.0.1-preview.2, reading an unassigned `int` can throw
+`NullReferenceException`. Assigning an incompatible value can cause
+`InvalidCastException` later during evaluation.
+
+With [the fix for #78](https://github.com/Liwoj/Flee/issues/78), a declared
+`int` starts at zero and the indexer rejects incompatible values immediately
+with `ArgumentException`. In either case, set the actual inputs before evaluating.
+:::
+
+A shipping label can be absent, empty, or contain the word "null".
+The first row returns a missing string because `show` is false.
+
+<Examples group={variables.groups.labels} />
+
+## Manage the collection
+
+These operations are available on `context.Variables`.
+
+| Member | Use |
+| --- | --- |
+| `[name]` | Read a value, register a new name from a value or update an existing value. |
+| `Add(name, value)` | Register a new variable. A duplicate name raises `ArgumentException`. |
+| `DefineVariable(name, type)` | Register the type before a value is available. |
+| `ContainsKey(name)` | Check whether a name is registered. |
+| `GetVariableType(name)` | Look up the declared type. |
+| `Remove(name)` | Remove one registration. |
+| `Clear()` | Remove all registrations. |
+
+## Common mistakes
+
+- **Compiling too early.** Declare all inputs or provide a type resolver
+  before compiling. A return type such as `bool` cannot supply missing input types.
+- **Removing inputs to reset a calculation.** Update the values instead.
+  Removing a registration leaves the compiled expression in place. Without
+  a value resolver, a removed integer input can silently read as zero.
+- **Reusing a previous order's input.** Assign every input for the new order.
+  A value stays in the collection until you change or remove it.
+
+## Other ways to supply variables
+
+When values live in another data source, the host can handle two events on
+`context.Variables`. `ResolveVariableType` supplies the type of an unresolved
+name during compilation. `ResolveVariableValue` supplies its value when the
+expression reads it. Use these callbacks when you want to look up inputs
+on demand.
+
+See [Arithmetic and precedence](../../language/arithmetic/) for how numeric
+types affect results.

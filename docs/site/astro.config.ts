@@ -23,5 +23,10 @@ export default defineConfig({
     editLink: { baseUrl: 'https://github.com/Liwoj/Flee/edit/master/docs/site/' },
     components: { Footer: './src/components/Footer.astro' },
     customCss: ['./src/styles.css'],
+    sidebar: [
+      { label: 'Getting Started', items: ['getting-started/first-expression'] },
+      { label: 'Expression Language', items: ['language/arithmetic'] },
+      { label: 'Developer Guide', items: ['developer-guide/variables'] },
+    ],
   })],
 });

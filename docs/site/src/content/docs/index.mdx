@@ -5,10 +5,28 @@ template: splash
 hero:
   title: Formula guide
   tagline: Compile a formula once. Evaluate it again as your data changes.
+  actions:
+    - text: Write your first expression
+      link: ./getting-started/first-expression/
+      icon: right-arrow
+    - text: Explore arithmetic
+      link: ./language/arithmetic/
+      variant: secondary
 ---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
 
 import release from '../../release.json';
 
 **Pilot guide · FleeNext {release.version}**
+
+<CardGrid>
+  <Card title="Writing formulas" icon="pencil">
+    When does division drop the fraction? Compare [numeric types and precedence](./language/arithmetic/) with the values your application supplies.
+  </Card>
+  <Card title="Building an application" icon="setting">
+    [Define variables](./developer-guide/variables/) to connect a formula to stock levels, shipping weights or other changing inputs.
+  </Card>
+</CardGrid>
 
 [NuGet package](https://www.nuget.org/packages/FleeNext) · [Source and issues](https://github.com/Liwoj/Flee)

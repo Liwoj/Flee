@@ -1,0 +1,78 @@
+---
+title: Your first expression
+description: Compile a shipping formula once and evaluate it for two parcels.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/GettingStarted/Program.cs?raw';
+import output from '@examples/csharp/GettingStarted/output.txt?raw';
+import release from '../../../release.json';
+
+A carrier charges 3.00 per shipment plus 1.25 per kilogram. The rate can
+change independently of your application. With FleeNext you can store the
+formula as text in a database, load it when the rate changes and compile
+it once. Each parcel then supplies just its weight.
+
+## Create a console application
+
+Use the .NET 10 SDK and a runtime that supports dynamic code generation.
+
+```sh
+dotnet new console -n FleeExample
+cd FleeExample
+```
+
+## Install FleeNext
+
+<Code lang="sh" code={`dotnet add package FleeNext --version ${release.version}`} />
+
+## Compile once, evaluate twice
+
+:::caution[Use trusted formulas]
+Expressions can call methods on objects you expose. Treat the formula as
+code. Restrict who can edit the database record and expose only the data
+and methods the formula needs. Pass parcel data through variables instead
+of inserting it into the formula text.
+:::
+
+Replace the contents of `Program.cs` with this example. The string assigned
+to `formula` stands in for the value you would read from the database, so
+you can run the example without setting up a database.
+
+<Code code={source} lang="csharp" title="Program.cs" />
+
+## Expected output
+
+Run `dotnet run`. On a system that uses a decimal point you should see
+
+<Code lang="text" code={output.trimEnd()} />
+
+Your machine may print `5,50` and `8,00`. The invariant `ParseCulture` tells
+FleeNext how to read the decimal points in the formula. The console formats
+the results using your system's culture.
+
+## How it works
+
+| API | Role in this example |
+| --- | --- |
+| `ExpressionContext` | Defines the names and parsing rules available to the formula. |
+| `Variables` | Registers `weight` as a decimal before compilation. The `m` suffix marks a decimal literal in both C# and the formula. |
+| `CompileGeneric<decimal>()` | Compiles the formula into executable code that returns a decimal. |
+| `Evaluate()` | Reads the current weight and calculates the shipping cost. |
+
+In this example, moving the first assignment to `weight` below `CompileGeneric`
+would cause an `UndefinedName` compilation error. The `decimal` in
+`CompileGeneric<decimal>` specifies the result type. The assignment supplies the type of `weight`.
+
+If you know the type but the parcel has not been weighed yet,
+[declare the type with `DefineVariable`](../../developer-guide/variables/#declare-the-type-first)
+and supply the weight before calling `Evaluate()`.
+
+Both calls use the same compiled expression. Changing the weight from 2 to
+4 adds two kilograms at 1.25 each. If the carrier changes the formula text,
+load the revised text and compile a new expression.
+
+## What's next?
+
+Explore [arithmetic and precedence](../../language/arithmetic/) or learn
+how to [bind multiple variables](../../developer-guide/variables/).
