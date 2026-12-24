@@ -60,7 +60,7 @@ namespace Flee.CalcEngine.PublicTypes
 
         private readonly string _myExpressionText;
         internal BatchLoadCompileException(string atomName, string expressionText, ExpressionCompileException innerException) : base(
-            $"Batch Load: The expression for atom '${atomName}' could not be compiled", innerException)
+            $"Batch Load: The expression for atom '{atomName}' could not be compiled", innerException)
         {
             _myAtomName = atomName;
             _myExpressionText = expressionText;

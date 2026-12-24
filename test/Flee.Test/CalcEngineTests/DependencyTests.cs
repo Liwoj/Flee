@@ -237,6 +237,7 @@ namespace Flee.Test.CalcEngineTests
             badLoader.Add("broken", "missingIdentifier + 1", new ExpressionContext());
             var compileError = Assert.Throws<BatchLoadCompileException>(() => engine.BatchLoad(badLoader));
             Assert.That(compileError?.AtomName, Is.EqualTo("broken"));
+            Assert.That(compileError?.Message, Is.EqualTo("Batch Load: The expression for atom 'broken' could not be compiled"));
             Assert.That(compileError?.InnerException, Is.TypeOf<ExpressionCompileException>());
             Assert.That(engine.Count, Is.Zero);
         }
