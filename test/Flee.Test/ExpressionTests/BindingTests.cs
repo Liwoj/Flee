@@ -382,6 +382,16 @@ namespace Flee.Test.ExpressionTests
             public static string Pick(ref object value) => "ref";
             public static string Pick(object? value) => "object";
         }
+
+        [Test]
+        public void OnDemandFunctionReturningVoidThrowsFunctionHasNoReturnValue()
+        {
+            var context = new ExpressionContext();
+            context.Variables.ResolveFunction += (_, args) => args.ReturnType = typeof(void);
+
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("doNothing()"));
+            Assert.That(error?.Reason, Is.EqualTo(CompileExceptionReason.FunctionHasNoReturnValue));
+        }
     }
 
     public static class MemberHolderExtensions

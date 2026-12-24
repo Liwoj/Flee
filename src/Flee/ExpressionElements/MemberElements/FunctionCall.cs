@@ -265,13 +265,10 @@ namespace Flee.ExpressionElements.MemberElements
         {
             base.Validate();
 
-            if ((_myOnDemandFunctionReturnType != null))
-            {
-                return;
-            }
+            Type returnType = _myOnDemandFunctionReturnType ?? this.Method.ReturnType;
 
             // Any function reference in an expression must return a value
-            if (object.ReferenceEquals(this.Method.ReturnType, typeof(void)))
+            if (object.ReferenceEquals(returnType, typeof(void)))
             {
                 base.ThrowCompileException(CompileErrorResourceKeys.FunctionHasNoReturnValue, CompileExceptionReason.FunctionHasNoReturnValue, MyName);
             }
