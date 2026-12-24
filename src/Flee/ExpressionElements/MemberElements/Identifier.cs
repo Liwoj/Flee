@@ -276,7 +276,13 @@ namespace Flee.ExpressionElements.MemberElements
         /// <param name="services"></param>
         private static void EmitLiteral(System.Reflection.FieldInfo fi, FleeILGenerator ilg, IServiceProvider services)
         {
-            object value = fi.GetValue(null);
+            object? value = fi.GetValue(null);
+            if (value == null)
+            {
+                ilg.Emit(OpCodes.Ldnull);
+                return;
+            }
+
             Type t = value.GetType();
             TypeCode code = Type.GetTypeCode(t);
             LiteralElement elem = default(LiteralElement);

@@ -14,6 +14,8 @@ namespace Flee.Test.ExpressionTests
         {
             public int Quantity { get; set; }
             public int Price = 3;
+            public const string? NullStringConst = null;
+            public const object? NullObjectConst = null;
             public static string Label => "abc";
             public static int Sum(params int[] values) => values.Sum();
             public static decimal Sum(params decimal[] values) => values.Sum();
@@ -178,6 +180,20 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<int>("CountObjects(names)").Evaluate(), Is.EqualTo(2));
                 Assert.That(context.CompileGeneric<string>("PickArrayOverload(names)").Evaluate(), Is.EqualTo("object[]"));
                 Assert.That(context.CompileGeneric<string>("PickElementArrayOverload(names)").Evaluate(), Is.EqualTo("IComparable[]"));
+            }
+        }
+
+        [Test]
+        public void NullConstFieldsCompileAndEvaluateToNull()
+        {
+            var context = new ExpressionContext();
+            context.Imports.AddType(typeof(Owner), "Owner");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<string?>("Owner.NullStringConst").Evaluate(), Is.Null);
+                Assert.That(context.CompileGeneric<object?>("Owner.NullObjectConst").Evaluate(), Is.Null);
+                Assert.That(context.CompileGeneric<bool>("Owner.NullStringConst = null").Evaluate(), Is.True);
             }
         }
     }
