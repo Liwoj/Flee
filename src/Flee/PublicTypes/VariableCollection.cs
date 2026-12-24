@@ -165,8 +165,10 @@ namespace Flee.PublicTypes
             if (expression != null)
             {
                 options = expression.Context.Options;
-                // Get its result type
-                variableValueType = options.ResultType;
+                // Get its compiled result type
+                variableValueType = expression is ICompiledExpression compiled
+                    ? compiled.CompiledResultType
+                    : options.ResultType;
 
                 // Create a variable that wraps the expression
 
@@ -212,7 +214,7 @@ namespace Flee.PublicTypes
             }
         }
 
-        private static void ValidateSetValueType(Type requiredType, object value)
+        internal static void ValidateSetValueType(Type requiredType, object value)
         {
             if (value == null)
             {
@@ -220,11 +222,15 @@ namespace Flee.PublicTypes
                 return;
             }
 
-            Type valueType = value.GetType();
+            ValidateValueType(requiredType, value.GetType());
+        }
 
-            if (requiredType.IsAssignableFrom(valueType) == false)
+        internal static void ValidateValueType(Type requiredType, Type valueType)
+        {
+            if (valueType == null || requiredType.IsAssignableFrom(valueType) == false)
             {
-                string msg = Utility.GetGeneralErrorMessage(GeneralErrorResourceKeys.VariableValueNotAssignableToType, valueType.Name, requiredType.Name);
+                string valueTypeName = valueType?.Name ?? "null";
+                string msg = Utility.GetGeneralErrorMessage(GeneralErrorResourceKeys.VariableValueNotAssignableToType, valueTypeName, requiredType.Name);
                 throw new ArgumentException(msg);
             }
         }
@@ -283,19 +289,15 @@ namespace Flee.PublicTypes
             {
                 if (variable is IGenericVariable<T> generic)
                 {
-                    return (T)generic.GetValue();
+                    return generic.GetValue();
                 }
             }
 
-            GenericVariable<T> result = new GenericVariable<T>();
-            GenericVariable<T> vTemp = new GenericVariable<T>();
             ResolveVariableValueEventArgs args = new ResolveVariableValueEventArgs(name, typeof(T));
             ResolveVariableValue?.Invoke(this, args);
 
             ValidateSetValueType(typeof(T), args.VariableValue);
-            vTemp.ValueAsObject = args.VariableValue;
-            result = vTemp;
-            return (T)result.GetValue();
+            return ReturnGenericValue<T>(args.VariableValue);
         }
 
         public T GetVirtualPropertyValueInternal<T>(string name, object component)

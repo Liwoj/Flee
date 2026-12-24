@@ -32,7 +32,7 @@ namespace Flee.InternalTypes
 
     internal interface IGenericVariable<T>
     {
-        object GetValue();
+        T GetValue();
     }
 
     internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
@@ -45,7 +45,7 @@ namespace Flee.InternalTypes
             return copy;
         }
 
-        public object GetValue()
+        public T GetValue()
         {
             return (T)_myExpression.Evaluate();
         }
@@ -53,10 +53,24 @@ namespace Flee.InternalTypes
         public object ValueAsObject
         {
             get { return _myExpression; }
-            set { _myExpression = value as IDynamicExpression; }
+            set
+            {
+                Utility.AssertNotNull(value, "value");
+                IDynamicExpression expr = value as IDynamicExpression;
+                if (expr == null)
+                {
+                    VariableCollection.ValidateSetValueType(typeof(IDynamicExpression), value);
+                }
+
+                Type resultType = expr is ICompiledExpression compiled
+                    ? compiled.CompiledResultType
+                    : expr.Context.Options.ResultType;
+                VariableCollection.ValidateValueType(typeof(T), resultType);
+                _myExpression = expr;
+            }
         }
 
-        public System.Type VariableType => _myExpression.Context.Options.ResultType;
+        public System.Type VariableType => typeof(T);
     }
 
     internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
@@ -69,7 +83,7 @@ namespace Flee.InternalTypes
             return copy;
         }
 
-        public object GetValue()
+        public T GetValue()
         {
             return _myExpression.Evaluate();
         }
@@ -77,24 +91,27 @@ namespace Flee.InternalTypes
         public object ValueAsObject
         {
             get { return _myExpression; }
-            set { _myExpression = (IGenericExpression<T>)value; }
+            set
+            {
+                Utility.AssertNotNull(value, "value");
+                VariableCollection.ValidateSetValueType(typeof(IGenericExpression<T>), value);
+                _myExpression = (IGenericExpression<T>)value;
+            }
         }
 
-        public System.Type VariableType => _myExpression.Context.Options.ResultType;
+        public System.Type VariableType => typeof(T);
     }
 
     internal class GenericVariable<T> : IVariable, IGenericVariable<T>
     {
-
-
-        public object MyValue;
+        public T MyValue;
         public IVariable Clone()
         {
             GenericVariable<T> copy = new GenericVariable<T> { MyValue = MyValue };
             return copy;
         }
 
-        public object GetValue()
+        public T GetValue()
         {
             return MyValue;
         }
@@ -112,7 +129,8 @@ namespace Flee.InternalTypes
                 }
                 else
                 {
-                    MyValue = value;
+                    VariableCollection.ValidateSetValueType(typeof(T), value);
+                    MyValue = (T)value;
                 }
             }
         }

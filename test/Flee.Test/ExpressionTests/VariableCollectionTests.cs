@@ -152,5 +152,158 @@ namespace Flee.Test.ExpressionTests
             Assert.That(pairs.Remove(pair), Is.True);
             Assert.That(pairs.Contains(pair), Is.False);
         }
+
+        [Test]
+        public void IndexerRejectsIncompatibleValueForDefinedVariable()
+        {
+            var context = new ExpressionContext();
+            context.Variables.DefineVariable("available", typeof(int));
+            context.Variables["available"] = 7;
+            var canShip = context.CompileGeneric<bool>("available > 0");
+
+            Assert.Throws<ArgumentException>(() => context.Variables["available"] = 7m);
+            Assert.That(context.Variables.GetVariableType("available"), Is.EqualTo(typeof(int)));
+            Assert.That(context.Variables["available"], Is.EqualTo(7));
+            Assert.That(canShip.Evaluate(), Is.True);
+        }
+
+        [Test]
+        public void IndexerRejectsIncompatibleValueForImplicitlyDefinedVariable()
+        {
+            var context = new ExpressionContext();
+            context.Variables["available"] = 7;
+            var canShip = context.CompileGeneric<bool>("available > 0");
+
+            Assert.Throws<ArgumentException>(() => context.Variables["available"] = 7m);
+            Assert.That(context.Variables.GetVariableType("available"), Is.EqualTo(typeof(int)));
+            Assert.That(context.Variables["available"], Is.EqualTo(7));
+            Assert.That(canShip.Evaluate(), Is.True);
+        }
+
+        [Test]
+        public void DefinedValueTypeVariableDefaultsToDefaultValue()
+        {
+            var context = new ExpressionContext();
+            context.Variables.DefineVariable("available", typeof(int));
+            var expr = context.CompileGeneric<int>("available + 1");
+
+            Assert.That(context.Variables["available"], Is.EqualTo(0));
+            Assert.That(expr.Evaluate(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void IndexerAllowsNullSubtypeAndNullableAssignments()
+        {
+            var context = new ExpressionContext();
+            context.Variables.DefineVariable("count", typeof(int));
+            context.Variables["count"] = 5;
+            context.Variables["count"] = null!;
+            Assert.That(context.Variables["count"], Is.EqualTo(0));
+
+            context.Variables.DefineVariable("flag", typeof(bool?));
+            context.Variables["flag"] = true;
+            Assert.That(context.Variables["flag"], Is.EqualTo(true));
+            context.Variables["flag"] = null!;
+            Assert.That(context.Variables["flag"], Is.Null);
+            Assert.Throws<ArgumentException>(() => context.Variables["flag"] = 1);
+            Assert.That(context.Variables["flag"], Is.Null);
+
+            context.Variables.DefineVariable("comparable", typeof(IComparable));
+            context.Variables["comparable"] = 42;
+            Assert.That(context.Variables["comparable"], Is.EqualTo(42));
+            context.Variables["comparable"] = "ok";
+            Assert.That(context.Variables["comparable"], Is.EqualTo("ok"));
+            Assert.Throws<ArgumentException>(() => context.Variables["comparable"] = new object());
+            Assert.That(context.Variables["comparable"], Is.EqualTo("ok"));
+        }
+
+        [Test]
+        public void ExpressionVariablesRejectIncompatibleReassignment()
+        {
+            var innerContext = new ExpressionContext();
+            innerContext.Options.ParseCulture = CultureInfo.InvariantCulture;
+            IDynamicExpression dynamicInt1 = innerContext.CompileDynamic("1 + 2");
+            IDynamicExpression dynamicInt2 = innerContext.CompileDynamic("4 + 5");
+            IDynamicExpression dynamicDouble = innerContext.CompileDynamic("1.5 + 2.5");
+
+            var context = new ExpressionContext();
+            context.Variables["dyn"] = dynamicInt1;
+            var dynOuter = context.CompileGeneric<int>("dyn + 1");
+            Assert.That(dynOuter.Evaluate(), Is.EqualTo(4));
+
+            context.Variables["dyn"] = dynamicInt2;
+            Assert.That(dynOuter.Evaluate(), Is.EqualTo(10));
+
+            Assert.Throws<ArgumentException>(() => context.Variables["dyn"] = dynamicDouble);
+            Assert.Throws<ArgumentException>(() => context.Variables["dyn"] = 42);
+            Assert.Throws<ArgumentNullException>(() => context.Variables["dyn"] = null!);
+            Assert.That(context.Variables["dyn"], Is.SameAs(dynamicInt2));
+            Assert.That(dynOuter.Evaluate(), Is.EqualTo(10));
+
+            IGenericExpression<int> genericInt1 = innerContext.CompileGeneric<int>("1 + 2");
+            IGenericExpression<int> genericInt2 = innerContext.CompileGeneric<int>("4 + 5");
+            IGenericExpression<double> genericDouble = innerContext.CompileGeneric<double>("1.5 + 2.5");
+
+            context.Variables["gen"] = genericInt1;
+            var genOuter = context.CompileGeneric<int>("gen + 1");
+            Assert.That(genOuter.Evaluate(), Is.EqualTo(4));
+
+            context.Variables["gen"] = genericInt2;
+            Assert.That(genOuter.Evaluate(), Is.EqualTo(10));
+
+            Assert.Throws<ArgumentException>(() => context.Variables["gen"] = genericDouble);
+            Assert.Throws<ArgumentException>(() => context.Variables["gen"] = 42);
+            Assert.Throws<ArgumentNullException>(() => context.Variables["gen"] = null!);
+            Assert.That(context.Variables["gen"], Is.SameAs(genericInt2));
+            Assert.That(genOuter.Evaluate(), Is.EqualTo(10));
+        }
+
+        [Test]
+        public void DynamicExpressionVariableUsesCompiledResultTypeAndPreservesDeclaredType()
+        {
+            var innerContext = new ExpressionContext();
+            innerContext.Options.ResultType = typeof(object);
+            IDynamicExpression objectExpr = innerContext.CompileDynamic("1 + 2");
+
+            var stringContext = new ExpressionContext();
+            IDynamicExpression stringExpr = stringContext.CompileDynamic("\"ok\"");
+
+            var context = new ExpressionContext();
+            context.Variables["dyn"] = objectExpr;
+            var outer = context.CompileDynamic("dyn");
+            Assert.That(context.Variables.GetVariableType("dyn"), Is.EqualTo(typeof(object)));
+            Assert.That(outer.Evaluate(), Is.EqualTo(3));
+
+            context.Variables["dyn"] = stringExpr;
+            Assert.That(context.Variables.GetVariableType("dyn"), Is.EqualTo(typeof(object)));
+            Assert.That(outer.Evaluate(), Is.EqualTo("ok"));
+
+            // Mutating Options.ResultType after compilation must not bypass type validation.
+            var intContext = new ExpressionContext();
+            IDynamicExpression intExpr = intContext.CompileDynamic("1");
+            context.Variables["num"] = intExpr;
+            var numOuter = context.CompileDynamic("num + 1");
+
+            IDynamicExpression badExpr = stringContext.CompileDynamic("\"bad\"");
+            badExpr.Context.Options.ResultType = typeof(int);
+
+            Assert.Throws<ArgumentException>(() => context.Variables["num"] = badExpr);
+            Assert.That(numOuter.Evaluate(), Is.EqualTo(2));
+
+            var untypedExpr = new UntypedDynamicExpression(new ExpressionContext());
+            Assert.Throws<ArgumentException>(() => context.Variables["num"] = untypedExpr);
+            Assert.That(numOuter.Evaluate(), Is.EqualTo(2));
+        }
+
+        private sealed class UntypedDynamicExpression : IDynamicExpression
+        {
+            public UntypedDynamicExpression(ExpressionContext context) => Context = context;
+            public object Evaluate() => 0;
+            public IExpression Clone() => this;
+            public ExpressionContext Context { get; }
+            public ExpressionInfo Info => null!;
+            public object Owner { get; set; } = null!;
+            public string Text => string.Empty;
+        }
     }
 }

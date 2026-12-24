@@ -30,11 +30,17 @@ using IDynamicExpression = Flee.PublicTypes.IDynamicExpression;
 
 namespace Flee.InternalTypes
 {
-    internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpression<T>
+    internal interface ICompiledExpression
+    {
+        Type CompiledResultType { get; }
+    }
+
+    internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpression<T>, ICompiledExpression
     {
         private readonly string _myExpression;
         private ExpressionContext _myContext;
         private ExpressionOptions _myOptions;
+        private Type _myCompiledResultType;
         private readonly ExpressionInfo _myInfo;
         private ExpressionEvaluator<T> _myEvaluator;
 
@@ -97,6 +103,7 @@ namespace Flee.InternalTypes
             }
 
             RootExpressionElement rootElement = new RootExpressionElement(topElement, options.ResultType);
+            _myCompiledResultType = options.ResultType;
 
             DynamicMethod dm = this.CreateDynamicMethod();
 
@@ -219,6 +226,8 @@ namespace Flee.InternalTypes
         }
 
         internal Type ResultType => _myOptions.ResultType;
+
+        Type ICompiledExpression.CompiledResultType => _myCompiledResultType;
 
         public string Text => _myExpression;
 
