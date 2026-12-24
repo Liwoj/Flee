@@ -23,6 +23,7 @@ using System.Reflection.Emit;
 using System.Reflection;
 using Flee.ExpressionElements.Base;
 using Flee.InternalTypes;
+using Flee.PublicTypes;
 
 namespace Flee.ExpressionElements
 {
@@ -63,18 +64,34 @@ namespace Flee.ExpressionElements
 
         public override void Emit(FleeILGenerator ilg, IServiceProvider services)
         {
-            MyChild.Emit(ilg, services);
-
             if (_overloadedOperator != null)
             {
+                MyChild.Emit(ilg, services);
                 ParameterInfo[] parameters = _overloadedOperator.GetParameters();
                 ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, parameters[0].ParameterType, ilg);
                 ilg.Emit(OpCodes.Call, _overloadedOperator);
             }
             else
             {
-                ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, this.ResultType, ilg);
-                ilg.Emit(OpCodes.Neg);
+                ExpressionOptions options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+                if (options.Checked && (this.ResultType == typeof(int) || this.ResultType == typeof(long)))
+                {
+                    ilg.Emit(OpCodes.Ldc_I4_0);
+                    if (this.ResultType == typeof(long))
+                    {
+                        ilg.Emit(OpCodes.Conv_I8);
+                    }
+
+                    MyChild.Emit(ilg, services);
+                    ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, this.ResultType, ilg);
+                    ilg.Emit(OpCodes.Sub_Ovf);
+                }
+                else
+                {
+                    MyChild.Emit(ilg, services);
+                    ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, this.ResultType, ilg);
+                    ilg.Emit(OpCodes.Neg);
+                }
             }
         }
     }

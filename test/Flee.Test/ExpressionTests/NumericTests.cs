@@ -159,5 +159,34 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(inf, Is.EqualTo(double.PositiveInfinity));
             }
         }
+
+        [Test]
+        public void UnaryNegationOfIntegerMinValueRespectsCheckedOption()
+        {
+            var context = new ExpressionContext();
+            context.Variables["minInt"] = int.MinValue;
+            context.Variables["minLong"] = long.MinValue;
+            context.Variables["maxUInt"] = uint.MaxValue;
+
+            context.Options.Checked = false;
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<int>("-minInt").Evaluate(), Is.EqualTo(int.MinValue));
+                Assert.That(context.CompileGeneric<long>("-minLong").Evaluate(), Is.EqualTo(long.MinValue));
+                Assert.That(context.CompileGeneric<long>("-maxUInt").Evaluate(), Is.EqualTo(-4294967295L));
+            }
+
+            context.Options.Checked = true;
+            var negMinInt = context.CompileGeneric<int>("-minInt");
+            var negMinLong = context.CompileGeneric<long>("-minLong");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.Throws<OverflowException>(() => negMinInt.Evaluate());
+                Assert.Throws<OverflowException>(() => negMinLong.Evaluate());
+                Assert.That(context.CompileGeneric<long>("-maxUInt").Evaluate(), Is.EqualTo(-4294967295L));
+                Assert.That(context.CompileGeneric<int>("-2147483648").Evaluate(), Is.EqualTo(int.MinValue));
+                Assert.That(context.CompileGeneric<long>("-9223372036854775808").Evaluate(), Is.EqualTo(long.MinValue));
+            }
+        }
     }
 }
