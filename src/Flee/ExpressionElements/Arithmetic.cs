@@ -160,8 +160,8 @@ namespace Flee.ExpressionElements
         private void EmitArithmeticOperation(BinaryArithmeticOperation op, FleeILGenerator ilg, IServiceProvider services)
         {
             ExpressionOptions options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
-            bool unsigned = IsUnsignedForArithmetic(MyLeftChild.ResultType) & IsUnsignedForArithmetic(MyRightChild.ResultType);
-            bool integral = Utility.IsIntegralType(MyLeftChild.ResultType) & Utility.IsIntegralType(MyRightChild.ResultType);
+            bool unsigned = IsUnsignedForArithmetic(ResultType);
+            bool integral = Utility.IsIntegralType(ResultType);
             bool emitOverflow = integral & options.Checked;
 
             EmitChildWithConvert(MyLeftChild, this.ResultType, ilg, services);
