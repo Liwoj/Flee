@@ -43,7 +43,12 @@ namespace Flee.ExpressionElements.Base.Literals
         {
             StringComparison comparison = StringComparison.OrdinalIgnoreCase;
 
-            if (isHex == false)
+            bool hasUSuffix = image.EndsWith("u", comparison) & !image.EndsWith("lu", comparison);
+            bool hasLSuffix = image.EndsWith("l", comparison) & !image.EndsWith("ul", comparison);
+            bool hasUlSuffix = image.EndsWith("ul", comparison) | image.EndsWith("lu", comparison);
+            bool hasSuffix = hasUSuffix | hasLSuffix | hasUlSuffix;
+
+            if (isHex == false && hasSuffix == false)
             {
                 // Create a real element if required
                 LiteralElement realElement = RealLiteralElement.CreateFromInteger(image, services);
@@ -53,11 +58,6 @@ namespace Flee.ExpressionElements.Base.Literals
                     return realElement;
                 }
             }
-
-            bool hasUSuffix = image.EndsWith("u", comparison) & !image.EndsWith("lu", comparison);
-            bool hasLSuffix = image.EndsWith("l", comparison) & !image.EndsWith("ul", comparison);
-            bool hasUlSuffix = image.EndsWith("ul", comparison) | image.EndsWith("lu", comparison);
-            bool hasSuffix = hasUSuffix | hasLSuffix | hasUlSuffix;
 
             LiteralElement constant = default(LiteralElement);
             System.Globalization.NumberStyles numStyles = NumberStyles.Integer;
