@@ -366,7 +366,20 @@ namespace Flee.ExpressionElements.MemberElements
         private void EmitExtensionFunctionInternal(ParameterInfo[] parameters, ExpressionElement[] elements, FleeILGenerator ilg, IServiceProvider services)
         {
             Debug.Assert(parameters.Length == elements.Length + 1, "argument count mismatch");
-            if (MyPrevious == null) this.EmitLoadOwner(ilg);
+            Type receiverType;
+            if (MyPrevious == null)
+            {
+                this.EmitLoadOwner(ilg);
+                receiverType = MyOptions.OwnerType;
+            }
+            else
+            {
+                receiverType = MyPrevious.TargetType;
+            }
+
+            bool receiverConverted = ImplicitConverter.EmitImplicitConvert(receiverType, parameters[0].ParameterType, ilg);
+            Debug.Assert(receiverConverted, "receiver conversion failed");
+
             //Emit each element and any required conversions to the actual parameter type
             for (int i = 1; i <= parameters.Length - 1; i++)
             {
