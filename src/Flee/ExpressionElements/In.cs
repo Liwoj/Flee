@@ -39,9 +39,8 @@ namespace Flee.ExpressionElements
         private List<ExpressionElement> MyArguments;
         // Collection to look in
         private ExpressionElement MyTargetCollectionElement;
-        // Type of the collection
+        private readonly MethodInfo? _containsMethod;
 
-        private Type MyTargetCollectionType;
         // Initialize for searching a list of values
         public InElement(ExpressionElement operand, IList listElements)
         {
@@ -59,7 +58,18 @@ namespace Flee.ExpressionElements
         {
             MyOperand = operand;
             MyTargetCollectionElement = targetCollection;
-            this.ResolveForCollectionSearch();
+            _containsMethod = FindContainsMethod(targetCollection.ResultType);
+            if (_containsMethod == null)
+            {
+                base.ThrowCompileException(CompileErrorResourceKeys.SearchArgIsNotKnownCollectionType, CompileExceptionReason.TypeMismatch, targetCollection.ResultType.Name);
+                return;
+            }
+
+            Type parameterType = _containsMethod.GetParameters()[0].ParameterType;
+            if (!ImplicitConverter.EmitImplicitConvert(operand.ResultType, parameterType, null))
+            {
+                base.ThrowCompileException(CompileErrorResourceKeys.OperandNotConvertibleToCollectionType, CompileExceptionReason.TypeMismatch, operand.ResultType.Name, parameterType.Name);
+            }
         }
 
         private void ResolveForListSearch()
@@ -74,67 +84,38 @@ namespace Flee.ExpressionElements
             }
         }
 
-        private void ResolveForCollectionSearch()
+        private static MethodInfo? FindContainsMethod(Type target)
         {
-            // Try to find a collection type
-            MyTargetCollectionType = this.GetTargetCollectionType();
-
-            if (MyTargetCollectionType == null)
+            // GetInterfaces omits the declared type itself. A dictionary also implements
+            // ICollection<KeyValuePair<TKey, TValue>>, but IN always searches its keys.
+            Type? collection = null;
+            foreach (Type candidate in target.GetInterfaces().Prepend(target))
             {
-                base.ThrowCompileException(CompileErrorResourceKeys.SearchArgIsNotKnownCollectionType, CompileExceptionReason.TypeMismatch, MyTargetCollectionElement.ResultType.Name);
-            }
-
-            // Validate that the operand type is compatible with the collection
-            MethodInfo mi = this.GetCollectionContainsMethod();
-            ParameterInfo p1 = mi.GetParameters()[0];
-
-            if (ImplicitConverter.EmitImplicitConvert(MyOperand.ResultType, p1.ParameterType, null) == false)
-            {
-                base.ThrowCompileException(CompileErrorResourceKeys.OperandNotConvertibleToCollectionType, CompileExceptionReason.TypeMismatch, MyOperand.ResultType.Name, p1.ParameterType.Name);
-            }
-        }
-
-        private Type GetTargetCollectionType()
-        {
-            Type collType = MyTargetCollectionElement.ResultType;
-
-            // Try to see if the collection is a generic ICollection or IDictionary
-            Type[] interfaces = collType.GetInterfaces();
-
-            foreach (Type interfaceType in interfaces)
-            {
-                if (interfaceType.IsGenericType == false)
-                {
+                if (!candidate.IsGenericType)
                     continue;
-                }
 
-                Type genericTypeDef = interfaceType.GetGenericTypeDefinition();
-
-                if (object.ReferenceEquals(genericTypeDef, typeof(ICollection<>)) | object.ReferenceEquals(genericTypeDef, typeof(IDictionary<,>)))
-                {
-                    return interfaceType;
-                }
+                Type definition = candidate.GetGenericTypeDefinition();
+                if (definition == typeof(IDictionary<,>))
+                    return candidate.GetMethod("ContainsKey");
+                if (definition == typeof(ICollection<>))
+                    collection ??= candidate;
             }
 
-            // Try to see if it is a regular IList or IDictionary
-            if (typeof(IList<>).IsAssignableFrom(collType) == true)
-            {
-                return typeof(IList<>);
-            }
-            else if (typeof(IDictionary<,>).IsAssignableFrom(collType) == true)
-            {
-                return typeof(IDictionary<,>);
-            }
+            if (collection != null)
+                return collection.GetMethod("Contains");
+            if (typeof(IDictionary).IsAssignableFrom(target))
+                return typeof(IDictionary).GetMethod(nameof(IDictionary.Contains));
+            if (typeof(IList).IsAssignableFrom(target))
+                return typeof(IList).GetMethod(nameof(IList.Contains));
 
-            // Not a known collection type
             return null;
         }
 
         public override void Emit(FleeILGenerator ilg, IServiceProvider services)
         {
-            if ((MyTargetCollectionType != null))
+            if (_containsMethod != null)
             {
-                this.EmitCollectionIn(ilg, services);
+                this.EmitCollectionIn(ilg, services, _containsMethod);
             }
             else
             {
@@ -143,32 +124,15 @@ namespace Flee.ExpressionElements
             }
         }
 
-        private void EmitCollectionIn(FleeILGenerator ilg, IServiceProvider services)
+        private void EmitCollectionIn(FleeILGenerator ilg, IServiceProvider services, MethodInfo containsMethod)
         {
-            // Get the contains method
-            MethodInfo mi = this.GetCollectionContainsMethod();
-            ParameterInfo p1 = mi.GetParameters()[0];
-
-            // Load the collection
             MyTargetCollectionElement.Emit(ilg, services);
-            // Load the argument
+            if (MyTargetCollectionElement.ResultType.IsValueType)
+                ilg.Emit(OpCodes.Box, MyTargetCollectionElement.ResultType);
+
             MyOperand.Emit(ilg, services);
-            // Do an implicit convert if necessary
-            ImplicitConverter.EmitImplicitConvert(MyOperand.ResultType, p1.ParameterType, ilg);
-            // Call the contains method
-            ilg.Emit(OpCodes.Callvirt, mi);
-        }
-
-        private MethodInfo GetCollectionContainsMethod()
-        {
-            string methodName = "Contains";
-
-            if (MyTargetCollectionType.IsGenericType == true && object.ReferenceEquals(MyTargetCollectionType.GetGenericTypeDefinition(), typeof(IDictionary<,>)))
-            {
-                methodName = "ContainsKey";
-            }
-
-            return MyTargetCollectionType.GetMethod(methodName, BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            ImplicitConverter.EmitImplicitConvert(MyOperand.ResultType, containsMethod.GetParameters()[0].ParameterType, ilg);
+            ilg.Emit(OpCodes.Callvirt, containsMethod);
         }
 
         private void EmitListIn(FleeILGenerator ilg, IServiceProvider services)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using Flee.PublicTypes;
@@ -66,6 +67,71 @@ namespace Flee.Test.ExpressionTests
             Assert.Throws<IndexOutOfRangeException>(() => expression.Evaluate());
             context.Variables["index"] = 0;
             Assert.That(expression.Evaluate(), Is.EqualTo(10));
+        }
+
+        [Test]
+        public void InUsesDictionaryKeysForAnInterfaceVariable()
+        {
+            var context = new ExpressionContext();
+            context.Variables.DefineVariable("map", typeof(IDictionary<int, int>));
+            context.Variables["map"] = new Dictionary<int, int> { [2] = 3 };
+            var expression = context.CompileGeneric<bool>("2 in map");
+
+            Assert.That(expression.Evaluate(), Is.True);
+            context.Variables["map"] = new Dictionary<int, int> { [3] = 2 };
+            Assert.That(expression.Evaluate(), Is.False);
+        }
+
+        // A dictionary can expose its collection of pairs before IDictionary in reflection.
+        public interface IMap : ICollection<KeyValuePair<string, int>>, IDictionary<string, int> { }
+
+        private sealed class Map : Dictionary<string, int>, IMap { }
+
+        [Test]
+        public void InPrefersDictionaryKeysOverTheInheritedCollectionOfPairs()
+        {
+            var context = new ExpressionContext();
+            context.Variables.DefineVariable("map", typeof(IMap));
+            context.Variables["map"] = new Map { ["key"] = 42 };
+
+            Assert.That(context.CompileGeneric<bool>("\"key\" in map").Evaluate(), Is.True);
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("42 in map"));
+            Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+        }
+
+        [Test]
+        public void InUsesTheDeclaredCollectionElementType()
+        {
+            var context = new ExpressionContext();
+            context.Variables.DefineVariable("numbers", typeof(ICollection<long>));
+            context.Variables["numbers"] = new List<long> { 2L };
+
+            Assert.That(context.CompileGeneric<bool>("2 in numbers").Evaluate(), Is.True);
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("\"2\" in numbers"));
+            Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+        }
+
+        [Test]
+        public void InSearchesOnlyTheSelectedArraySegment()
+        {
+            var context = new ExpressionContext();
+            context.Variables["segment"] = new ArraySegment<int>(new[] { 1, 2, 3 }, 1, 2);
+
+            Assert.That(context.CompileGeneric<bool>("2 in segment").Evaluate(), Is.True);
+            Assert.That(context.CompileGeneric<bool>("1 in segment").Evaluate(), Is.False);
+        }
+
+        [Test]
+        public void InSearchesNonGenericListElementsAndDictionaryKeys()
+        {
+            var context = new ExpressionContext();
+            context.Variables["items"] = new ArrayList { 2, "text" };
+            context.Variables["map"] = new Hashtable { [2] = 3 };
+
+            Assert.That(context.CompileGeneric<bool>("2 in items").Evaluate(), Is.True);
+            Assert.That(context.CompileGeneric<bool>("\"text\" in items").Evaluate(), Is.True);
+            Assert.That(context.CompileGeneric<bool>("2 in map").Evaluate(), Is.True);
+            Assert.That(context.CompileGeneric<bool>("3 in map").Evaluate(), Is.False);
         }
 
         [Test]
