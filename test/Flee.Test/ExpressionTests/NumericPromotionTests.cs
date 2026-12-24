@@ -1,3 +1,4 @@
+using System;
 using Flee.PublicTypes;
 using NUnit.Framework;
 
@@ -62,5 +63,40 @@ namespace Flee.Test.ExpressionTests
             context.Variables["value"] = double.NegativeInfinity;
             Assert.That(expression.Evaluate(), Is.False);
         }
+
+        [Test]
+        public void SignedSmallIntegersDoNotImplicitlyConvertToUInt32()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(UInt32Target));
+            context.Variables["sb"] = (sbyte)-1;
+            context.Variables["s"] = (short)-1;
+
+            using (Assert.EnterMultipleScope())
+            {
+                var sbErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("AcceptUInt32(sb)"));
+                Assert.That(sbErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var sErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("AcceptUInt32(s)"));
+                Assert.That(sErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                context.Options.Checked = true;
+                var castSByte = context.CompileGeneric<uint>("cast(sb, uint)");
+                Assert.Throws<OverflowException>(() => castSByte.Evaluate());
+
+                var castShort = context.CompileGeneric<uint>("cast(s, uint)");
+                Assert.Throws<OverflowException>(() => castShort.Evaluate());
+
+                context.Options.Checked = false;
+                Assert.That(context.CompileGeneric<uint>("cast(sb, uint)").Evaluate(), Is.EqualTo(uint.MaxValue));
+                Assert.That(context.CompileGeneric<uint>("cast(s, uint)").Evaluate(), Is.EqualTo(uint.MaxValue));
+            }
+        }
+    }
+
+    public static class UInt32Target
+    {
+        public static uint AcceptUInt32(uint value) => value;
     }
 }

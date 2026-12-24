@@ -323,8 +323,6 @@ namespace Flee.InternalTypes
             {
                 case TypeCode.Char:
                 case TypeCode.Byte:
-                case TypeCode.SByte:
-                case TypeCode.Int16:
                 case TypeCode.UInt16:
                 case TypeCode.UInt32:
                     return true;
