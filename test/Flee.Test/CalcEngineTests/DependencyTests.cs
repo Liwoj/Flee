@@ -59,6 +59,45 @@ namespace Flee.Test.CalcEngineTests
         }
 
         [Test]
+        public void DependencyGraphTracksDirectEdgesAndRemovals()
+        {
+            var engine = new CalculationEngine();
+            var context = new ExpressionContext();
+            engine.Add("price", "5", context);
+            engine.Add("subtotal", "price * 2", context);
+            engine.Add("total", "subtotal + 1", context);
+
+            var lines = engine.DependencyGraph.Split(new[] { Environment.NewLine }, StringSplitOptions.None);
+            Assert.That(lines, Does.Contain("price -> subtotal"));
+            Assert.That(lines, Does.Contain("subtotal -> total"));
+            Assert.That(engine.GetExpression("total").Text, Is.EqualTo("subtotal + 1"));
+
+            engine.Remove("subtotal");
+            Assert.That(engine.DependencyGraph, Does.Contain("price"));
+            Assert.That(engine.DependencyGraph, Does.Not.Contain("subtotal"));
+            Assert.That(engine.DependencyGraph, Does.Not.Contain("total"));
+        }
+
+        [Test]
+        public void CircularBatchCanBeReplacedByAValidBatch()
+        {
+            var engine = new CalculationEngine();
+            var loader = engine.CreateBatchLoader();
+            var context = new ExpressionContext();
+            loader.Add("first", "second + 1", context);
+            loader.Add("second", "first + 1", context);
+
+            Assert.Throws<CircularReferenceException>(() => engine.BatchLoad(loader));
+            Assert.That(engine.Count, Is.Zero);
+
+            var replacement = engine.CreateBatchLoader();
+            replacement.Add("first", "second + 1", context);
+            replacement.Add("second", "10", context);
+            engine.BatchLoad(replacement);
+            Assert.That(engine.GetResult<int>("first"), Is.EqualTo(11));
+        }
+
+        [Test]
         public void FailedBatchReportsTheOffendingExpressionAndClearsPartialResults()
         {
             var engine = new CalculationEngine();

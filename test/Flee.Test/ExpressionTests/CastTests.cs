@@ -54,6 +54,45 @@ namespace Flee.Test.ExpressionTests
         }
 
         [Test]
+        public void BoxedEnumRoundTripsThroughObject()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(DayOfWeek));
+            context.Variables["day"] = DayOfWeek.Friday;
+            var expression = context.CompileDynamic("cast(cast(day, object), DayOfWeek)");
+
+            Assert.That(expression.Evaluate(), Is.EqualTo(DayOfWeek.Friday));
+        }
+
+        [TestCase(typeof(IComparable), "string")]
+        [TestCase(typeof(IComparable), "ICloneable")]
+        [TestCase(typeof(ICloneable), "IComparable")]
+        public void ExplicitInterfaceCastsPreserveTheInstance(Type source, string destination)
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(IComparable));
+            context.Imports.AddType(typeof(ICloneable));
+            context.Variables.DefineVariable("text", source);
+            var text = new string('a', 5);
+            context.Variables["text"] = text;
+
+            var result = context.CompileDynamic($"cast(text, {destination})").Evaluate();
+            Assert.That(result, Is.SameAs(text));
+        }
+
+        [Test]
+        public void ReferenceArrayCastRejectsValueTypeElements()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Variables["items"] = new[] { 1, 2 };
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("cast(items, object[])"));
+            Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.InvalidExplicitCast));
+        }
+
+        [Test]
         public void ArrayDowncastChecksRuntimeTypeOnEveryEvaluation()
         {
             var context = new ExpressionContext();
