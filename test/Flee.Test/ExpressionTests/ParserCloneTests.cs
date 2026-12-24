@@ -125,5 +125,57 @@ namespace Flee.Test.ExpressionTests
 
             Assert.That(engine.GetResult("amount"), Is.EqualTo(1.5));
         }
+
+        [Test]
+        public void ParseCultureUpdatesForSameLcidCustomizedCulturesAndStaysAtomicOnInvalidSeparators()
+        {
+            var context = InvariantContext();
+
+            var custom = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            custom.NumberFormat.NumberDecimalSeparator = ",";
+            custom.TextInfo.ListSeparator = ";";
+            custom.DateTimeFormat.ShortDatePattern = "yyyy-MM-dd";
+
+            // Same LCID (127) as InvariantCulture, but different separators/date pattern.
+            context.Options.ParseCulture = custom;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.Options.ParseCulture, Is.SameAs(custom));
+                Assert.That(context.CompileDynamic("if(true; 1,5; 2,5)").Evaluate(), Is.EqualTo(1.5));
+                Assert.That(context.CompileDynamic("#2026-03-15#").Evaluate(), Is.EqualTo(new DateTime(2026, 3, 15)));
+            }
+
+            // Re-assigning InvariantCulture resets ParserOptions even after manual overrides.
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.ParserOptions.DecimalSeparator = ',';
+            context.ParserOptions.FunctionArgumentSeparator = ';';
+            // Without calling RecreateParser(), assigning a matching culture still rebuilds the stale tokenizer.
+            context.Options.ParseCulture = custom;
+            Assert.That(context.CompileDynamic("if(true; 1,5; 2,5)").Evaluate(), Is.EqualTo(1.5));
+
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            var previousCulture = context.Options.ParseCulture;
+            Assert.That(context.CompileDynamic("if(true, 1.5, 2.5)").Evaluate(), Is.EqualTo(1.5));
+
+            // Invalid multi-character or empty separator throws without leaving ParseCulture or ParserOptions half-updated.
+            var invalidMulti = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            invalidMulti.NumberFormat.NumberDecimalSeparator = ",";
+            invalidMulti.TextInfo.ListSeparator = ";;";
+
+            var invalidEmpty = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            invalidEmpty.NumberFormat.NumberDecimalSeparator = ",";
+            invalidEmpty.TextInfo.ListSeparator = "";
+
+            Assert.Throws<FormatException>(() => context.Options.ParseCulture = invalidMulti);
+            Assert.Throws<FormatException>(() => context.Options.ParseCulture = invalidEmpty);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.Options.ParseCulture, Is.SameAs(previousCulture));
+                Assert.That(context.ParserOptions.DecimalSeparator, Is.EqualTo('.'));
+                Assert.That(context.ParserOptions.FunctionArgumentSeparator, Is.EqualTo(','));
+                Assert.That(context.CompileDynamic("if(true, 1.5, 2.5)").Evaluate(), Is.EqualTo(1.5));
+            }
+        }
     }
 }

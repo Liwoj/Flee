@@ -73,10 +73,14 @@ namespace Flee.PublicTypes
 
         private void SetParseCulture(CultureInfo ci)
         {
+            char decimalSeparator = Convert.ToChar(ci.NumberFormat.NumberDecimalSeparator);
+            char argumentSeparator = Convert.ToChar(ci.TextInfo.ListSeparator);
+            string dateTimeFormat = ci.DateTimeFormat.ShortDatePattern;
+
             ExpressionParserOptions po = _myOwner.ParserOptions;
-            po.DecimalSeparator = Convert.ToChar(ci.NumberFormat.NumberDecimalSeparator);
-            po.FunctionArgumentSeparator = Convert.ToChar(ci.TextInfo.ListSeparator);
-            po.DateTimeFormat = ci.DateTimeFormat.ShortDatePattern;
+            po.DecimalSeparator = decimalSeparator;
+            po.FunctionArgumentSeparator = argumentSeparator;
+            po.DateTimeFormat = dateTimeFormat;
         }
 
         #endregion
@@ -158,12 +162,17 @@ namespace Flee.PublicTypes
             set
             {
                 Utility.AssertNotNull(value, "ParseCulture");
-                if ((value.LCID != this.ParseCulture.LCID))
-                {
-                    _myProperties.SetValue("ParseCulture", value);
-                    this.SetParseCulture(value);
-                    _myOwner.ParserOptions.RecreateParser();
-                }
+
+                char decimalSeparator = Convert.ToChar(value.NumberFormat.NumberDecimalSeparator);
+                char argumentSeparator = Convert.ToChar(value.TextInfo.ListSeparator);
+                string dateTimeFormat = value.DateTimeFormat.ShortDatePattern;
+
+                ExpressionParserOptions po = _myOwner.ParserOptions;
+                _myProperties.SetValue("ParseCulture", value);
+                po.DecimalSeparator = decimalSeparator;
+                po.FunctionArgumentSeparator = argumentSeparator;
+                po.DateTimeFormat = dateTimeFormat;
+                po.RecreateParser();
             }
         }
 
