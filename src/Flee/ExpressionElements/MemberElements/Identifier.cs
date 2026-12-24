@@ -233,7 +233,15 @@ namespace Flee.ExpressionElements.MemberElements
             }
             else if (this.ResultType.IsValueType == true & this.NextRequiresAddress == true)
             {
-                EmitLdfld(fi, true, ilg);
+                if (fi.IsInitOnly == true)
+                {
+                    EmitLdfld(fi, false, ilg);
+                    EmitValueTypeLoadAddress(ilg, this.ResultType);
+                }
+                else
+                {
+                    EmitLdfld(fi, true, ilg);
+                }
             }
             else
             {

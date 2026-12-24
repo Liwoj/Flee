@@ -76,6 +76,51 @@ namespace Flee.Test.ExpressionTests
 
             Assert.That(context.CompileGeneric<int>("Int32.MaxValue.EchoValue()").Evaluate(), Is.EqualTo(int.MaxValue));
         }
+
+        [Test]
+        public void MutatingMethodOnReadonlyStructFieldUsesDefensiveCopy()
+        {
+            var holder = new StructFieldHolder();
+            var context = new ExpressionContext(holder);
+            context.Imports.AddType(typeof(StructFieldHolder), "Holder");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<int>("ReadonlyField.Increment()").Evaluate(), Is.EqualTo(2));
+                Assert.That(holder.ReadonlyField.Value, Is.EqualTo(1));
+
+                Assert.That(context.CompileGeneric<int>("Holder.StaticReadonlyField.Increment()").Evaluate(), Is.EqualTo(2));
+                Assert.That(StructFieldHolder.StaticReadonlyField.Value, Is.EqualTo(1));
+
+                Assert.That(context.CompileGeneric<int>("ReadonlyOuter.Inner.Increment()").Evaluate(), Is.EqualTo(11));
+                Assert.That(holder.ReadonlyOuter.Inner.Value, Is.EqualTo(10));
+
+                Assert.That(context.CompileGeneric<int>("ReadonlyField.Value").Evaluate(), Is.EqualTo(1));
+                Assert.That(context.CompileGeneric<int>("Holder.StaticReadonlyField.Value").Evaluate(), Is.EqualTo(1));
+
+                Assert.That(context.CompileGeneric<int>("WritableField.Increment()").Evaluate(), Is.EqualTo(2));
+                Assert.That(holder.WritableField.Value, Is.EqualTo(2));
+            }
+        }
+    }
+
+    public struct MutableCounter
+    {
+        public int Value;
+        public int Increment() => ++Value;
+    }
+
+    public struct OuterCounter
+    {
+        public MutableCounter Inner;
+    }
+
+    public sealed class StructFieldHolder
+    {
+        public readonly MutableCounter ReadonlyField = new MutableCounter { Value = 1 };
+        public static readonly MutableCounter StaticReadonlyField = new MutableCounter { Value = 1 };
+        public readonly OuterCounter ReadonlyOuter = new OuterCounter { Inner = new MutableCounter { Value = 10 } };
+        public MutableCounter WritableField = new MutableCounter { Value = 1 };
     }
 
     public static class ConstValueTypeExtensions
