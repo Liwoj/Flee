@@ -27,6 +27,8 @@ namespace Flee.InternalTypes
     internal class BranchManager
     {
         private readonly IList<BranchInfo> MyBranchInfos;
+        private bool _branchesComputed;
+        private bool _hasComputedLongBranches;
 
         public BranchManager()
         {
@@ -54,6 +56,11 @@ namespace Flee.InternalTypes
         /// <remarks></remarks>
         public bool ComputeBranches()
         {
+            if (_branchesComputed)
+            {
+                return _hasComputedLongBranches;
+            }
+
             //
             // we need to iterate in reverse order of the
             // starting location, as branch between our 
@@ -91,7 +98,9 @@ namespace Flee.InternalTypes
                 longBranchCount += Convert.ToInt32(bi.IsLongBranch);
             }
 
-            return  (longBranchCount > 0);
+            _branchesComputed = true;
+            _hasComputedLongBranches = (longBranchCount > 0);
+            return _hasComputedLongBranches;
         }
 
 

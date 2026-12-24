@@ -47,18 +47,19 @@ namespace Flee.Test.ExpressionTests
         }
 
         [Test]
-        public void CompilesBothPathsAcrossALongBranch()
+        public void CompilesBothPathsAcrossALongBranch([Values(false, true)] bool emitToAssembly)
         {
             var context = new ExpressionContext();
             context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Options.EmitToAssembly = emitToAssembly;
             context.Variables["skip"] = true;
             context.Variables["amount"] = 2;
             var sum = string.Join(" + ", Enumerable.Repeat("amount", 40));
-            var expression = context.CompileGeneric<int>($"if(skip, 7, {sum})");
+            var expression = context.CompileGeneric<int>($"if(skip, {sum}, {sum}) + if(skip, 7, {sum})");
 
-            Assert.That(expression.Evaluate(), Is.EqualTo(7));
+            Assert.That(expression.Evaluate(), Is.EqualTo(87));
             context.Variables["skip"] = false;
-            Assert.That(expression.Evaluate(), Is.EqualTo(80));
+            Assert.That(expression.Evaluate(), Is.EqualTo(160));
         }
     }
 }
