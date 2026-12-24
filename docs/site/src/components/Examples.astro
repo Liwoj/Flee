@@ -1,0 +1,58 @@
+---
+interface Props {
+  group: {
+    context?: {
+      variables?: Record<string, { type: string; value: string }>;
+      options?: Record<string, boolean | string>;
+      culture?: string;
+      imports?: string[];
+      parserOptions?: Record<string, string>;
+    };
+    examples: {
+      operation?: string;
+      expression: string;
+      result?: string | null;
+      type?: string;
+      compileError?: string;
+      evaluationError?: string;
+      tolerance?: string;
+    }[];
+  };
+}
+if (!Astro.props.group) throw Error('Missing expression group on ' + Astro.url.pathname);
+const { context, examples } = Astro.props.group;
+const showOperation = examples.some(row => row.operation);
+const hasErrors = examples.some(row => row.compileError || row.evaluationError);
+const display = (value: string | null, type?: string) =>
+  value === null || type === 'String' || type === 'Char' ? JSON.stringify(value) : value;
+const inputs = Object.entries(context?.variables ?? {});
+const settings = Object.entries({ ...context?.options, ...context?.parserOptions });
+---
+{context?.culture && <p>Culture <code>{context.culture}</code></p>}
+{context?.imports && <p>Imports <code>{context.imports.join(', ')}</code></p>}
+{settings.map(([key, value]) => <p>Setting <code>{key[0].toUpperCase() + key.slice(1)} = {String(value)}</code></p>)}
+{inputs.length > 0 && <div>Inputs
+  <ul>{inputs.map(([name, input]) =>
+    <li><code>{name} = {display(input.value, input.type)}</code> ({input.type})</li>)}</ul>
+</div>}
+<table>
+  <thead>
+    <tr>
+      {showOperation && <th>Operation</th>}
+      <th>Expression</th>
+      <th>{hasErrors ? 'Result or error' : 'Result'}</th>
+      <th>{hasErrors ? 'Type or stage' : 'Result type'}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {examples.map(row => (
+      <tr>
+        {showOperation && <td>{row.operation}</td>}
+        <td><code>{row.expression}</code></td>
+        <td><code>{row.compileError ?? row.evaluationError ?? display(row.result!, row.type)}</code>
+          {row.tolerance && <span> ± {row.tolerance}</span>}</td>
+        <td>{row.type ?? (row.compileError ? 'Compilation' : 'Evaluation')}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
