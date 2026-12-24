@@ -143,6 +143,15 @@ namespace Flee.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to DecimalLiteralElement.
+        /// </summary>
+        internal static string DecimalLiteralElement {
+            get {
+                return ResourceManager.GetString("DecimalLiteralElement", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to DoubleLiteralElement.
         /// </summary>
         internal static string DoubleLiteralElement {
@@ -202,6 +211,15 @@ namespace Flee.Resources {
         internal static string Int32Literal {
             get {
                 return ResourceManager.GetString("Int32Literal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Int32LiteralElement.
+        /// </summary>
+        internal static string Int32LiteralElement {
+            get {
+                return ResourceManager.GetString("Int32LiteralElement", resourceCulture);
             }
         }
         
