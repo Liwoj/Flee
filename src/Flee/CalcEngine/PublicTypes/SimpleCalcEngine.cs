@@ -19,7 +19,9 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Reflection;
 using Flee.CalcEngine.InternalTypes;
+using Flee.ExpressionElements.Base;
 using Flee.PublicTypes;
 
 namespace Flee.CalcEngine.PublicTypes
@@ -29,7 +31,7 @@ namespace Flee.CalcEngine.PublicTypes
 
         #region "Fields"
 
-        private readonly IDictionary<string, IExpression> _myExpressions;
+        private readonly IDictionary<string, KeyValuePair<string, IExpression>> _myExpressions;
 
         private ExpressionContext _myContext;
         #endregion
@@ -38,7 +40,7 @@ namespace Flee.CalcEngine.PublicTypes
 
         public SimpleCalcEngine()
         {
-            _myExpressions = new Dictionary<string, IExpression>(StringComparer.OrdinalIgnoreCase);
+            _myExpressions = new Dictionary<string, KeyValuePair<string, IExpression>>(StringComparer.OrdinalIgnoreCase);
             _myContext = new ExpressionContext();
         }
 
@@ -54,7 +56,7 @@ namespace Flee.CalcEngine.PublicTypes
             }
             else
             {
-                _myExpressions.Add(expressionName, expression);
+                _myExpressions.Add(expressionName, new KeyValuePair<string, IExpression>(expressionName, expression));
             }
         }
 
@@ -63,6 +65,9 @@ namespace Flee.CalcEngine.PublicTypes
             IdentifierAnalyzer analyzer = Context.ParseIdentifiers(expression);
 
             ExpressionContext context2 = _myContext.CloneInternal(true);
+            _myContext.Variables.CopyHandlers(context2.Variables);
+            context2.Options.SetOwnerType(context2.ExpressionOwner.GetType());
+            context2.Imports.ImportOwner(context2.Options.OwnerType);
             this.LinkExpression(expressionName, context2, analyzer);
 
             // Tell the expression not to clone the context since it's already been cloned
@@ -84,15 +89,54 @@ namespace Flee.CalcEngine.PublicTypes
 
         private void LinkIdentifier(string identifier, string expressionName, ExpressionContext context)
         {
-            IExpression child = null;
-
-            if (_myExpressions.TryGetValue(identifier, out child) == false)
+            if (TryGetLinkedExpression(identifier, context.Options.CaseSensitive, out IExpression child) == false)
             {
+                if (IsResolvableIdentifier(identifier, context))
+                {
+                    return;
+                }
+
                 string msg = $"Expression '{expressionName}' references unknown name '{identifier}'";
                 throw new InvalidOperationException(msg);
             }
 
             context.Variables.Add(identifier, child);
+        }
+
+        private bool TryGetLinkedExpression(string identifier, bool caseSensitive, out IExpression expression)
+        {
+            if (_myExpressions.TryGetValue(identifier, out KeyValuePair<string, IExpression> entry) &&
+                (!caseSensitive || string.Equals(entry.Key, identifier, StringComparison.Ordinal)))
+            {
+                expression = entry.Value;
+                return true;
+            }
+
+            expression = null;
+            return false;
+        }
+
+        private static bool IsResolvableIdentifier(string identifier, ExpressionContext context)
+        {
+            MemberInfo[] ownerMembers = context.Imports.FindOwnerMembers(identifier, MemberTypes.Field | MemberTypes.Property);
+            foreach (MemberInfo member in ownerMembers)
+            {
+                if (MemberElement.IsMemberAccessible(member, context.Options))
+                {
+                    return true;
+                }
+            }
+
+            MemberInfo[] rootMembers = context.Imports.RootImport.FindMembers(identifier, MemberTypes.Field | MemberTypes.Property);
+            foreach (MemberInfo member in rootMembers)
+            {
+                if (MemberElement.IsMemberAccessible(member, context.Options))
+                {
+                    return true;
+                }
+            }
+
+            return context.Variables.TryPreResolveVariableType(identifier);
         }
 
         #endregion
@@ -102,14 +146,32 @@ namespace Flee.CalcEngine.PublicTypes
         public void AddDynamic(string expressionName, string expression)
         {
             ExpressionContext linkedContext = this.ParseAndLink(expressionName, expression);
-            IExpression e = linkedContext.CompileDynamic(expression);
+            IExpression e;
+            try
+            {
+                e = linkedContext.CompileDynamic(expression);
+            }
+            finally
+            {
+                linkedContext.Variables.ClearPreResolvedVariableTypes();
+            }
+
             this.AddCompiledExpression(expressionName, e);
         }
 
         public void AddGeneric<T>(string expressionName, string expression)
         {
             ExpressionContext linkedContext = this.ParseAndLink(expressionName, expression);
-            IExpression e = linkedContext.CompileGeneric<T>(expression);
+            IExpression e;
+            try
+            {
+                e = linkedContext.CompileGeneric<T>(expression);
+            }
+            finally
+            {
+                linkedContext.Variables.ClearPreResolvedVariableTypes();
+            }
+
             this.AddCompiledExpression(expressionName, e);
         }
 
@@ -125,9 +187,7 @@ namespace Flee.CalcEngine.PublicTypes
         {
             get
             {
-                IExpression e = null;
-                _myExpressions.TryGetValue(name, out e);
-                return e;
+                return _myExpressions.TryGetValue(name, out KeyValuePair<string, IExpression> entry) ? entry.Value : null;
             }
         }
 

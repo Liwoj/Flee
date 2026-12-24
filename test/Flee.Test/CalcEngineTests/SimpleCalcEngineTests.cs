@@ -92,5 +92,106 @@ namespace Flee.Test.CalcEngineTests
                 Assert.That(((IGenericExpression<int>)engine["afterError"]).Evaluate(), Is.EqualTo(3));
             }
         }
+
+        [Test]
+        public void ResolvesUnqualifiedRootImportsOwnerMembersAndDynamicVariables()
+        {
+            var owner = new CalcOwner { Factor = 10 };
+            var context = new ExpressionContext(owner);
+            context.Imports.AddType(typeof(Math));
+            context.Variables.ResolveVariableType += (_, args) =>
+            {
+                if (string.Equals(args.VariableName, "dyn", StringComparison.OrdinalIgnoreCase))
+                {
+                    args.VariableType = typeof(int);
+                }
+            };
+            context.Variables.ResolveVariableValue += (_, args) =>
+            {
+                if (string.Equals(args.VariableName, "dyn", StringComparison.OrdinalIgnoreCase))
+                {
+                    args.VariableValue = 5;
+                }
+            };
+
+            var engine = new SimpleCalcEngine { Context = context };
+            engine.AddGeneric<double>("circumference", "2 * PI");
+            engine.AddGeneric<int>("scaled", "Factor + dyn");
+            engine.AddGeneric<double>("combined", "circumference + scaled");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(((IGenericExpression<double>)engine["circumference"]).Evaluate(), Is.EqualTo(2 * Math.PI));
+                Assert.That(((IGenericExpression<int>)engine["scaled"]).Evaluate(), Is.EqualTo(15));
+                Assert.That(((IGenericExpression<double>)engine["combined"]).Evaluate(), Is.EqualTo(2 * Math.PI + 15));
+                Assert.Throws<InvalidOperationException>(() => engine.AddDynamic("inaccessible", "Secret + 1"));
+                Assert.Throws<InvalidOperationException>(() => engine.AddDynamic("unknown", "MissingName + 1"));
+            }
+        }
+
+        [Test]
+        public void CaseSensitiveContextPreservesDistinctIdentifierCasings()
+        {
+            var owner = new CalcOwner { Foo = 10 };
+            var context = new ExpressionContext(owner);
+            context.Options.CaseSensitive = true;
+            context.Imports.AddType(typeof(Math));
+
+            var engine = new SimpleCalcEngine { Context = context };
+            engine.AddGeneric<int>("foo", "1");
+            engine.AddGeneric<int>("sumOwner", "Foo + foo");
+            engine.AddGeneric<int>("pi", "2");
+            engine.AddGeneric<double>("sumImport", "PI + pi");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(((IGenericExpression<int>)engine["sumOwner"]).Evaluate(), Is.EqualTo(11));
+                Assert.That(((IGenericExpression<double>)engine["sumImport"]).Evaluate(), Is.EqualTo(Math.PI + 2));
+                Assert.Throws<InvalidOperationException>(() => engine.AddGeneric<int>("wrongCase", "foo + FOO"));
+            }
+        }
+
+        [Test]
+        public void CaseSensitiveDynamicVariableDiffersFromEngineExpressionAndResolvesTypeOnce()
+        {
+            int resolveTypeCalls = 0;
+            var context = new ExpressionContext();
+            context.Options.CaseSensitive = true;
+            context.Variables.ResolveVariableType += (_, args) =>
+            {
+                if (string.Equals(args.VariableName, "Foo", StringComparison.Ordinal))
+                {
+                    resolveTypeCalls++;
+                    if (resolveTypeCalls == 1)
+                    {
+                        args.VariableType = typeof(int);
+                    }
+                }
+            };
+            context.Variables.ResolveVariableValue += (_, args) =>
+            {
+                if (string.Equals(args.VariableName, "Foo", StringComparison.Ordinal))
+                {
+                    args.VariableValue = 10;
+                }
+            };
+
+            var engine = new SimpleCalcEngine { Context = context };
+            engine.AddGeneric<int>("foo", "1");
+            engine.AddGeneric<int>("sum", "Foo + foo");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(resolveTypeCalls, Is.EqualTo(1));
+                Assert.That(((IGenericExpression<int>)engine["sum"]).Evaluate(), Is.EqualTo(11));
+            }
+        }
+
+        private sealed class CalcOwner
+        {
+            public int Factor { get; set; }
+            public int Foo { get; set; }
+            private int Secret => 99;
+        }
     }
 }

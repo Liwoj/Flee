@@ -33,6 +33,7 @@ namespace Flee.PublicTypes
     {
         private IDictionary<string, IVariable> _myVariables;
         private readonly ExpressionContext _myContext;
+        private Dictionary<string, Type>? _myPreResolvedVariableTypes;
 
         public event EventHandler<ResolveVariableTypeEventArgs> ResolveVariableType;
 
@@ -75,6 +76,32 @@ namespace Flee.PublicTypes
             }
         }
 
+        internal void CopyHandlers(VariableCollection dest)
+        {
+            dest.ResolveVariableType = this.ResolveVariableType;
+            dest.ResolveVariableValue = this.ResolveVariableValue;
+            dest.ResolveFunction = this.ResolveFunction;
+            dest.InvokeFunction = this.InvokeFunction;
+        }
+
+        internal bool TryPreResolveVariableType(string name)
+        {
+            Type variableType = this.GetVariableTypeInternal(name);
+            if (variableType == null)
+            {
+                return false;
+            }
+
+            _myPreResolvedVariableTypes ??= new Dictionary<string, Type>(_myContext.Options.StringComparer);
+            _myPreResolvedVariableTypes[name] = variableType;
+            return true;
+        }
+
+        internal void ClearPreResolvedVariableTypes()
+        {
+            _myPreResolvedVariableTypes = null;
+        }
+
         internal void DefineVariableInternal(string name, Type variableType, object variableValue)
         {
             Utility.AssertNotNull(variableType, "variableType");
@@ -97,6 +124,12 @@ namespace Flee.PublicTypes
             if (success == true)
             {
                 return value.VariableType;
+            }
+
+            if (_myPreResolvedVariableTypes != null &&
+                _myPreResolvedVariableTypes.TryGetValue(name, out Type preResolvedType))
+            {
+                return preResolvedType;
             }
 
             ResolveVariableTypeEventArgs args = new ResolveVariableTypeEventArgs(name);
