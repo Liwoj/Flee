@@ -252,6 +252,35 @@ namespace Flee.Test.ExpressionTests
         }
 
         [Test]
+        public void CoreLibraryExpressionOwnersCompileAndEvaluatePublicMembers()
+        {
+            var dateContext = new ExpressionContext(new DateTime(2025, 3, 15));
+            var stringContext = new ExpressionContext("hello");
+            var intContext = new ExpressionContext(42);
+            var listContext = new ExpressionContext(new System.Collections.Generic.List<int> { 1, 2, 3 });
+            var bigIntContext = new ExpressionContext(new System.Numerics.BigInteger(12345));
+            var runtimeTypeContext = new ExpressionContext(typeof(int));
+            var privateGenericListContext = new ExpressionContext(new System.Collections.Generic.List<PrivateElement> { new PrivateElement(), new PrivateElement() });
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(dateContext.CompileGeneric<int>("Year").Evaluate(), Is.EqualTo(2025));
+                Assert.That(dateContext.CompileGeneric<int>("AddDays(5).Day").Evaluate(), Is.EqualTo(20));
+                Assert.That(stringContext.CompileGeneric<int>("Length").Evaluate(), Is.EqualTo(5));
+                Assert.That(stringContext.CompileGeneric<string>("ToUpperInvariant()").Evaluate(), Is.EqualTo("HELLO"));
+                Assert.That(intContext.CompileGeneric<string>("ToString()").Evaluate(), Is.EqualTo("42"));
+                Assert.That(listContext.CompileGeneric<int>("Count").Evaluate(), Is.EqualTo(3));
+                Assert.That(bigIntContext.CompileGeneric<int>("Sign").Evaluate(), Is.EqualTo(1));
+                Assert.That(runtimeTypeContext.CompileGeneric<string>("Name").Evaluate(), Is.EqualTo("Int32"));
+                Assert.That(privateGenericListContext.CompileGeneric<int>("Count").Evaluate(), Is.EqualTo(2));
+            }
+        }
+
+        private sealed class PrivateElement
+        {
+        }
+
+        [Test]
         public void MemberAccessDoesNotPolluteWithNonExtensionRootImports()
         {
             var context = new ExpressionContext();

@@ -133,13 +133,15 @@ namespace Flee.InternalTypes
                 typeof(VariableCollection)
             };
 
-            Type ownerType = _myOptions.OwnerType;
-            if (ownerType.IsArray || ownerType.IsInterface || ownerType.IsPointer || ownerType.IsByRef)
-            {
-                return new DynamicMethod(DynamicMethodName, typeof(T), parameterTypes, typeof(DefaultExpressionOwner));
-            }
-
-            return new DynamicMethod(DynamicMethodName, typeof(T), parameterTypes, ownerType);
+            // Host the DynamicMethod on DefaultExpressionOwner with skipVisibility=true:
+            // - DynamicMethod rejects arrays, interfaces, pointers, and byref types as owners.
+            // - On .NET Framework 4.8, hosting in Level 2 APTCA assemblies (mscorlib, System.Numerics,
+            //   etc.) throws TypeAccessException at evaluation time.
+            // - With skipVisibility=true, legitimate compile-time-authorized accesses to non-public
+            //   runtime types (e.g. System.RuntimeType for typeof(int), List<PrivateClass>, or
+            //   user owners with BindingFlags.NonPublic) execute without MethodAccessException.
+            // Member accessibility is enforced by Flee at compile time in MemberElement.IsMemberAccessible.
+            return new DynamicMethod(DynamicMethodName, typeof(T), parameterTypes, typeof(DefaultExpressionOwner), true);
         }
 
         private void AddServices(IServiceContainer dest)
