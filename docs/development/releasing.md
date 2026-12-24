@@ -142,6 +142,7 @@ CI packs once and checks each portable PDB against the DLL, Source Link revision
 Windows and Linux test a Debug build and the packaged Release DLL, then run a consumer
 against the same package. Expect `netstandard2.0` on .NET Framework 4.8 and
 `net10.0` on both modern runtimes. Inspect the uploaded TRX files and logs on failure.
+See [Code coverage](coverage.md) to inspect uncovered lines or reproduce the HTML report locally.
 Release workflows call CI with the candidate version and reuse its `candidate` artifact.
 
 - Check the `API baseline` line in the pack log. Discard artifacts if any check fails.

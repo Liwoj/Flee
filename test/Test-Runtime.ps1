@@ -2,7 +2,8 @@
 param(
     [Parameter(Mandatory)][ValidateSet('net48', 'net10.0', 'net11.0')][string]$Framework,
     [Parameter(Mandatory)][string]$Version,
-    [Parameter(Mandatory)][string]$Output
+    [Parameter(Mandatory)][string]$Output,
+    [switch]$HtmlCoverage
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,7 +50,8 @@ foreach ($config in 'Debug', 'Release') {
         # Coverlet writes one level below the results directory. TRX keeps another copy deeper in its attachments.
         $files = @(Get-ChildItem -LiteralPath $reports -Depth 1 -File -Filter 'coverage.cobertura.xml')
         if ($files.Count -ne 1) { throw "Expected one coverage report for $Framework." }
-        $coverage = ([xml][IO.File]::ReadAllText($files[0].FullName)).coverage
+        $coverageFile = $files[0].FullName
+        $coverage = ([xml][IO.File]::ReadAllText($coverageFile)).coverage
         $packages = @($coverage.packages.package)
         if ($packages.Count -ne 1 -or $packages[0].name -cne 'Flee' -or
             [int]$coverage.'lines-covered' -lt 1 -or [int]$coverage.'branches-covered' -lt 1) {
@@ -65,3 +67,7 @@ foreach ($config in 'Debug', 'Release') {
 }
 
 & "$PSScriptRoot/Test-Consumer.ps1" -Framework $Framework -Version $Version -Output $Output
+
+if ($HtmlCoverage) {
+    & "$PSScriptRoot/New-CoverageReport.ps1" -Cobertura $coverageFile -Output "$Output/coverage"
+}

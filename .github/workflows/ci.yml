@@ -95,6 +95,8 @@ jobs:
           - os: windows-latest
             framework: net48
     runs-on: ${{ matrix.os }}
+    env:
+      HTML_COVERAGE: ${{ matrix.os == 'ubuntu-latest' && matrix.framework == 'net10.0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -109,7 +111,16 @@ jobs:
           path: artifacts/ci/package
       - name: Test Debug with coverage, Release and the NuGet consumer
         shell: pwsh
-        run: ./test/Test-Runtime.ps1 -Framework ${{ matrix.framework }} -Version $env:FLEE_VERSION -Output artifacts/ci
+        run: >
+          ./test/Test-Runtime.ps1 -Framework ${{ matrix.framework }} -Version $env:FLEE_VERSION
+          -Output artifacts/ci -HtmlCoverage:($env:HTML_COVERAGE -eq 'true')
+      - name: Upload HTML and Cobertura coverage
+        if: env.HTML_COVERAGE == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: artifacts/ci/coverage/
+          if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
