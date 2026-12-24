@@ -60,6 +60,10 @@ namespace Flee.InternalTypes
             {
                 _myContext = context.CloneInternal(false);
             }
+            else
+            {
+                _myContext.NoClone = false;
+            }
 
             _myInfo = new ExpressionInfo(_myContext.Options.StringComparer);
 
@@ -71,7 +75,11 @@ namespace Flee.InternalTypes
 
             this.Compile(expression, _myOptions);
 
-            _myContext.CalculationEngine?.FixTemporaryHead(this, _myContext, _myOptions.ResultType);
+            if (_myContext.CalculationEngine != null && _myContext.CalcEngineExpressionName != null)
+            {
+                _myContext.CalculationEngine.FixTemporaryHead(this, _myContext, _myOptions.ResultType);
+                _myContext.ClearCalcEngineExpressionName();
+            }
         }
 
         private void SetupOptions(ExpressionOptions options, bool isGeneric)
@@ -215,7 +223,7 @@ namespace Flee.InternalTypes
         public IExpression Clone()
         {
             Expression<T> copy = (Expression<T>)this.MemberwiseClone();
-            copy._myContext = _myContext.CloneInternal(true);
+            copy._myContext = _myContext.CloneInternal(true, preserveCalcEngine: true);
             copy._myOptions = copy._myContext.Options;
             return copy;
         }

@@ -104,7 +104,7 @@ namespace Flee.PublicTypes
         #endregion
 
         #region "Methods - Internal"
-        internal ExpressionContext CloneInternal(bool cloneVariables)
+        internal ExpressionContext CloneInternal(bool cloneVariables, bool preserveCalcEngine = false)
         {
             ExpressionContext context = (ExpressionContext)this.MemberwiseClone();
             context._myProperties = _myProperties.Clone();
@@ -112,6 +112,12 @@ namespace Flee.PublicTypes
             context._myProperties.SetValue("ParserOptions", new ExpressionParserOptions(context, ParserOptions));
             // Identifier analysis has mutable state and is created lazily for each context.
             context._myProperties.SetToDefault<ExpressionParser>("IdentifierParser");
+            context._myProperties.SetToDefault<bool>("NoClone");
+            context._myProperties.SetValue("CalcEngineExpressionName", null);
+            if (preserveCalcEngine == false)
+            {
+                context._myProperties.SetValue("CalculationEngine", null);
+            }
             context._myProperties.SetValue("Imports", context.Imports.Clone());
             context.Imports.SetContext(context);
 
@@ -190,6 +196,11 @@ namespace Flee.PublicTypes
         {
             _myProperties.SetValue("CalculationEngine", engine);
             _myProperties.SetValue("CalcEngineExpressionName", calcEngineExpressionName);
+        }
+
+        internal void ClearCalcEngineExpressionName()
+        {
+            _myProperties.SetValue("CalcEngineExpressionName", null);
         }
 
         internal IdentifierAnalyzer ParseIdentifiers(string expression)

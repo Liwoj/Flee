@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
+using Flee.CalcEngine.PublicTypes;
 using Flee.PublicTypes;
 using NUnit.Framework;
 
@@ -86,6 +87,50 @@ namespace Flee.Test.ExpressionTests
 
             Assert.That(clone.Evaluate(), Is.EqualTo(120));
             Assert.That(original.Evaluate(), Is.EqualTo(52));
+        }
+
+        [Test]
+        public void CompilingFromCalculationEngineOrClonedContextDoesNotCorruptEngineOrOptions()
+        {
+            var engine = new CalculationEngine();
+            engine.Add("entry", "42", new ExpressionContext());
+            engine.Add("dependent", "entry + 1", new ExpressionContext());
+
+            var entryExpr = engine.GetExpression("entry");
+            var dependentExpr = engine.GetExpression("dependent");
+
+            // Cloning a dependent engine expression still evaluates against the engine.
+            var dependentClone = (IDynamicExpression)dependentExpr.Clone();
+            Assert.That(dependentClone.Evaluate(), Is.EqualTo(43));
+
+            // Compiling from the expression's context, its clone, or a cloned expression's context
+            // must not overwrite the engine atom or mutate the original expression's options.
+            var fromOriginalContext = entryExpr.Context.CompileGeneric<string>("\"other\"");
+            var fromClonedContext = entryExpr.Context.Clone().CompileDynamic("1");
+            var fromClonedExprContext = entryExpr.Clone().Context.CompileDynamic("2");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(fromOriginalContext.Evaluate(), Is.EqualTo("other"));
+                Assert.That(fromClonedContext.Evaluate(), Is.EqualTo(1));
+                Assert.That(fromClonedExprContext.Evaluate(), Is.EqualTo(2));
+                Assert.That(engine.GetResult<int>("entry"), Is.EqualTo(42));
+                Assert.That(engine.GetResult<int>("dependent"), Is.EqualTo(43));
+                Assert.That(entryExpr.Context.Options.ResultType, Is.EqualTo(typeof(int)));
+                Assert.That(entryExpr.Context.Clone().CalculationEngine, Is.Null);
+            }
+
+            // SimpleCalcEngine expressions also reset NoClone after compilation.
+            var simpleEngine = new SimpleCalcEngine();
+            simpleEngine.AddGeneric<int>("a", "10");
+            var simpleExpr = simpleEngine["a"];
+            var compiledFromSimple = simpleExpr.Context.CompileGeneric<string>("\"text\"");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(compiledFromSimple.Evaluate(), Is.EqualTo("text"));
+                Assert.That(simpleExpr.Context.Options.ResultType, Is.EqualTo(typeof(int)));
+            }
         }
 
         // End the lifetime of stack references to discarded expressions before collecting.
