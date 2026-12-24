@@ -341,7 +341,7 @@ namespace Flee.ExpressionElements.Base
                     return foundMembers;
                 }
 
-                List<MemberInfo> extensionMethods = new List<MemberInfo>();
+                List<MemberInfo>? extensionMethods = null;
                 foreach (MemberInfo member in importedMethods)
                 {
                     if (member is MethodInfo mi &&
@@ -349,11 +349,12 @@ namespace Flee.ExpressionElements.Base
                         mi.IsDefined(typeof(ExtensionAttribute), false) &&
                         Array.IndexOf(foundMembers, member) < 0)
                     {
+                        extensionMethods ??= new List<MemberInfo>();
                         extensionMethods.Add(member);
                     }
                 }
 
-                if (extensionMethods.Count == 0)
+                if (extensionMethods == null)
                 {
                     return foundMembers;
                 }

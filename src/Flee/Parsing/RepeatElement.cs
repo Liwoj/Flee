@@ -48,8 +48,13 @@ namespace Flee.Parsing
         private readonly int _max;
         private readonly RepeatType _type;
         private int _matchStart;
+        // Reusable scratch buffers for backtracking matches; each cloned parser gets its own
+        // RepeatElement instance, and buffers above MaxRetainedBufferSize are released after use.
+        private const int MaxRetainedBufferSize = 256;
         private BitArray? _matches;
+        private int _maxMatchLength;
         private List<int>? _matchLengths;
+        private Stack<MatchFrame>? _matchStack;
 
         private readonly struct MatchFrame
         {
@@ -86,7 +91,9 @@ namespace Flee.Parsing
             this._type = type;
             this._matchStart = -1;
             this._matches = null;
+            this._maxMatchLength = -1;
             this._matchLengths = null;
+            this._matchStack = null;
         }
 
         public override object Clone()
@@ -104,9 +111,13 @@ namespace Flee.Parsing
         {
             if (skip == 0)
             {
+                // Invalidate cached match position while keeping normal-sized scratch buffers for reuse;
+                // release oversized _matchLengths so pathological tokens are not retained past skip == 0.
                 _matchStart = -1;
-                _matches = null;
-                _matchLengths = null;
+                if (_matchLengths != null && _matchLengths.Capacity > MaxRetainedBufferSize)
+                {
+                    _matchLengths = null;
+                }
             }
             switch (_type)
             {
@@ -138,10 +149,7 @@ namespace Flee.Parsing
             // Find all matches
             if (_matchStart != start)
             {
-                _matchStart = start;
-                _matches = new BitArray(16);
-                FindMatches(m, buffer, start);
-                BuildMatchLengths();
+                PopulateMatches(m, buffer, start);
             }
 
             // Find first non-skipped match (longest first)
@@ -159,10 +167,7 @@ namespace Flee.Parsing
         {
             if (_matchStart != start)
             {
-                _matchStart = start;
-                _matches = new BitArray(16);
-                FindMatches(m, buffer, start);
-                BuildMatchLengths();
+                PopulateMatches(m, buffer, start);
             }
 
             // Find first non-skipped match (shortest first)
@@ -171,6 +176,31 @@ namespace Flee.Parsing
                 return -1;
             }
             return _matchLengths[skip];
+        }
+
+        private void PopulateMatches(Matcher m,
+                                     ReaderBuffer buffer,
+                                     int start)
+        {
+            _matchStart = start;
+            if (_matches == null || _matches.Length > MaxRetainedBufferSize)
+            {
+                _matches = new BitArray(16);
+            }
+            else
+            {
+                _matches.SetAll(false);
+            }
+
+            _maxMatchLength = -1;
+            FindMatches(m, buffer, start);
+            BuildMatchLengths();
+
+            // Release oversized _matches after pathological inputs so normal tokens stay compact.
+            if (_matches.Length > MaxRetainedBufferSize)
+            {
+                _matches = null;
+            }
         }
 
         private int MatchPossessive(Matcher m,
@@ -216,13 +246,25 @@ namespace Flee.Parsing
                 matches.Length = newLength;
             }
             matches[length] = true;
+            if (length > _maxMatchLength)
+            {
+                _maxMatchLength = length;
+            }
         }
 
         private void BuildMatchLengths()
         {
             BitArray matches = _matches!;
-            _matchLengths = new List<int>();
-            for (int i = 0; i < matches.Count; i++)
+            if (_matchLengths == null || _matchLengths.Capacity > MaxRetainedBufferSize)
+            {
+                _matchLengths = new List<int>(8);
+            }
+            else
+            {
+                _matchLengths.Clear();
+            }
+
+            for (int i = 0; i <= _maxMatchLength; i++)
             {
                 if (matches[i])
                 {
@@ -235,8 +277,10 @@ namespace Flee.Parsing
                                  ReaderBuffer buffer,
                                  int initialStart)
         {
-            var stack = new Stack<MatchFrame>();
+            Stack<MatchFrame> stack = _matchStack ??= new Stack<MatchFrame>(8);
+            stack.Clear();
             stack.Push(new MatchFrame(initialStart, 0, 0, 0));
+            int peakStackCount = 1;
 
             while (stack.Count > 0)
             {
@@ -277,6 +321,16 @@ namespace Flee.Parsing
                                           frame.Length,
                                           frame.Count,
                                           frame.Attempt + 1));
+                if (stack.Count > peakStackCount)
+                {
+                    peakStackCount = stack.Count;
+                }
+            }
+
+            // Release oversized stack based on peak depth (independent of whether any match succeeded).
+            if (peakStackCount > MaxRetainedBufferSize)
+            {
+                _matchStack = null;
             }
         }
 
