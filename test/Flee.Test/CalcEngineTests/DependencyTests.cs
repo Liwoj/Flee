@@ -126,5 +126,77 @@ namespace Flee.Test.CalcEngineTests
             Assert.Throws<ArgumentException>(() => engine.GetResult("missing"));
             Assert.That(engine.GetResult<int>("value"), Is.EqualTo(42));
         }
+
+        [Test]
+        public void RemovingASelfReferencingNodeDoesNotOverflowStack()
+        {
+            var engine = new CalculationEngine();
+            var context = new ExpressionContext();
+            engine.Add("a", "a + 1", context);
+
+            Assert.Throws<CircularReferenceException>(() => engine.Recalculate("a"));
+            Assert.That(engine.Remove("a"), Is.True);
+            Assert.That(engine.Contains("a"), Is.False);
+            Assert.That(engine.Count, Is.Zero);
+        }
+
+        [Test]
+        public void RemovingRootOfLayeredDiamondDagAvoidsExponentialTraversal()
+        {
+            var engine = new CalculationEngine();
+            engine.Add("n0", "1", new ExpressionContext());
+
+            for (int i = 1; i <= 30; i++)
+            {
+                engine.Add($"a{i}", $"n{i - 1} + 1", new ExpressionContext());
+                engine.Add($"b{i}", $"n{i - 1} + 2", new ExpressionContext());
+                engine.Add($"n{i}", $"a{i} + b{i}", new ExpressionContext());
+            }
+
+            Assert.That(engine.Count, Is.EqualTo(91));
+            Assert.That(engine.Remove("n0"), Is.True);
+            Assert.That(engine.Count, Is.Zero);
+        }
+
+        [Test]
+        public void DeepAcyclicChainRecalculatesAndRemovesWithoutStackOverflow()
+        {
+            var engine = new CalculationEngine();
+            var rootContext = new ExpressionContext();
+            rootContext.Variables["seed"] = 1;
+            engine.Add("n0", "seed", rootContext);
+
+            const int depth = 2400;
+            for (int i = 1; i <= depth; i++)
+            {
+                engine.Add($"n{i}", $"n{i - 1} + 1", new ExpressionContext());
+            }
+
+            rootContext.Variables["seed"] = 10;
+
+            Exception? threadFailure = null;
+            var thread = new System.Threading.Thread(() =>
+            {
+                try
+                {
+                    engine.Recalculate("n0");
+                    Assert.That(engine.GetResult<int>($"n{depth}"), Is.EqualTo(10 + depth));
+                    Assert.That(engine.Remove("n0"), Is.True);
+                    Assert.That(engine.Count, Is.Zero);
+                }
+                catch (Exception ex)
+                {
+                    threadFailure = ex;
+                }
+            }, maxStackSize: 256 * 1024);
+
+            thread.Start();
+            thread.Join();
+
+            if (threadFailure != null)
+            {
+                throw threadFailure;
+            }
+        }
     }
 }

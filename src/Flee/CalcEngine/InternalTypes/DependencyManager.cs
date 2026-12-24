@@ -72,37 +72,41 @@ namespace Flee.CalcEngine.InternalTypes
         {
             IDictionary<T, object> seenNodes = this.CreateInnerDictionary();
             DependencyManager<T> copy = new DependencyManager<T>(_myEqualityComparer);
+            var stack = new Stack<T>();
 
             foreach (T tail in tails)
             {
-                this.CloneDependentsInternal(tail, copy, seenNodes);
+                stack.Push(tail);
+            }
+
+            while (stack.Count > 0)
+            {
+                T current = stack.Pop();
+                if (seenNodes.ContainsKey(current))
+                {
+                    continue;
+                }
+
+                seenNodes.Add(current, null);
+                copy.AddTail(current);
+
+                IDictionary<T, object> innerDict = this.GetInnerDictionary(current);
+                if (innerDict == null)
+                {
+                    continue;
+                }
+
+                foreach (T head in innerDict.Keys)
+                {
+                    copy.AddDepedency(current, head);
+                    if (!seenNodes.ContainsKey(head))
+                    {
+                        stack.Push(head);
+                    }
+                }
             }
 
             return copy;
-        }
-
-        private void CloneDependentsInternal(T tail, DependencyManager<T> target, IDictionary<T, object> seenNodes)
-        {
-            if (seenNodes.ContainsKey(tail) == true)
-            {
-                // We've already added this node so just return
-                return;
-            }
-            else
-            {
-                // Haven't seen this node yet; mark it as visited
-                seenNodes.Add(tail, null);
-                target.AddTail(tail);
-            }
-
-            IDictionary<T, object> innerDict = this.GetInnerDictionary(tail);
-
-            // Do the recursive add
-            foreach (T head in innerDict.Keys)
-            {
-                target.AddDepedency(tail, head);
-                this.CloneDependentsInternal(head, target, seenNodes);
-            }
         }
 
         public T[] GetTails()
@@ -193,22 +197,36 @@ namespace Flee.CalcEngine.InternalTypes
         public T[] GetDependents(T tail)
         {
             Dictionary<T, object> dependents = (Dictionary<T, object>)this.CreateInnerDictionary();
-            this.GetDependentsRecursive(tail, dependents);
+            var stack = new Stack<T>();
+            stack.Push(tail);
+
+            while (stack.Count > 0)
+            {
+                T current = stack.Pop();
+                if (dependents.ContainsKey(current))
+                {
+                    continue;
+                }
+
+                dependents.Add(current, null);
+                Dictionary<T, object> directDependents = (Dictionary<T, object>)this.GetInnerDictionary(current);
+                if (directDependents == null)
+                {
+                    continue;
+                }
+
+                foreach (T pair in directDependents.Keys)
+                {
+                    if (!dependents.ContainsKey(pair))
+                    {
+                        stack.Push(pair);
+                    }
+                }
+            }
 
             T[] arr = new T[dependents.Count];
             dependents.Keys.CopyTo(arr, 0);
             return arr;
-        }
-
-        private void GetDependentsRecursive(T tail, Dictionary<T, object> dependents)
-        {
-            dependents[tail] = null;
-            Dictionary<T, object> directDependents = (Dictionary<T, object>)this.GetInnerDictionary(tail);
-
-            foreach (T pair in directDependents.Keys)
-            {
-                this.GetDependentsRecursive(pair, dependents);
-            }
         }
 
         public void GetDirectPrecedents(T head, IList<T> dest)
