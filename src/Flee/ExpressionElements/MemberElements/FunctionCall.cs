@@ -183,6 +183,29 @@ namespace Flee.ExpressionElements.MemberElements
                 this.ThrowNoAccessibleMethodsException(previous);
             }
 
+            // When invoked through an instance receiver (previous != null), static methods on the
+            // receiver type are not applicable and would later fail MemberElement.Validate().
+            // Filter them out whenever at least one instance or extension candidate is available,
+            // while leaving static-only matches intact so Validate() preserves its diagnostic.
+            if (previous != null)
+            {
+                CustomMethodInfo[] instanceOrExtensionInfos = Array.FindAll(infos, cmi => !cmi.Target.IsStatic || cmi.IsExtensionMethod);
+                if (instanceOrExtensionInfos.Length > 0)
+                {
+                    infos = instanceOrExtensionInfos;
+                }
+            }
+
+            // Following C# overload resolution rules, any applicable accessible non-extension
+            // method takes precedence over extension methods. This runs after GetAccessibleInfos
+            // and the instance-receiver static filter so inaccessible or static-on-instance
+            // methods do not shadow accessible extension methods.
+            CustomMethodInfo[] nonExtensionInfos = Array.FindAll(infos, cmi => cmi.IsExtensionMethod == false);
+            if (nonExtensionInfos.Length > 0)
+            {
+                infos = nonExtensionInfos;
+            }
+
             // Handle case where we have more than one match with the same score
             this.DetectAmbiguousMatches(infos);
 

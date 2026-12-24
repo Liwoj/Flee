@@ -125,6 +125,70 @@ namespace Flee.ExtensionMethodTests
                 Assert.That(context.CompileGeneric<string>("AsObj()").Evaluate(), Is.EqualTo("ValueOwner(21)"));
             }
         }
+
+        [Test]
+        public void InstanceMethodTakesPrecedenceOverEquallyScoredExtensionMethod()
+        {
+            var target = new PrecedenceTarget();
+            var context = new ExpressionContext(target);
+            context.Imports.AddType(typeof(PrecedenceExtensionsA));
+            context.Imports.AddType(typeof(PrecedenceExtensionsB));
+            context.Variables["t"] = target;
+
+            using (Assert.EnterMultipleScope())
+            {
+                // Exact-signature instance method beats extension method (member access and owner)
+                Assert.That(context.CompileGeneric<string>("t.Ping(1)").Evaluate(), Is.EqualTo("instance:1"));
+                Assert.That(context.CompileGeneric<string>("Ping(1)").Evaluate(), Is.EqualTo("instance:1"));
+
+                // Applicable wider instance method beats narrower extension method (C# rule)
+                Assert.That(context.CompileGeneric<string>("t.Widen(1)").Evaluate(), Is.EqualTo("instance-long:1"));
+
+                // Inaccessible private instance method does not shadow accessible extension method
+                Assert.That(context.CompileGeneric<string>("t.Hidden(1)").Evaluate(), Is.EqualTo("ext-hidden:1"));
+
+                // Extension-only overload still binds
+                Assert.That(context.CompileGeneric<string>("t.Ping(\"ok\")").Evaluate(), Is.EqualTo("ext-str:ok"));
+
+                // Static methods on the receiver type do not shadow applicable extension methods
+                Assert.That(context.CompileGeneric<string>("t.StaticExact(1)").Evaluate(), Is.EqualTo("ext-static-exact:1"));
+                Assert.That(context.CompileGeneric<string>("t.StaticWide(1)").Evaluate(), Is.EqualTo("ext-static-wide:1"));
+
+                // Static-only method called through an instance preserves its TypeMismatch diagnostic
+                var staticOnlyEx = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("t.StaticOnly(1)"));
+                Assert.That(staticOnlyEx?.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+
+                // Two equally scored extension methods remain ambiguous
+                var ex = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("t.Ambiguous(1)"));
+                Assert.That(ex?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+            }
+        }
+    }
+
+    public sealed class PrecedenceTarget
+    {
+        public string Ping(int x) => $"instance:{x}";
+        public string Widen(long x) => $"instance-long:{x}";
+        private string Hidden(int x) => $"private:{x}";
+        public static string StaticExact(int x) => $"static-exact:{x}";
+        public static string StaticWide(long x) => $"static-wide:{x}";
+        public static string StaticOnly(int x) => $"static-only:{x}";
+    }
+
+    public static class PrecedenceExtensionsA
+    {
+        public static string Ping(this PrecedenceTarget target, int x) => $"ext:{x}";
+        public static string Ping(this PrecedenceTarget target, string s) => $"ext-str:{s}";
+        public static string Widen(this PrecedenceTarget target, int x) => $"ext-int:{x}";
+        public static string Hidden(this PrecedenceTarget target, int x) => $"ext-hidden:{x}";
+        public static string StaticExact(this PrecedenceTarget target, int x) => $"ext-static-exact:{x}";
+        public static string StaticWide(this PrecedenceTarget target, int x) => $"ext-static-wide:{x}";
+        public static string Ambiguous(this PrecedenceTarget target, int x) => $"extA:{x}";
+    }
+
+    public static class PrecedenceExtensionsB
+    {
+        public static string Ambiguous(this PrecedenceTarget target, int x) => $"extB:{x}";
     }
 
     public readonly struct ValueOwner
