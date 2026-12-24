@@ -75,7 +75,10 @@ namespace Flee.ExpressionElements.MemberElements
             }
 
             // No methods with this name exist; try to bind to an on-demand function
-            _myOnDemandFunctionReturnType = MyContext.Variables.ResolveOnDemandFunction(MyName, argTypes);
+            if (MyPrevious == null)
+            {
+                _myOnDemandFunctionReturnType = MyContext.Variables.ResolveOnDemandFunction(MyName, argTypes);
+            }
 
             if (_myOnDemandFunctionReturnType == null)
             {
@@ -435,9 +438,9 @@ namespace Flee.ExpressionElements.MemberElements
 
         protected override bool RequiresAddress => _myOnDemandFunctionReturnType == null && !this.IsExtensionMethod && !IsGetTypeMethod(this.Method);
 
-        protected override bool IsPublic => this.Method.IsPublic;
+        protected override bool IsPublic => _myOnDemandFunctionReturnType != null || this.Method.IsPublic;
 
-        public override bool IsStatic => this.Method.IsStatic;
-        public override bool IsExtensionMethod => this._myTargetMethodInfo.IsExtensionMethod;
+        public override bool IsStatic => _myOnDemandFunctionReturnType == null && this.Method.IsStatic;
+        public override bool IsExtensionMethod => _myOnDemandFunctionReturnType == null && this._myTargetMethodInfo.IsExtensionMethod;
     }
 }

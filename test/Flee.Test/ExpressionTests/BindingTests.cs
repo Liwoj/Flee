@@ -13,6 +13,8 @@ namespace Flee.Test.ExpressionTests
         public class Owner
         {
             public int Quantity { get; set; }
+            public int WriteOnly { set { Quantity = value; } }
+            public int this[int index] { set { Quantity = value; } }
             public int Price = 3;
             public const string? NullStringConst = null;
             public const object? NullObjectConst = null;
@@ -194,6 +196,45 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<string?>("Owner.NullStringConst").Evaluate(), Is.Null);
                 Assert.That(context.CompileGeneric<object?>("Owner.NullObjectConst").Evaluate(), Is.Null);
                 Assert.That(context.CompileGeneric<bool>("Owner.NullStringConst = null").Evaluate(), Is.True);
+            }
+        }
+
+        [Test]
+        public void WriteOnlyMembersNamespaceIndexingAndInstanceOnDemandCallsFailCleanly()
+        {
+            var owner = new Owner();
+            var context = new ExpressionContext(owner);
+            context.Options.OwnerMemberAccess |= BindingFlags.NonPublic;
+            context.Imports.AddType(typeof(Math), "ns");
+            context.Variables["obj"] = owner;
+            context.Variables["num"] = 123;
+            context.Variables.ResolveFunction += (_, args) =>
+            {
+                if (args.FunctionName == "DynamicFunc" || args.FunctionName == "Indexer")
+                {
+                    args.ReturnType = typeof(int);
+                }
+            };
+
+            using (Assert.EnterMultipleScope())
+            {
+                var writeOnlyProp = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("obj.WriteOnly"));
+                Assert.That(writeOnlyProp?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var ownerWriteOnlyProp = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("WriteOnly"));
+                Assert.That(ownerWriteOnlyProp?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var writeOnlyIndexer = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("obj[0]"));
+                Assert.That(writeOnlyIndexer?.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+
+                var nonIndexable = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("num[0]"));
+                Assert.That(nonIndexable?.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+
+                var nsIndexer = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("ns[0]"));
+                Assert.That(nsIndexer?.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+
+                var instanceOnDemand = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("obj.DynamicFunc()"));
+                Assert.That(instanceOnDemand?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
             }
         }
     }

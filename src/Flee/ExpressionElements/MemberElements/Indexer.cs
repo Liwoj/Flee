@@ -42,6 +42,11 @@ namespace Flee.ExpressionElements.MemberElements
 
         protected override void ResolveInternal()
         {
+            if (MyPrevious == null)
+            {
+                base.ThrowCompileException(CompileErrorResourceKeys.TypeNotArrayAndHasNoIndexerOfType, CompileExceptionReason.TypeMismatch, MyImport?.Name ?? string.Empty, _myIndexerElements);
+            }
+
             // Are we are indexing on an array?
             Type target = MyPrevious.TargetType;
 
@@ -87,8 +92,17 @@ namespace Flee.ExpressionElements.MemberElements
                 PropertyInfo pi = mi as PropertyInfo;
                 if ((pi != null))
                 {
-                    methods.Add(pi.GetGetMethod(true));
+                    MethodInfo? getter = pi.GetGetMethod(true);
+                    if (getter != null)
+                    {
+                        methods.Add(getter);
+                    }
                 }
+            }
+
+            if (methods.Count == 0)
+            {
+                return false;
             }
 
             FunctionCallElement func = new FunctionCallElement("Indexer", methods.ToArray(), _myIndexerElements);

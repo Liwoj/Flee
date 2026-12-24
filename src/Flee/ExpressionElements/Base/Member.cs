@@ -228,8 +228,8 @@ namespace Flee.ExpressionElements.Base
 
             if ((pi != null))
             {
-                MethodInfo pmi = pi.GetGetMethod(true);
-                return pmi.IsPublic;
+                MethodInfo? pmi = pi.GetGetMethod(true);
+                return pmi != null && pmi.IsPublic;
             }
 
             MethodInfo mi = member as MethodInfo;
@@ -290,6 +290,11 @@ namespace Flee.ExpressionElements.Base
 
         public bool IsMemberAccessible(MemberInfo member)
         {
+            if (member is PropertyInfo pi && pi.GetGetMethod(true) == null)
+            {
+                return false;
+            }
+
             if (MyOptions.IsOwnerType(member.ReflectedType) == true)
             {
                 return IsOwnerMemberAccessible(member, MyOptions);
