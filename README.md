@@ -1,5 +1,7 @@
 # FleeNext
 
+[![FleeNext on NuGet](https://img.shields.io/nuget/vpre/FleeNext.svg?label=NuGet)](https://www.nuget.org/packages/FleeNext)
+
 FleeNext (Fast Lightweight Expression Evaluator) compiles expressions written
 as strings into .NET intermediate language (IL). Compile a formula once, then
 evaluate it again as the values of its variables change.
