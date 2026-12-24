@@ -119,6 +119,7 @@ namespace Flee.PublicTypes
             {
                 context._myVariables = new VariableCollection(context);
                 this.Variables.Copy(context._myVariables);
+                this.Variables.CopyHandlers(context._myVariables);
             }
 
             return context;

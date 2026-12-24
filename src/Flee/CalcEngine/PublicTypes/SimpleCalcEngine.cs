@@ -65,7 +65,6 @@ namespace Flee.CalcEngine.PublicTypes
             IdentifierAnalyzer analyzer = Context.ParseIdentifiers(expression);
 
             ExpressionContext context2 = _myContext.CloneInternal(true);
-            _myContext.Variables.CopyHandlers(context2.Variables);
             context2.Options.SetOwnerType(context2.ExpressionOwner.GetType());
             context2.Imports.ImportOwner(context2.Options.OwnerType);
             this.LinkExpression(expressionName, context2, analyzer);

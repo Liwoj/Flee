@@ -65,6 +65,29 @@ namespace Flee.Test.ExpressionTests
             GC.KeepAlive(original);
         }
 
+        [Test]
+        public void ClonePreservesVariableAndFunctionHandlersIndependently()
+        {
+            var context = new ExpressionContext();
+            context.Variables.ResolveVariableType += (_, e) => e.VariableType = typeof(int);
+            context.Variables.ResolveVariableValue += (_, e) => e.VariableValue = 42;
+            context.Variables.ResolveFunction += (_, e) => e.ReturnType = typeof(int);
+            context.Variables.InvokeFunction += (_, e) => e.Result = 10;
+
+            var clonedContext = context.Clone();
+            Assert.That(clonedContext.CompileGeneric<int>("x + fn()").Evaluate(), Is.EqualTo(52));
+
+            var original = context.CompileGeneric<int>("x + fn()");
+            var clone = (IGenericExpression<int>)original.Clone();
+            Assert.That(clone.Evaluate(), Is.EqualTo(52));
+
+            clone.Context.Variables.ResolveVariableValue += (_, e) => e.VariableValue = 100;
+            clone.Context.Variables.InvokeFunction += (_, e) => e.Result = 20;
+
+            Assert.That(clone.Evaluate(), Is.EqualTo(120));
+            Assert.That(original.Evaluate(), Is.EqualTo(52));
+        }
+
         // End the lifetime of stack references to discarded expressions before collecting.
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static WeakReference[] DiscardClones(IDynamicExpression original)
