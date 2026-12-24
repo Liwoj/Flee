@@ -27,7 +27,7 @@ namespace ExpressionBuildingTest
             context.Variables.Add("b", e2);
             IDynamicExpression e = context.CompileDynamic("a + b");
 
-            Console.WriteLine(e.Evaluate());
+            Assert.That(e.Evaluate(), Is.EqualTo(1.0).Within(1e-12));
         }
 
 

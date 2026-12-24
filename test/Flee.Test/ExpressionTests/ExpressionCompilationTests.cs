@@ -29,6 +29,24 @@ namespace Flee.Test.ExpressionTests
         }
 
         [Test]
+        public void ConcatenationCombinesStringsAndBoxedValues()
+        {
+            var context = new ExpressionContext();
+            context.Variables["name"] = "item";
+            context.Variables["number"] = 42;
+            var label = context.CompileDynamic("name + \" #\" + number");
+
+            Assert.That(label.Evaluate(), Is.EqualTo("item #42"));
+        }
+
+        [Test]
+        public void DurationLiteralPreservesDaysAndTime()
+        {
+            var result = new ExpressionContext().CompileDynamic("##1.02:03:04#").Evaluate();
+            Assert.That(result, Is.EqualTo(new System.TimeSpan(1, 2, 3, 4)));
+        }
+
+        [Test]
         public void CompilesBothPathsAcrossALongBranch()
         {
             var context = new ExpressionContext();

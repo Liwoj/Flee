@@ -1,0 +1,129 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using Flee.PublicTypes;
+using NUnit.Framework;
+
+namespace Flee.Test.ExpressionTests
+{
+    [TestFixture]
+    public class BindingTests
+    {
+        public class Owner
+        {
+            public int Quantity { get; set; }
+            public int Price = 3;
+            public static string Label => "abc";
+            public static int Sum(params int[] values) => values.Sum();
+            public static decimal Sum(params decimal[] values) => values.Sum();
+            public static int Twice(int value) => 2 * value;
+            public void Reset() => Quantity = 0;
+            private int Hidden() => 1;
+        }
+
+        [Test]
+        public void BuiltinImportsExposeNumericLimitsAndStaticFields()
+        {
+            var context = new ExpressionContext();
+            context.Imports.ImportBuiltinTypes();
+
+            Assert.That(context.CompileDynamic("int.MinValue").Evaluate(), Is.EqualTo(int.MinValue));
+            Assert.That(context.CompileDynamic("uint.MaxValue").Evaluate(), Is.EqualTo(uint.MaxValue));
+            Assert.That(context.CompileDynamic("long.MinValue").Evaluate(), Is.EqualTo(long.MinValue));
+            Assert.That(context.CompileDynamic("ulong.MaxValue").Evaluate(), Is.EqualTo(ulong.MaxValue));
+            Assert.That(context.CompileDynamic("single.MaxValue").Evaluate(), Is.EqualTo(float.MaxValue));
+            Assert.That(context.CompileDynamic("string.Empty.Length").Evaluate(), Is.Zero);
+        }
+
+        [Test]
+        public void OwnerFieldsAndPropertiesAreReadAtEvaluation()
+        {
+            var owner = new Owner { Quantity = 2 };
+            var expression = new ExpressionContext(owner).CompileDynamic("Quantity * Price");
+            Assert.That(expression.Evaluate(), Is.EqualTo(6));
+
+            owner.Quantity = 4;
+            owner.Price = 5;
+            Assert.That(expression.Evaluate(), Is.EqualTo(20));
+        }
+
+        [Test]
+        public void ImportedOverloadsBindToScalarsAndExistingArrays()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(Owner), "tools");
+            context.Variables["values"] = new[] { 1, 3, 5 };
+
+            var integers = context.CompileDynamic("tools.Sum(1, 2)").Evaluate();
+            var decimals = context.CompileDynamic("tools.Sum(1.25M, 2.5M)").Evaluate();
+
+            Assert.That(integers, Is.TypeOf<int>());
+            Assert.That(integers, Is.EqualTo(3));
+            Assert.That(decimals, Is.TypeOf<decimal>());
+            Assert.That(decimals, Is.EqualTo(3.75m));
+            Assert.That(context.CompileDynamic("tools.Sum(values)").Evaluate(), Is.EqualTo(9));
+            Assert.That(context.CompileDynamic("tools.Label.Length").Evaluate(), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void SingleMethodImportDoesNotExposeOtherMembers()
+        {
+            var context = new ExpressionContext();
+            context.Imports.AddMethod(nameof(Owner.Twice), typeof(Owner), "tools");
+
+            Assert.That(context.CompileDynamic("tools.Twice(4)").Evaluate(), Is.EqualTo(8));
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("tools.Label"));
+            Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+            var instanceMethod = typeof(Owner).GetMethod(nameof(Owner.Reset))!;
+            Assert.Throws<ArgumentException>(() => context.Imports.AddMethod(instanceMethod, "tools"));
+        }
+
+        [TestCase("Reset()", CompileExceptionReason.FunctionHasNoReturnValue)]
+        [TestCase("Sum()", CompileExceptionReason.AmbiguousMatch)]
+        [TestCase("Twice(true)", CompileExceptionReason.UndefinedName)]
+        public void InvalidCallsFailDuringBinding(string formula, CompileExceptionReason expected)
+        {
+            var context = new ExpressionContext(new Owner());
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(formula));
+            Assert.That(error!.Reason, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void NonPublicOwnerMethodRequiresExplicitAccess()
+        {
+            var context = new ExpressionContext(new Owner());
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("Hidden()"));
+            Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+            context.Options.OwnerMemberAccess |= BindingFlags.NonPublic;
+            Assert.That(context.CompileDynamic("Hidden()").Evaluate(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void OnDemandFunctionReceivesCurrentArgumentsAndMustReturnTheDeclaredType()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Variables["amount"] = 5;
+            context.Variables.ResolveFunction += (_, args) =>
+            {
+                if (args.FunctionName == "adjust" && args.ArgumentTypes.SequenceEqual(new[] { typeof(int), typeof(string) }))
+                    args.ReturnType = typeof(int);
+            };
+            context.Variables.InvokeFunction += (_, args) =>
+            {
+                if (args.FunctionName == "adjust" && (string)args.Arguments[1] == "net")
+                    args.Result = (int)args.Arguments[0] * 2;
+            };
+
+            var expression = context.CompileDynamic("adjust(amount, \"net\")");
+            Assert.That(expression.Evaluate(), Is.EqualTo(10));
+            context.Variables["amount"] = 7;
+            Assert.That(expression.Evaluate(), Is.EqualTo(14));
+            context.Variables.InvokeFunction += (_, args) => args.Result = "wrong type";
+            Assert.Throws<ArgumentException>(() => expression.Evaluate());
+        }
+    }
+}

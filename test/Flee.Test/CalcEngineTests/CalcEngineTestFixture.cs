@@ -1,7 +1,6 @@
 ﻿using Flee.CalcEngine.PublicTypes;
 using Flee.PublicTypes;
 using NUnit.Framework;
-using System.Collections.Generic;
 
 namespace Flee.Test.CalcEngineTests
 {
@@ -98,7 +97,7 @@ namespace Flee.Test.CalcEngineTests
         }
 
         [Test]
-        public void Test_And_Or_Xor_Not_Operators()
+        public void RemovedExpressionNameCanBeReused()
         {
             var ce = new CalculationEngine();
             var context = new ExpressionContext();
@@ -180,35 +179,34 @@ namespace Flee.Test.CalcEngineTests
             Assert.Throws<CircularReferenceException>(() => { ce.Recalculate("a"); });
         }
 
-        [Test]
-        public void Test_Boolean_Expression()
+        [TestCase("a AND NOT b AND NOT c AND d", true)]
+        [TestCase("a XOR d", false)]
+        [TestCase("b OR a XOR c", true)]
+        [TestCase("NOT (a OR b)", false)]
+        public void LogicalOperatorsCombineBooleanVariables(string formula, bool expected)
         {
-            string expression = "a AND NOT b AND NOT c AND d";
-            Dictionary<string, object> expressionVariables = new Dictionary<string, object>();
-            expressionVariables.Add("a", 1);
-            expressionVariables.Add("b", 0);
-            expressionVariables.Add("c", 0);
-            expressionVariables.Add("d", 1);
-
             var context = new ExpressionContext();
-            var vars = context.Variables;
-            foreach (var expressionVariable in expressionVariables.Keys)
-                vars.Add(expressionVariable, expressionVariables[expressionVariable]);
-            IDynamicExpression dynamicExpression = context.CompileDynamic(expression);
-            foreach (var expressionVariable in expressionVariables.Keys)
-                vars[expressionVariable] = expressionVariables[expressionVariable];
-            var a = dynamicExpression.Evaluate();
+            context.Variables["a"] = true;
+            context.Variables["b"] = false;
+            context.Variables["c"] = false;
+            context.Variables["d"] = true;
 
-            //ExpressionContext context = new ExpressionContext();
-            //VariableCollection variables = context.Variables;
-            ////variables.Add("a", 1);
-            ////variables.Add("b", 0);
-            ////IGenericExpression<bool> e = context.CompileGeneric<bool>("a=1 OR b=0");
+            Assert.That(context.CompileGeneric<bool>(formula).Evaluate(), Is.EqualTo(expected));
+        }
 
-            //IGenericExpression<bool> e = context.CompileGeneric<bool>("false OR false");
+        [Test]
+        public void BitwiseOperatorsReadUpdatedIntegerVariables()
+        {
+            var context = new ExpressionContext();
+            context.Variables["a"] = 1;
+            context.Variables["b"] = 0;
+            context.Variables["c"] = 0;
+            context.Variables["d"] = 1;
+            var expression = context.CompileDynamic("a AND NOT b AND NOT c AND d");
 
-            //bool result = e.Evaluate();
-            //Assert.AreEqual(false, result);
+            Assert.That(expression.Evaluate(), Is.EqualTo(1));
+            context.Variables["b"] = 1;
+            Assert.That(expression.Evaluate(), Is.EqualTo(0));
         }
     }
 }
