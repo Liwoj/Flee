@@ -64,7 +64,10 @@ namespace Flee.PublicTypes
         {
             foreach (MemberInfo mi in members)
             {
-                dest.Add(mi);
+                if (!dest.Contains(mi))
+                {
+                    dest.Add(mi);
+                }
             }
         }
 
@@ -264,7 +267,7 @@ namespace Flee.PublicTypes
 
         protected override void AddMembers(string memberName, MemberTypes memberType, ICollection<MemberInfo> dest)
         {
-            if (string.Equals(memberName, _myMethod.Name, this.Context.Options.MemberStringComparison) == true && (memberType & MemberTypes.Method) != 0)
+            if (string.Equals(memberName, _myMethod.Name, this.Context.Options.MemberStringComparison) == true && (memberType & MemberTypes.Method) != 0 && !dest.Contains(_myMethod))
             {
                 dest.Add(_myMethod);
             }
@@ -272,7 +275,7 @@ namespace Flee.PublicTypes
 
         protected override void AddMembers(MemberTypes memberType, ICollection<MemberInfo> dest)
         {
-            if ((memberType & MemberTypes.Method) != 0)
+            if ((memberType & MemberTypes.Method) != 0 && !dest.Contains(_myMethod))
             {
                 dest.Add(_myMethod);
             }

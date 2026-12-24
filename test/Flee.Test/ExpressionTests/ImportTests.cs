@@ -148,5 +148,29 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(nsContext.Imports.RootImport.Count(i => i is NamespaceImport), Is.EqualTo(1));
             }
         }
+
+        [Test]
+        public void DuplicateImportsDoNotCauseAmbiguousMatch()
+        {
+            var context = new ExpressionContext();
+            context.Imports.AddType(typeof(Math));
+            context.Imports.AddType(typeof(Math));
+            context.Imports.AddMethod(typeof(Math).GetMethod(nameof(Math.Abs), new[] { typeof(int) })!, "");
+            context.Imports.AddMethod(typeof(Math).GetMethod(nameof(Math.Abs), new[] { typeof(int) })!, "");
+            context.Imports.ImportBuiltinTypes();
+            context.Imports.ImportBuiltinTypes();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<int>("Abs(-5)").Evaluate(), Is.EqualTo(5));
+                Assert.That(context.CompileGeneric<double>("PI").Evaluate(), Is.EqualTo(Math.PI));
+                Assert.That(context.CompileGeneric<int>("int.Parse(\"42\")").Evaluate(), Is.EqualTo(42));
+            }
+
+            // Genuine ambiguity between distinct types is preserved.
+            context.Imports.AddType(typeof(Other));
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("Abs(-5)"));
+            Assert.That(error?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+        }
     }
 }
