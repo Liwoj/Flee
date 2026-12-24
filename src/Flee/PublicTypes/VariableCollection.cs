@@ -291,6 +291,11 @@ namespace Flee.PublicTypes
                 {
                     return generic.GetValue();
                 }
+
+                ValidateValueType(typeof(T), variable.VariableType);
+                object value = variable.GetEvaluatedValue();
+                ValidateSetValueType(typeof(T), value);
+                return ReturnGenericValue<T>(value);
             }
 
             ResolveVariableValueEventArgs args = new ResolveVariableValueEventArgs(name, typeof(T));

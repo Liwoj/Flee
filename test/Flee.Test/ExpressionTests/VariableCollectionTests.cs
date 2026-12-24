@@ -295,6 +295,53 @@ namespace Flee.Test.ExpressionTests
             Assert.That(numOuter.Evaluate(), Is.EqualTo(2));
         }
 
+        [Test]
+        public void ReplacedVariableWithIncompatibleTypeThrowsInsteadOfReturningDefault()
+        {
+            var context = new ExpressionContext();
+            bool resolverCalled = false;
+            context.Variables.ResolveVariableValue += (_, args) =>
+            {
+                resolverCalled = true;
+                args.VariableValue = 99;
+            };
+
+            context.Variables["x"] = 42;
+            var expr = context.CompileGeneric<int>("x + 1");
+            Assert.That(expr.Evaluate(), Is.EqualTo(43));
+
+            context.Variables.Remove("x");
+            context.Variables["x"] = "hello";
+            Assert.Throws<ArgumentException>(() => expr.Evaluate());
+            Assert.That(resolverCalled, Is.False);
+
+            context.Variables.Remove("x");
+            context.Variables.DefineVariable("x", typeof(string));
+            Assert.Throws<ArgumentException>(() => expr.Evaluate());
+            Assert.That(resolverCalled, Is.False);
+        }
+
+        [Test]
+        public void ReplacedVariableWithAssignableSubtypeEvaluatesValue()
+        {
+            var context = new ExpressionContext();
+            context.Variables.DefineVariable("x", typeof(object));
+            var expr = context.CompileGeneric<object>("x");
+
+            context.Variables.Remove("x");
+            context.Variables["x"] = "hello";
+            Assert.That(expr.Evaluate(), Is.EqualTo("hello"));
+
+            context.Variables.Remove("x");
+            context.Variables["x"] = 42;
+            Assert.That(expr.Evaluate(), Is.EqualTo(42));
+
+            context.Variables.Remove("x");
+            var inner = new ExpressionContext().CompileGeneric<string>("\"from-expr\"");
+            context.Variables["x"] = inner;
+            Assert.That(expr.Evaluate(), Is.EqualTo("from-expr"));
+        }
+
         private sealed class UntypedDynamicExpression : IDynamicExpression
         {
             public UntypedDynamicExpression(ExpressionContext context) => Context = context;

@@ -28,6 +28,7 @@ namespace Flee.InternalTypes
         IVariable Clone();
         Type VariableType { get; }
         object ValueAsObject { get; set; }
+        object GetEvaluatedValue();
     }
 
     internal interface IGenericVariable<T>
@@ -48,6 +49,11 @@ namespace Flee.InternalTypes
         public T GetValue()
         {
             return (T)_myExpression.Evaluate();
+        }
+
+        public object GetEvaluatedValue()
+        {
+            return this.GetValue();
         }
 
         public object ValueAsObject
@@ -88,6 +94,11 @@ namespace Flee.InternalTypes
             return _myExpression.Evaluate();
         }
 
+        public object GetEvaluatedValue()
+        {
+            return this.GetValue();
+        }
+
         public object ValueAsObject
         {
             get { return _myExpression; }
@@ -112,6 +123,11 @@ namespace Flee.InternalTypes
         }
 
         public T GetValue()
+        {
+            return MyValue;
+        }
+
+        public object GetEvaluatedValue()
         {
             return MyValue;
         }
