@@ -70,7 +70,7 @@ namespace Flee.ExpressionElements.MemberElements
 
             CalculationEngine ce = MyContext.CalculationEngine;
 
-            if ((ce != null))
+            if (MyPrevious == null && ce != null && ce.HasTail(MyName))
             {
                 ce.AddDependency(MyName, MyContext);
                 _myCalcEngineReferenceType = ce.ResolveTailType(MyName);
