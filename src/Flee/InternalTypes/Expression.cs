@@ -55,7 +55,7 @@ namespace Flee.InternalTypes
                 _myContext = context.CloneInternal(false);
             }
 
-            _myInfo = new ExpressionInfo();
+            _myInfo = new ExpressionInfo(_myContext.Options.StringComparer);
 
             this.SetupOptions(_myContext.Options, isGeneric);
 

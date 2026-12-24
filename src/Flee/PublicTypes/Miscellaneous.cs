@@ -45,11 +45,11 @@ namespace Flee.PublicTypes
 
 
         private readonly IDictionary<string, object> _myData;
-        internal ExpressionInfo()
+        internal ExpressionInfo(IEqualityComparer<string> comparer)
         {
             _myData = new Dictionary<string, object>
             {
-                {"ReferencedVariables", new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)}
+                {"ReferencedVariables", new Dictionary<string, string>(comparer)}
             };
         }
 
