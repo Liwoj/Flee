@@ -186,6 +186,7 @@ namespace Flee.Test.ExpressionTests
             context.Variables["pairs"] = new[] { new ValuePair(3, 4), new ValuePair(10, 20) };
             context.Variables["guids"] = new[] { guid };
             context.Variables["nullables"] = new int?[] { 7, null };
+            context.Variables["chars"] = new[] { '\u9000', 'A' };
             context.Variables["p1"] = new ValuePair(1, 2);
             context.Variables["p2"] = new ValuePair(5, 6);
 
@@ -196,6 +197,9 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<Guid>("guids[0]").Evaluate(), Is.EqualTo(guid));
                 Assert.That(context.CompileGeneric<int?>("nullables[0]").Evaluate(), Is.EqualTo(7));
                 Assert.That(context.CompileGeneric<int?>("nullables[1]").Evaluate(), Is.Null);
+                // Guard against accidental sign extension when loading chars above U+7FFF (ldelem.u2 vs ldelem.i2)
+                Assert.That(context.CompileGeneric<char>("chars[0]").Evaluate(), Is.EqualTo('\u9000'));
+                Assert.That(context.CompileGeneric<int>("cast(chars[0], int)").Evaluate(), Is.EqualTo(0x9000));
                 Assert.That(context.CompileGeneric<int>("SumPairs(p1, p2)").Evaluate(), Is.EqualTo(14));
             }
         }

@@ -175,6 +175,7 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<long>("-minLong").Evaluate(), Is.EqualTo(long.MinValue));
                 Assert.That(context.CompileGeneric<int>("-(-2147483648)").Evaluate(), Is.EqualTo(int.MinValue));
                 Assert.That(context.CompileGeneric<long>("-(-9223372036854775808)").Evaluate(), Is.EqualTo(long.MinValue));
+                Assert.That(context.CompileGeneric<int>("-(-42)").Evaluate(), Is.EqualTo(42));
                 Assert.That(context.CompileGeneric<long>("-maxUInt").Evaluate(), Is.EqualTo(-4294967295L));
             }
 
@@ -197,9 +198,10 @@ namespace Flee.Test.ExpressionTests
         }
 
         [Test]
-        public void BitwiseNotNarrowsSubInt32IntegralTypes()
+        public void BitwiseNotNarrowsSubInt32IntegralTypes([Values(false, true)] bool isChecked)
         {
             var context = new ExpressionContext();
+            context.Options.Checked = isChecked;
             context.Variables["b"] = (byte)20;
             context.Variables["u"] = (ushort)20;
             context.Variables["sb"] = (sbyte)20;

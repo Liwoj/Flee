@@ -261,6 +261,24 @@ namespace Flee.Test.CalcEngineTests
         }
 
         [Test]
+        public void BatchLoaderRejectsDuplicateNamesAndAllowsRetryAfterParseFailure()
+        {
+            var engine = new CalculationEngine();
+            var loader = engine.CreateBatchLoader();
+            var context = new ExpressionContext();
+
+            // Failed parse in BatchLoader.Add must not reserve the atom name
+            Assert.Catch<Exception>(() => loader.Add("item", "1 +", context));
+            loader.Add("item", "10", context);
+
+            // Case-insensitive duplicate atom names must be rejected
+            Assert.Throws<ArgumentException>(() => loader.Add("ITEM", "20", context));
+
+            engine.BatchLoad(loader);
+            Assert.That(engine.GetResult<int>("item"), Is.EqualTo(10));
+        }
+
+        [Test]
         public void RemovingASelfReferencingNodeDoesNotOverflowStack()
         {
             var engine = new CalculationEngine();

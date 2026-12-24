@@ -32,6 +32,8 @@ namespace Flee.Test.ExpressionTests
         [TestCase("\"\\\\u005cn\"", "\\u005cn")]
         [TestCase("\"\\\\\\u0041\"", "\\A")]
         [TestCase("'\\u017D'", 'Ž')]
+        [TestCase("'\\U017D'", 'Ž')]
+        [TestCase("\"\\U0041\\T\\N\\R\"", "A\t\n\r")]
         [TestCase("'\\''", '\'')]
         public void EscapesAreDecodedInsideLiterals(string formula, object expected)
         {
@@ -133,6 +135,31 @@ namespace Flee.Test.ExpressionTests
             Assert.That(servicesField!.GetValue(analyzer), Is.Null);
             Assert.That(context.CompileGeneric<int>("1 + 2").Evaluate(), Is.EqualTo(3));
             Assert.That(servicesField.GetValue(analyzer), Is.Null);
+        }
+
+        [Test]
+        public void RepeatElementBacktrackingFindsShorterMatchWhenLongestFails()
+        {
+            var regExpType = typeof(ExpressionContext).Assembly.GetType("Flee.Parsing.RegExp", throwOnError: true)!;
+            var matcherMethod = regExpType.GetMethod("Matcher", new[] { typeof(string) })!;
+
+            static (bool matched, string value) MatchFromBeginning(Type regExpType, System.Reflection.MethodInfo matcherMethod, string pattern, string input)
+            {
+                var regex = Activator.CreateInstance(regExpType, pattern)!;
+                var matcher = matcherMethod.Invoke(regex, new object[] { input })!;
+                var matched = (bool)matcher.GetType().GetMethod("MatchFromBeginning")!.Invoke(matcher, null)!;
+                return (matched, matcher.ToString()!);
+            }
+
+            // Greedy repetition must backtrack from the longest match to a shorter match so the trailing token matches
+            var (matched1, value1) = MatchFromBeginning(regExpType, matcherMethod, "a+ab", "aaaab");
+            Assert.That(matched1, Is.True);
+            Assert.That(value1, Is.EqualTo("aaaab"));
+
+            // Input "aaaa" also distinguishes greedy longest-first ("aaaa") from shortest-first ("aa")
+            var (matched2, value2) = MatchFromBeginning(regExpType, matcherMethod, "a{1,4}a", "aaaa");
+            Assert.That(matched2, Is.True);
+            Assert.That(value2, Is.EqualTo("aaaa"));
         }
     }
 }
