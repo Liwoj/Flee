@@ -115,6 +115,32 @@ namespace Flee.Test.ExpressionTests
         }
 
         [Test]
+        public void PairOperationsRespectCaseSensitiveNames()
+        {
+            var context = new ExpressionContext();
+            context.Options.CaseSensitive = true;
+            context.Variables["amount"] = 123;
+            ICollection<KeyValuePair<string, object>> pairs = context.Variables;
+            var differentCase = new KeyValuePair<string, object>("AMOUNT", 123);
+            var exact = new KeyValuePair<string, object>("amount", 123);
+
+            Assert.That(pairs.Contains(differentCase), Is.False);
+            Assert.That(pairs.Remove(differentCase), Is.False);
+            Assert.That(pairs.Contains(exact), Is.True);
+            Assert.That(pairs.Remove(exact), Is.True);
+        }
+
+        [Test]
+        public void PairOperationsRejectNullNames()
+        {
+            ICollection<KeyValuePair<string, object>> pairs = new ExpressionContext().Variables;
+            var pair = new KeyValuePair<string, object>(null!, 123);
+
+            Assert.Throws<ArgumentNullException>(() => pairs.Contains(pair));
+            Assert.Throws<ArgumentNullException>(() => pairs.Remove(pair));
+        }
+
+        [Test]
         public void PairWithNullValueDistinguishesDeclaredAndMissingVariables()
         {
             var variables = new ExpressionContext().Variables;

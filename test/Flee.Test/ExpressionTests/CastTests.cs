@@ -48,7 +48,9 @@ namespace Flee.Test.ExpressionTests
             Assert.That(day, Is.TypeOf<DayOfWeek>());
             Assert.That(day, Is.EqualTo(DayOfWeek.Friday));
             context.Variables["day"] = day;
-            Assert.That(context.CompileDynamic("cast(day, int)").Evaluate(), Is.EqualTo(5));
+            var number = context.CompileDynamic("cast(day, int)").Evaluate();
+            Assert.That(number, Is.TypeOf<int>());
+            Assert.That(number, Is.EqualTo(5));
         }
 
         [Test]

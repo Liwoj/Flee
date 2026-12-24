@@ -181,7 +181,7 @@ namespace Flee.Test.CalcEngineTests
 
         [TestCase("a AND NOT b AND NOT c AND d", true)]
         [TestCase("a XOR d", false)]
-        [TestCase("b OR a XOR c", true)]
+        [TestCase("a OR b XOR d", false)]
         [TestCase("NOT (a OR b)", false)]
         public void LogicalOperatorsCombineBooleanVariables(string formula, bool expected)
         {
