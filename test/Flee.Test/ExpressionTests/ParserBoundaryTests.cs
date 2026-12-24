@@ -265,5 +265,26 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(matcher2.ToString(), Is.EqualTo("ccd"));
             }
         }
+
+        [Test]
+        public void SystemRegexTokenizerPatternHandlesEofWithoutNullReference()
+        {
+            var assembly = typeof(ExpressionContext).Assembly;
+            var tokenizerType = assembly.GetType("Flee.Parsing.Tokenizer", throwOnError: true)!;
+            var patternType = assembly.GetType("Flee.Parsing.TokenPattern", throwOnError: true)!;
+            var patternKindType = patternType.GetNestedType("PatternType")!;
+
+            var tokenizer = Activator.CreateInstance(tokenizerType, new System.IO.StringReader("a"))!;
+            var regexpKind = Enum.Parse(patternKindType, "REGEXP");
+            var pattern = Activator.CreateInstance(patternType, 1, "A", regexpKind, "(?=a)a")!;
+            tokenizerType.GetMethod("AddPattern")!.Invoke(tokenizer, new object[] { pattern, false });
+
+            var nextMethod = tokenizerType.GetMethod("Next")!;
+            var first = nextMethod.Invoke(tokenizer, null);
+            var second = nextMethod.Invoke(tokenizer, null);
+
+            Assert.That(first, Is.Not.Null);
+            Assert.That(second, Is.Null);
+        }
     }
 }

@@ -83,7 +83,7 @@ namespace Flee.Parsing
 
         public override string ToString()
         {
-            return new string(_buffer, 0, _length);
+            return _buffer == null ? string.Empty : new string(_buffer, 0, _length);
         }
 
         public int Peek(int offset)

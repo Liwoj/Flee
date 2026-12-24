@@ -450,6 +450,11 @@ namespace Flee.Parsing
 
         public override int Match(ReaderBuffer buffer)
         {
+            if (buffer.Peek(0) < 0)
+            {
+                return 0;
+            }
+
             Match m;
 
             // Ugly hack since .NET doesn't have a flag for when the
