@@ -193,6 +193,28 @@ namespace Flee.Test.CalcEngineTests
         }
 
         [Test]
+        public void RecalculateDeduplicatesRootsAndStillDetectsCycles()
+        {
+            var engine = new CalculationEngine();
+            var context = new ExpressionContext();
+            context.Variables["x"] = 1;
+            engine.Add("a", "x", context);
+            engine.Add("b", "a + 1", new ExpressionContext());
+
+            var recalculated = new List<string>();
+            engine.NodeRecalculated += (_, args) => recalculated.Add(args.Name);
+
+            context.Variables["x"] = 5;
+            engine.Recalculate("a", "A", "a");
+
+            Assert.That(engine.GetResult<int>("b"), Is.EqualTo(6));
+            Assert.That(recalculated, Is.EqualTo(new[] { "a", "b" }));
+
+            engine.Add("cycle", "cycle + 1", new ExpressionContext());
+            Assert.Throws<CircularReferenceException>(() => engine.Recalculate("a", "a", "cycle"));
+        }
+
+        [Test]
         public void RemovingASelfReferencingNodeDoesNotOverflowStack()
         {
             var engine = new CalculationEngine();

@@ -302,10 +302,11 @@ namespace Flee.CalcEngine.InternalTypes
         public Queue<T> GetSources(T[] rootTails)
         {
             Queue<T> q = new Queue<T>();
+            HashSet<T> seen = new HashSet<T>(_myEqualityComparer);
 
             foreach (T rootTail in rootTails)
             {
-                if (this.HasPrecedents(rootTail) == false)
+                if (this.HasPrecedents(rootTail) == false && seen.Add(rootTail))
                 {
                     q.Enqueue(rootTail);
                 }
