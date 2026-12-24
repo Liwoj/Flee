@@ -37,10 +37,9 @@ namespace Flee.ExpressionElements.Base.Literals
         /// </summary>
         /// <param name="image"></param>
         /// <param name="isHex"></param>
-        /// <param name="negated"></param>
         /// <param name="services"></param>
         /// <returns></returns>
-        public static LiteralElement Create(string image, bool isHex, bool negated, IServiceProvider services)
+        public static LiteralElement Create(string image, bool isHex, IServiceProvider services)
         {
             StringComparison comparison = StringComparison.OrdinalIgnoreCase;
 
@@ -72,28 +71,28 @@ namespace Flee.ExpressionElements.Base.Literals
             if (hasSuffix == false)
             {
                 // If the literal has no suffix, it has the first of these types in which its value can be represented: int, uint, long, ulong.
-                constant = Int32LiteralElement.TryCreate(image, isHex, negated);
+                constant = Int32LiteralElement.TryCreate(image, isHex);
 
                 if ((constant != null))
                 {
                     return constant;
                 }
 
-                constant = UInt32LiteralElement.TryCreate(image, numStyles);
+                constant = UInt32LiteralElement.TryCreate(image, numStyles, allowInt32MinValueNegation: !isHex);
 
                 if ((constant != null))
                 {
                     return constant;
                 }
 
-                constant = Int64LiteralElement.TryCreate(image, isHex, negated);
+                constant = Int64LiteralElement.TryCreate(image, isHex);
 
                 if ((constant != null))
                 {
                     return constant;
                 }
 
-                return new UInt64LiteralElement(image, numStyles);
+                return new UInt64LiteralElement(image, numStyles, allowInt64MinValueNegation: !isHex);
             }
             else if (hasUSuffix == true)
             {
@@ -116,7 +115,7 @@ namespace Flee.ExpressionElements.Base.Literals
                 // If the literal is suffixed by L or l, it has the first of these types in which its value can be represented: long, ulong.
                 image = image.Remove(image.Length - 1);
 
-                constant = Int64LiteralElement.TryCreate(image, isHex, negated);
+                constant = Int64LiteralElement.TryCreate(image, isHex);
 
                 if ((constant != null))
                 {
@@ -124,7 +123,7 @@ namespace Flee.ExpressionElements.Base.Literals
                 }
                 else
                 {
-                    return new UInt64LiteralElement(image, numStyles);
+                    return new UInt64LiteralElement(image, numStyles, allowInt64MinValueNegation: !isHex);
                 }
             }
             else

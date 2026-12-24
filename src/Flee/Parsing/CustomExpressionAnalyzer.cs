@@ -42,7 +42,6 @@ namespace Flee.Parsing
         private readonly Regex _myUnicodeEscapeRegex;
         private readonly Regex _myRegularEscapeRegex;
 
-        private bool _myInUnaryNegate;
         internal FleeExpressionAnalyzer()
         {
             _myUnicodeEscapeRegex = new Regex("\\\\u[0-9a-f]{4}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -125,7 +124,7 @@ namespace Flee.Parsing
             return node;
         }
 
-        // Try to fold a negated constant int32.  We have to do this so that parsing int32.MinValue will work
+        // Try to fold a negated constant integer. We have to do this so that parsing Int32.MinValue and Int64.MinValue will work.
         public override Node ExitNegateExpression(Production node)
         {
             IList childValues = this.GetChildValues(node);
@@ -133,26 +132,49 @@ namespace Flee.Parsing
             // Get last child
             ExpressionElement childElement = (ExpressionElement)childValues[childValues.Count - 1];
 
-            // Is it an signed integer constant?
-            if (object.ReferenceEquals(childElement.GetType(), typeof(Int32LiteralElement)) & childValues.Count == 2)
+            if (childValues.Count == 2)
             {
-                ((Int32LiteralElement)childElement).Negate();
-                // Add it directly instead of the negate element since it will already be negated
-                node.AddValue(childElement);
-            }
-            else if (object.ReferenceEquals(childElement.GetType(), typeof(Int64LiteralElement)) & childValues.Count == 2)
-            {
-                ((Int64LiteralElement)childElement).Negate();
-                // Add it directly instead of the negate element since it will already be negated
-                node.AddValue(childElement);
-            }
-            else
-            {
-                // No so just add a regular negate
-                this.AddUnaryOp(node, typeof(NegateElement));
+                if (childElement is Int32LiteralElement int32Literal)
+                {
+                    int32Literal.Negate();
+                    node.AddValue(int32Literal);
+                    return node;
+                }
+                else if (childElement is Int64LiteralElement int64Literal)
+                {
+                    int64Literal.Negate();
+                    node.AddValue(int64Literal);
+                    return node;
+                }
+                else if (childElement is UInt32LiteralElement uint32Literal && uint32Literal.CanNegateToInt32MinValue && IsDirectLiteral(node))
+                {
+                    node.AddValue(new Int32LiteralElement(Int32.MinValue));
+                    return node;
+                }
+                else if (childElement is UInt64LiteralElement uint64Literal && uint64Literal.CanNegateToInt64MinValue && IsDirectLiteral(node))
+                {
+                    node.AddValue(new Int64LiteralElement(Int64.MinValue));
+                    return node;
+                }
             }
 
+            // Not a directly foldable integer literal, so add a regular negate
+            this.AddUnaryOp(node, typeof(NegateElement));
             return node;
+        }
+
+        private static bool IsDirectLiteral(Production negateNode)
+        {
+            Node current = negateNode[negateNode.Count - 1];
+            while (current is Production prod && prod.Count == 1)
+            {
+                if (prod.Id == (int)ExpressionConstants.EXPRESSION_GROUP)
+                {
+                    return false;
+                }
+                current = prod[0];
+            }
+            return current is Token;
         }
 
         public override Node ExitMemberExpression(Production node)
@@ -374,14 +396,14 @@ namespace Flee.Parsing
 
         public override Node ExitInteger(Token node)
         {
-            LiteralElement element = IntegralLiteralElement.Create(node.Image, false, _myInUnaryNegate, _myServices);
+            LiteralElement element = IntegralLiteralElement.Create(node.Image, false, _myServices);
             node.AddValue(element);
             return node;
         }
 
         public override Node ExitHexliteral(Token node)
         {
-            LiteralElement element = IntegralLiteralElement.Create(node.Image, true, _myInUnaryNegate, _myServices);
+            LiteralElement element = IntegralLiteralElement.Create(node.Image, true, _myServices);
             node.AddValue(element);
             return node;
         }
@@ -606,12 +628,6 @@ namespace Flee.Parsing
         {
             node.AddValue(ShiftOperation.RightShift);
             return node;
-        }
-
-        public override void Child(Production node, Node child)
-        {
-            base.Child(node, child);
-            _myInUnaryNegate = node.Id == (int)ExpressionConstants.NEGATE_EXPRESSION & child.Id == (int)ExpressionConstants.SUB;
         }
     }
 }

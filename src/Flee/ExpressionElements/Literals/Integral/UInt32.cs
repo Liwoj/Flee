@@ -26,18 +26,23 @@ namespace Flee.ExpressionElements.Literals.Integral
 {
     internal class UInt32LiteralElement : IntegralLiteralElement
     {
+        private const UInt32 Int32MinMagnitude = 2147483648u;
         private readonly UInt32 _myValue;
-        public UInt32LiteralElement(UInt32 value)
+
+        public UInt32LiteralElement(UInt32 value, bool canNegateToInt32MinValue = false)
         {
             _myValue = value;
+            CanNegateToInt32MinValue = canNegateToInt32MinValue && value == Int32MinMagnitude;
         }
 
-        public static UInt32LiteralElement TryCreate(string image, System.Globalization.NumberStyles ns)
+        public bool CanNegateToInt32MinValue { get; }
+
+        public static UInt32LiteralElement TryCreate(string image, System.Globalization.NumberStyles ns, bool allowInt32MinValueNegation = false)
         {
             UInt32 value = default(UInt32);
             if (UInt32.TryParse(image, ns, null, out value) == true)
             {
-                return new UInt32LiteralElement(value);
+                return new UInt32LiteralElement(value, allowInt32MinValueNegation);
             }
             else
             {

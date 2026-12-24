@@ -27,12 +27,15 @@ namespace Flee.ExpressionElements.Literals.Integral
 {
     internal class UInt64LiteralElement : IntegralLiteralElement
     {
+        private const UInt64 Int64MinMagnitude = 9223372036854775808UL;
         private readonly UInt64 _myValue;
-        public UInt64LiteralElement(string image, System.Globalization.NumberStyles ns)
+
+        public UInt64LiteralElement(string image, System.Globalization.NumberStyles ns, bool allowInt64MinValueNegation = false)
         {
             try
             {
                 _myValue = UInt64.Parse(image, ns);
+                CanNegateToInt64MinValue = allowInt64MinValueNegation && _myValue == Int64MinMagnitude;
             }
             catch (OverflowException ex)
             {
@@ -44,6 +47,8 @@ namespace Flee.ExpressionElements.Literals.Integral
         {
             _myValue = value;
         }
+
+        public bool CanNegateToInt64MinValue { get; }
 
         public override void Emit(FleeILGenerator ilg, IServiceProvider services)
         {

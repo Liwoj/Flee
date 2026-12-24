@@ -28,28 +28,16 @@ namespace Flee.ExpressionElements.Literals.Integral
 {
     internal class Int64LiteralElement : IntegralLiteralElement
     {
-
         private Int64 _myValue;
-        private const string MinValue = "9223372036854775808";
 
-        private readonly bool _myIsMinValue;
         public Int64LiteralElement(Int64 value)
         {
             _myValue = value;
         }
 
-        private Int64LiteralElement()
+        public static Int64LiteralElement TryCreate(string image, bool isHex)
         {
-            _myIsMinValue = true;
-        }
-
-        public static Int64LiteralElement TryCreate(string image, bool isHex, bool negated)
-        {
-            if (!isHex && negated && image == MinValue)
-            {
-                return new Int64LiteralElement();
-            }
-            else if (isHex == true)
+            if (isHex == true)
             {
                 Int64 value = default(Int64);
 
@@ -88,14 +76,7 @@ namespace Flee.ExpressionElements.Literals.Integral
 
         public void Negate()
         {
-            if (_myIsMinValue == true)
-            {
-                _myValue = Int64.MinValue;
-            }
-            else
-            {
-                _myValue = -_myValue;
-            }
+            _myValue = -_myValue;
         }
 
         public override System.Type ResultType => typeof(Int64);

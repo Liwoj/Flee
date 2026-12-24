@@ -30,25 +30,15 @@ namespace Flee.ExpressionElements.Literals.Integral
     internal class Int32LiteralElement : IntegralLiteralElement
     {
         private Int32 _myValue;
-        private const string MinValue = "2147483648";
-        private readonly bool _myIsMinValue;
+
         public Int32LiteralElement(Int32 value)
         {
             _myValue = value;
         }
 
-        private Int32LiteralElement()
+        public static Int32LiteralElement TryCreate(string image, bool isHex)
         {
-            _myIsMinValue = true;
-        }
-
-        public static Int32LiteralElement TryCreate(string image, bool isHex, bool negated)
-        {
-            if (!isHex && negated && image == MinValue)
-            {
-                return new Int32LiteralElement();
-            }
-            else if (isHex == true)
+            if (isHex == true)
             {
                 Int32 value = default(Int32);
 
@@ -70,7 +60,7 @@ namespace Flee.ExpressionElements.Literals.Integral
             {
                 Int32 value = default(Int32);
 
-                if (Int32.TryParse(image,out value) == true)
+                if (Int32.TryParse(image, out value) == true)
                 {
                     return new Int32LiteralElement(value);
                 }
@@ -83,14 +73,7 @@ namespace Flee.ExpressionElements.Literals.Integral
 
         public void Negate()
         {
-            if (_myIsMinValue == true)
-            {
-                _myValue = Int32.MinValue;
-            }
-            else
-            {
-                _myValue = -_myValue;
-            }
+            _myValue = -_myValue;
         }
 
         public override void Emit(FleeILGenerator ilg, IServiceProvider services)
