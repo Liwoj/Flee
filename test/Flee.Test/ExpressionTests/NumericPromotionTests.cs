@@ -9,6 +9,10 @@ namespace Flee.Test.ExpressionTests
     {
         [TestCase((byte)255, (sbyte)-1, 254)]
         [TestCase((short)-1, ushort.MaxValue, 65534)]
+        [TestCase('a', (byte)1, 98)]
+        [TestCase('a', (sbyte)-1, 96)]
+        [TestCase('a', (short)-1, 96)]
+        [TestCase('a', ushort.MaxValue, 65632)]
         [TestCase(uint.MaxValue, -1, 4294967294L)]
         [TestCase((short)-1, uint.MaxValue, 4294967294L)]
         [TestCase((byte)1, 4294967295L, 4294967296L)]
@@ -28,6 +32,31 @@ namespace Flee.Test.ExpressionTests
                 var result = context.CompileDynamic(formula).Evaluate();
                 Assert.That(result, Is.TypeOf(expected.GetType()), formula);
                 Assert.That(result, Is.EqualTo(expected), formula);
+            }
+        }
+
+        [Test]
+        public void CharAndUInt16ArithmeticPromotesConsistentlyToInt32()
+        {
+            var context = new ExpressionContext();
+            context.Variables["ch"] = 'a';
+            context.Variables["zero"] = (char)0;
+            context.Variables["us"] = ushort.MaxValue;
+            context.Variables["one"] = (ushort)1;
+
+            foreach (var isChecked in new[] { false, true })
+            {
+                context.Options.Checked = isChecked;
+
+                var sum = context.CompileDynamic("ch + us").Evaluate();
+                Assert.That(sum, Is.TypeOf<int>());
+                Assert.That(sum, Is.EqualTo(65632));
+                Assert.That(context.CompileGeneric<bool>("(ch + us) = 65632").Evaluate(), Is.True);
+
+                var diff = context.CompileDynamic("zero - one").Evaluate();
+                Assert.That(diff, Is.TypeOf<int>());
+                Assert.That(diff, Is.EqualTo(-1));
+                Assert.That(context.CompileGeneric<bool>("(zero - one) = -1").Evaluate(), Is.True);
             }
         }
 

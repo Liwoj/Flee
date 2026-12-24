@@ -116,8 +116,11 @@ namespace Flee.InternalTypes
             AddEntry(typeof(UInt16), typeof(double), typeof(double));
 
             // Char
+            AddEntry(typeof(char), typeof(byte), typeof(Int32));
+            AddEntry(typeof(char), typeof(sbyte), typeof(Int32));
+            AddEntry(typeof(char), typeof(Int16), typeof(Int32));
             AddEntry(typeof(char), typeof(char), typeof(Int32));
-            AddEntry(typeof(char), typeof(UInt16), typeof(UInt16));
+            AddEntry(typeof(char), typeof(UInt16), typeof(Int32));
             AddEntry(typeof(char), typeof(Int32), typeof(Int32));
             AddEntry(typeof(char), typeof(UInt32), typeof(UInt32));
             AddEntry(typeof(char), typeof(Int64), typeof(Int64));
