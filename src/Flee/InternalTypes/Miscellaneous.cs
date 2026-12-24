@@ -343,6 +343,12 @@ namespace Flee.InternalTypes
             // Is the last parameter a paramArray?
             ParameterInfo lastParam = parameters[parameters.Length - 1];
 
+            bool isImportedExtensionOnly =
+                previous != null &&
+                _myTarget.IsStatic &&
+                _myTarget.IsDefined(typeof(ExtensionAttribute), false) &&
+                (_myTarget.ReflectedType == null || !_myTarget.ReflectedType.IsAssignableFrom(previous.TargetType));
+
             if (lastParam.IsDefined(typeof(ParamArrayAttribute), false) == false)
             {
                 //Extension method support
@@ -359,6 +365,12 @@ namespace Flee.InternalTypes
 
                     return false;
                 }
+
+                if (isImportedExtensionOnly)
+                {
+                    return false;
+                }
+
                 if ((parameters.Length != argTypes.Length))
                 {
                     // Not a paramArray and parameter and argument counts don't match
@@ -393,6 +405,11 @@ namespace Flee.InternalTypes
                     _myExtensionReceiverType = GetExtensionReceiverType(previous, context);
                     return true;
                 }
+            }
+
+            if (isImportedExtensionOnly)
+            {
+                return false;
             }
 
             // If the parameter and argument counts are equal and there is an implicit conversion from one to the other, we are a match.

@@ -213,10 +213,29 @@ namespace Flee.ExtensionMethodTests
             defaultContext.Imports.AddType(typeof(ParamsExtensions));
             Assert.That(defaultContext.CompileGeneric<int>("CountArgs(100, 1, 2)").Evaluate(), Is.EqualTo(2));
         }
+
+        [Test]
+        public void NonMatchingExtensionMethodOnInstanceReceiverThrowsUndefinedNameNotTypeMismatch()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(ParamsExtensions));
+            context.Variables["myInt"] = 123;
+
+            using (Assert.EnterMultipleScope())
+            {
+                var nonParamsErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("myInt.StrOnly(\"hi\", 1)"));
+                Assert.That(nonParamsErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var paramsErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("myInt.JoinWith(\"pre\", \"-\", 1, 2)"));
+                Assert.That(paramsErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+            }
+        }
     }
 
     public static class ParamsExtensions
     {
+        public static int StrOnly(this string s, int x) => s.Length + x;
         public static int SumWith(this int x, params int[] values)
         {
             int total = x;
