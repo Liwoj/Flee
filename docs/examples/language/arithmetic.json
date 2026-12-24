@@ -1,0 +1,115 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "operators": {
+      "examples": [
+        { "operation": "Addition", "expression": "7 + 2", "result": "9", "type": "Int32" },
+        { "operation": "Subtraction", "expression": "7 - 2", "result": "5", "type": "Int32" },
+        { "operation": "Multiplication", "expression": "7 * 2", "result": "14", "type": "Int32" },
+        { "operation": "Division", "expression": "7 / 2", "result": "3", "type": "Int32" },
+        { "operation": "Remainder", "expression": "17 % 5", "result": "2", "type": "Int32" },
+        { "operation": "Exponentiation", "expression": "2 ^ 3", "result": "8", "type": "Int32" },
+        { "operation": "Unary negation", "expression": "-7", "result": "-7", "type": "Int32" }
+      ]
+    },
+    "precedence": {
+      "examples": [
+        { "expression": "2 + 3 * 4", "result": "14", "type": "Int32" },
+        { "expression": "(2 + 3) * 4", "result": "20", "type": "Int32" },
+        { "expression": "12 / 3 * 2", "result": "8", "type": "Int32" },
+        { "expression": "12 / (3 * 2)", "result": "2", "type": "Int32" }
+      ]
+    },
+    "powers": {
+      "examples": [
+        { "expression": "2 ^ 3 ^ 2", "result": "64", "type": "Int32" },
+        { "expression": "(2 ^ 3) ^ 2", "result": "64", "type": "Int32" },
+        { "expression": "2 ^ (3 ^ 2)", "result": "512", "type": "Double" },
+        { "expression": "-2 ^ 2", "result": "4", "type": "Int32" },
+        { "expression": "(-2) ^ 2", "result": "4", "type": "Int32" },
+        { "expression": "-(2 ^ 2)", "result": "-4", "type": "Int32" }
+      ]
+    },
+    "division": {
+      "examples": [
+        { "expression": "7 / 2", "result": "3", "type": "Int32" },
+        { "expression": "-7 / 2", "result": "-3", "type": "Int32" },
+        { "expression": "7.0 / 2", "result": "3.5", "type": "Double" },
+        { "expression": "7m / 2", "result": "3.5", "type": "Decimal" }
+      ]
+    },
+    "fractions": {
+      "context": {
+        "options": {
+          "integersAsDoubles": true
+        }
+      },
+      "examples": [
+        { "expression": "7 / 2", "result": "3.5", "type": "Double" }
+      ]
+    },
+    "shipping": {
+      "context": {
+        "variables": {
+          "weight": {
+            "type": "Decimal",
+            "value": "2"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "3.00m + weight * 1.25m", "result": "5.50", "type": "Decimal" },
+        { "expression": "(3.00m + weight) * 1.25m", "result": "6.2500", "type": "Decimal" }
+      ]
+    },
+    "errors": {
+      "context": {
+        "variables": {
+          "divisor": {
+            "type": "Int32",
+            "value": "0"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "7 /", "compileError": "SyntaxError" },
+        { "expression": "7 / divisor", "evaluationError": "DivideByZeroException" },
+        { "expression": "if(divisor = 0, 0, 7 / divisor)", "result": "0", "type": "Int32" }
+      ]
+    },
+    "unchecked": {
+      "context": {
+        "variables": {
+          "count": {
+            "type": "Int32",
+            "value": "2147483647"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "count + 1", "result": "-2147483648", "type": "Int32" }
+      ]
+    },
+    "checked": {
+      "context": {
+        "variables": {
+          "count": {
+            "type": "Int32",
+            "value": "2147483647"
+          }
+        },
+        "options": {
+          "checked": true
+        }
+      },
+      "examples": [
+        { "expression": "count + 1", "evaluationError": "OverflowException" }
+      ]
+    },
+    "limits": {
+      "examples": [
+        { "expression": "18446744073709551615UL", "result": "18446744073709551615", "type": "UInt64" }
+      ]
+    }
+  }
+}

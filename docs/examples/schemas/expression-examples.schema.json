@@ -1,0 +1,263 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "groups": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "$ref": "#/definitions/context"
+          },
+          "examples": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/definitions/example"
+            }
+          }
+        },
+        "required": [
+          "examples"
+        ]
+      }
+    }
+  },
+  "required": [
+    "groups"
+  ],
+  "definitions": {
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "culture": {
+          "type": "string",
+          "minLength": 1
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "System.Math"
+            ]
+          }
+        },
+        "variables": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "type": "string",
+            "minLength": 1
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "Boolean",
+                  "Byte",
+                  "SByte",
+                  "Int16",
+                  "UInt16",
+                  "Int32",
+                  "UInt32",
+                  "Int64",
+                  "UInt64",
+                  "Single",
+                  "Double",
+                  "Decimal",
+                  "String",
+                  "Char",
+                  "DateTime",
+                  "TimeSpan"
+                ]
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "value"
+            ]
+          }
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "checked": {
+              "type": "boolean"
+            },
+            "integersAsDoubles": {
+              "type": "boolean"
+            },
+            "realLiteralDataType": {
+              "enum": [
+                "Double",
+                "Single",
+                "Decimal"
+              ]
+            }
+          }
+        },
+        "parserOptions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "decimalSeparator": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1
+            },
+            "functionArgumentSeparator": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1
+            }
+          }
+        }
+      }
+    },
+    "example": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "type": "string",
+              "minLength": 1
+            },
+            "expression": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "result": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "enum": [
+                "Boolean",
+                "Byte",
+                "SByte",
+                "Int16",
+                "UInt16",
+                "Int32",
+                "UInt32",
+                "Int64",
+                "UInt64",
+                "Single",
+                "Double",
+                "Decimal",
+                "String",
+                "Char",
+                "DateTime",
+                "TimeSpan"
+              ]
+            }
+          },
+          "required": [
+            "expression",
+            "type",
+            "result"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "expression": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "result": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": {
+              "enum": [
+                "Double",
+                "Single"
+              ]
+            },
+            "tolerance": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "expression",
+            "type",
+            "result",
+            "tolerance"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "expression": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "compileError": {
+              "enum": [
+                "SyntaxError",
+                "ConstantOverflow",
+                "TypeMismatch",
+                "UndefinedName",
+                "FunctionHasNoReturnValue",
+                "InvalidExplicitCast",
+                "AmbiguousMatch",
+                "AccessDenied",
+                "InvalidFormat"
+              ]
+            }
+          },
+          "required": [
+            "expression",
+            "compileError"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "expression": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "evaluationError": {
+              "enum": [
+                "DivideByZeroException",
+                "OverflowException"
+              ]
+            }
+          },
+          "required": [
+            "expression",
+            "evaluationError"
+          ]
+        }
+      ]
+    }
+  }
+}

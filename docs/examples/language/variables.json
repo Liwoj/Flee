@@ -1,0 +1,43 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "stock": {
+      "context": {
+        "variables": {
+          "available": {
+            "value": "9",
+            "type": "Int32"
+          },
+          "requested": {
+            "value": "7",
+            "type": "Int32"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "requested > 0 and requested <= available", "result": "true", "type": "Boolean" },
+        { "expression": "available <> requested", "result": "true", "type": "Boolean" },
+        { "expression": "available - requested", "result": "2", "type": "Int32" }
+      ]
+    },
+    "labels": {
+      "context": {
+        "variables": {
+          "show": {
+            "type": "Boolean",
+            "value": "false"
+          },
+          "label": {
+            "type": "String",
+            "value": "Gift"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "if(show, label, null)", "result": null, "type": "String" },
+        { "expression": "\"\"", "result": "", "type": "String" },
+        { "expression": "\"null\"", "result": "null", "type": "String" }
+      ]
+    }
+  }
+}
