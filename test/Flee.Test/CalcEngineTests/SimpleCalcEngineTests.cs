@@ -187,6 +187,34 @@ namespace Flee.Test.CalcEngineTests
             }
         }
 
+        [Test]
+        public void SyntaxErrorsInSimpleCalcEngineAndBatchLoaderThrowExpressionCompileException()
+        {
+            var simpleEngine = new SimpleCalcEngine();
+            var dynError = Assert.Throws<ExpressionCompileException>(() => simpleEngine.AddDynamic("bad1", "1 +"));
+            var genError = Assert.Throws<ExpressionCompileException>(() => simpleEngine.AddGeneric<int>("bad2", "1 +"));
+
+            // Context remains usable after syntax error.
+            simpleEngine.AddGeneric<int>("ok", "2 + 3");
+
+            var calcEngine = new CalculationEngine();
+            var loader = calcEngine.CreateBatchLoader();
+            var ctx = new ExpressionContext();
+            var batchError = Assert.Throws<ExpressionCompileException>(() => loader.Add("bad", "1 +", ctx));
+
+            loader.Add("good", "4 + 5", ctx);
+            calcEngine.BatchLoad(loader);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(dynError?.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
+                Assert.That(genError?.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
+                Assert.That(batchError?.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
+                Assert.That(((IGenericExpression<int>)simpleEngine["ok"]).Evaluate(), Is.EqualTo(5));
+                Assert.That(calcEngine.GetResult<int>("good"), Is.EqualTo(9));
+            }
+        }
+
         private sealed class CalcOwner
         {
             public int Factor { get; set; }

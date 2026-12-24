@@ -62,12 +62,11 @@ namespace Flee.CalcEngine.PublicTypes
 
         private ExpressionContext ParseAndLink(string expressionName, string expression)
         {
-            IdentifierAnalyzer analyzer = Context.ParseIdentifiers(expression);
-
             ExpressionContext context2 = _myContext.CloneInternal(true);
             context2.Options.SetOwnerType(context2.ExpressionOwner.GetType());
             context2.Imports.ImportOwner(context2.Options.OwnerType);
-            this.LinkExpression(expressionName, context2, analyzer);
+            ICollection<string> identifiers = Context.ParseIdentifiers(expression, context2);
+            this.LinkExpression(expressionName, context2, identifiers);
 
             // Tell the expression not to clone the context since it's already been cloned
             context2.NoClone = true;
@@ -78,9 +77,9 @@ namespace Flee.CalcEngine.PublicTypes
             return context2;
         }
 
-        private void LinkExpression(string expressionName, ExpressionContext context, IdentifierAnalyzer analyzer)
+        private void LinkExpression(string expressionName, ExpressionContext context, ICollection<string> identifiers)
         {
-            foreach (string identifier in analyzer.GetIdentifiers(context))
+            foreach (string identifier in identifiers)
             {
                 this.LinkIdentifier(identifier, expressionName, context);
             }

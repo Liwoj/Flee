@@ -203,19 +203,32 @@ namespace Flee.PublicTypes
             _myProperties.SetValue("CalcEngineExpressionName", null);
         }
 
-        internal IdentifierAnalyzer ParseIdentifiers(string expression)
+        internal ICollection<string> ParseIdentifiers(string expression, ExpressionContext identifierContext)
         {
-            ExpressionParser parser = this.IdentifierParser;
-            StringReader sr = new StringReader(expression);
-            parser.Reset(sr);
-            parser.Tokenizer.Reset(sr);
+            lock (_mySyncRoot)
+            {
+                ExpressionParser parser = this.IdentifierParser;
+                StringReader sr = new StringReader(expression);
+                parser.Reset(sr);
+                parser.Tokenizer.Reset(sr);
 
-            IdentifierAnalyzer analyzer = (IdentifierAnalyzer)parser.Analyzer;
-            analyzer.Reset();
+                IdentifierAnalyzer analyzer = (IdentifierAnalyzer)parser.Analyzer;
+                analyzer.Reset();
 
-            parser.Parse();
-
-            return (IdentifierAnalyzer)parser.Analyzer;
+                try
+                {
+                    parser.Parse();
+                    return analyzer.GetIdentifiers(identifierContext);
+                }
+                catch (ParserLogException ex)
+                {
+                    throw new ExpressionCompileException(ex);
+                }
+                finally
+                {
+                    analyzer.Reset();
+                }
+            }
         }
         #endregion
 
