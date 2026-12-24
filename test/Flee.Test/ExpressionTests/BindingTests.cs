@@ -308,6 +308,44 @@ namespace Flee.Test.ExpressionTests
             public int PI => 42;
             public int Abs(int x) => x + 100;
         }
+
+        [Test]
+        public void OpenGenericMethodsAreIgnoredDuringOverloadResolution()
+        {
+            var context = new ExpressionContext();
+            context.Imports.AddType(typeof(System.Linq.Enumerable));
+            context.Imports.AddType(typeof(GenericMethodTargets));
+            context.Imports.AddMethod(
+                typeof(GenericMethodTargets).GetMethod(nameof(GenericMethodTargets.Echo))!.MakeGenericMethod(typeof(int)),
+                "");
+
+            using (Assert.EnterMultipleScope())
+            {
+                var emptyErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("Empty()"));
+                Assert.That(emptyErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var onlyGenericErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("OnlyGeneric(1)"));
+                Assert.That(onlyGenericErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var nullArgErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("GenericParam(null)"));
+                Assert.That(nullArgErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                // Non-generic overload is selected without ambiguity against open generic overload.
+                Assert.That(context.CompileGeneric<int>("Tag(7)").Evaluate(), Is.EqualTo(7));
+
+                // Explicitly closed generic method remains callable.
+                Assert.That(context.CompileGeneric<int>("Echo(42)").Evaluate(), Is.EqualTo(42));
+            }
+        }
+
+        public static class GenericMethodTargets
+        {
+            public static int OnlyGeneric<T>(int x) => x;
+            public static int GenericParam<T>(T x) => 0;
+            public static int Tag<T>(int x) => -x;
+            public static int Tag(int x) => x;
+            public static T Echo<T>(T value) => value;
+        }
     }
 
     public static class MemberHolderExtensions

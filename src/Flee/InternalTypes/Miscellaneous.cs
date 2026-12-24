@@ -321,6 +321,11 @@ namespace Flee.InternalTypes
         /// <returns></returns>
         public bool IsMatch(Type[] argTypes, MemberElement previous, ExpressionContext context, bool allowExtensionMethod = true)
         {
+            if (_myTarget.ContainsGenericParameters)
+            {
+                return false;
+            }
+
             ParameterInfo[] parameters = _myTarget.GetParameters();
 
             // If there are no parameters and no arguments were passed, then we are a match.
