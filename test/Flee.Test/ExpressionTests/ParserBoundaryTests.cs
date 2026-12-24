@@ -26,6 +26,11 @@ namespace Flee.Test.ExpressionTests
         [TestCase("\"a\\tb\\nc\\r\"", "a\tb\nc\r")]
         [TestCase("\"a\\\"b\\\\c\"", "a\"b\\c")]
         [TestCase("\"\\u017D,;\"", "Ž,;")]
+        [TestCase("\"\\\\u0041\"", "\\u0041")]
+        [TestCase("\"\\u005cn\"", "\\n")]
+        [TestCase("\"\\u005c\\u005c\"", "\\\\")]
+        [TestCase("\"\\\\u005cn\"", "\\u005cn")]
+        [TestCase("\"\\\\\\u0041\"", "\\A")]
         [TestCase("'\\u017D'", 'Ž')]
         [TestCase("'\\''", '\'')]
         public void EscapesAreDecodedInsideLiterals(string formula, object expected)

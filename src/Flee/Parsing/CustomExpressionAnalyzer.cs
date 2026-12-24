@@ -39,13 +39,11 @@ namespace Flee.Parsing
     {
 
         private IServiceProvider _myServices;
-        private readonly Regex _myUnicodeEscapeRegex;
-        private readonly Regex _myRegularEscapeRegex;
+        private readonly Regex _myEscapeRegex;
 
         internal FleeExpressionAnalyzer()
         {
-            _myUnicodeEscapeRegex = new Regex("\\\\u[0-9a-f]{4}", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            _myRegularEscapeRegex = new Regex("\\\\[\\\\\"'trn]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            _myEscapeRegex = new Regex("\\\\(?:u([0-9a-f]{4})|([\\\\\"'trn]))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         }
 
         public void SetServices(IServiceProvider services)
@@ -462,17 +460,19 @@ namespace Flee.Parsing
         {
             // Remove outer quotes
             image = image.Substring(1, image.Length - 2);
-            image = _myUnicodeEscapeRegex.Replace(image, UnicodeEscapeMatcher);
-            image = _myRegularEscapeRegex.Replace(image, RegularEscapeMatcher);
-            return image;
+            return _myEscapeRegex.Replace(image, EscapeMatcher);
         }
 
-        private string RegularEscapeMatcher(Match m)
+        private string EscapeMatcher(Match m)
         {
-            string s = m.Value;
-            // Remove leading \
-            s = s.Remove(0, 1);
+            Group unicodeGroup = m.Groups[1];
+            if (unicodeGroup.Success)
+            {
+                int code = int.Parse(unicodeGroup.Value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
+                return Convert.ToChar(code).ToString();
+            }
 
+            string s = m.Groups[2].Value;
             switch (s)
             {
                 case "\\":
@@ -481,27 +481,17 @@ namespace Flee.Parsing
                     return s;
                 case "t":
                 case "T":
-                    return Convert.ToChar(9).ToString();
+                    return "\t";
                 case "n":
                 case "N":
-                    return Convert.ToChar(10).ToString();
+                    return "\n";
                 case "r":
                 case "R":
-                    return Convert.ToChar(13).ToString();
+                    return "\r";
                 default:
                     Debug.Assert(false, "Unrecognized escape sequence");
-                    return null;
+                    return m.Value;
             }
-        }
-
-        private string UnicodeEscapeMatcher(Match m)
-        {
-            string s = m.Value;
-            // Remove \u
-            s = s.Remove(0, 2);
-            int code = int.Parse(s, NumberStyles.AllowHexSpecifier);
-            char c = Convert.ToChar(code);
-            return c.ToString();
         }
 
         public override Node ExitIdentifier(Token node)
