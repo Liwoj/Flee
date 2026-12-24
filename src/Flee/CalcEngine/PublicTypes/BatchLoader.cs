@@ -19,7 +19,9 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Reflection;
 using Flee.CalcEngine.InternalTypes;
+using Flee.ExpressionElements.Base;
 using Flee.InternalTypes;
 using Flee.PublicTypes;
 
@@ -89,7 +91,48 @@ namespace Flee.CalcEngine.PublicTypes
 
         private ICollection<string> GetReferences(string expression, ExpressionContext context)
         {
-            return context.ParseIdentifiers(expression, context);
+            ICollection<string> identifiers = context.ParseIdentifiers(expression, context);
+            List<string> references = new List<string>(identifiers.Count);
+            Type ownerType = context.ExpressionOwner.GetType();
+
+            foreach (string identifier in identifiers)
+            {
+                if (IsResolvableIdentifier(identifier, context, ownerType))
+                {
+                    continue;
+                }
+
+                references.Add(identifier);
+            }
+
+            return references;
+        }
+
+        private static bool IsResolvableIdentifier(string identifier, ExpressionContext context, Type ownerType)
+        {
+            MemberInfo[] ownerMembers = ownerType.FindMembers(
+                MemberTypes.Field | MemberTypes.Property,
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static,
+                context.Options.MemberFilter,
+                identifier);
+            foreach (MemberInfo member in ownerMembers)
+            {
+                if (MemberElement.IsMemberAccessible(member, context.Options, ownerType))
+                {
+                    return true;
+                }
+            }
+
+            MemberInfo[] rootMembers = context.Imports.RootImport.FindMembers(identifier, MemberTypes.Field | MemberTypes.Property);
+            foreach (MemberInfo member in rootMembers)
+            {
+                if (MemberElement.IsMemberAccessible(member, context.Options, ownerType))
+                {
+                    return true;
+                }
+            }
+
+            return context.Variables.TryResolveDynamicVariableType(identifier, out _);
         }
     }
 

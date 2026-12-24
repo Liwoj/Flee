@@ -349,5 +349,69 @@ namespace Flee.Test.CalcEngineTests
                 throw threadFailure;
             }
         }
+
+        [Test]
+        public void BatchLoadDoesNotReportFalseCyclesForOwnerMembersRootImportsOrDynamicVariables()
+        {
+            var engine = new CalculationEngine();
+            var loader = engine.CreateBatchLoader();
+
+            var ownerCtx = new ExpressionContext(new BatchShadowOwner { x = 10, b = 5 });
+            var mathCtx = new ExpressionContext();
+            mathCtx.Imports.AddType(typeof(Math));
+
+            Type dynType = typeof(int);
+            object dynValue = 20;
+            var dynCtx = new ExpressionContext();
+            dynCtx.Variables.ResolveVariableType += (_, args) =>
+            {
+                if (string.Equals(args.VariableName, "dyn", StringComparison.OrdinalIgnoreCase))
+                {
+                    args.VariableType = dynType;
+                }
+            };
+            dynCtx.Variables.ResolveVariableValue += (_, args) =>
+            {
+                if (string.Equals(args.VariableName, "dyn", StringComparison.OrdinalIgnoreCase))
+                {
+                    args.VariableValue = dynValue;
+                }
+            };
+
+            loader.Add("x", "x + 1", ownerCtx);
+            loader.Add("PI", "PI * 2", mathCtx);
+            loader.Add("dyn", "dyn + 1", dynCtx);
+            loader.Add("a", "b + 1", ownerCtx);
+            loader.Add("b", "a + 1", new ExpressionContext());
+
+            engine.BatchLoad(loader);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(engine.GetResult<int>("x"), Is.EqualTo(11));
+                Assert.That(engine.GetResult<double>("PI"), Is.EqualTo(Math.PI * 2));
+                Assert.That(engine.GetResult<int>("dyn"), Is.EqualTo(21));
+                Assert.That(engine.GetResult<int>("a"), Is.EqualTo(6));
+                Assert.That(engine.GetResult<int>("b"), Is.EqualTo(7));
+            }
+
+            // Reusing BatchLoader after changing dynamic variable type picks up the new type cleanly.
+            dynType = typeof(double);
+            dynValue = 2.5;
+            engine.BatchLoad(loader);
+            Assert.That(engine.GetResult<double>("dyn"), Is.EqualTo(3.5));
+
+            // Inaccessible private owner members do not mask a real cycle.
+            var cycleLoader = engine.CreateBatchLoader();
+            cycleLoader.Add("secret", "secret + 1", ownerCtx);
+            Assert.Throws<CircularReferenceException>(() => engine.BatchLoad(cycleLoader));
+        }
+
+        public sealed class BatchShadowOwner
+        {
+            public int x { get; set; }
+            public int b { get; set; }
+            private int secret => 1;
+        }
     }
 }

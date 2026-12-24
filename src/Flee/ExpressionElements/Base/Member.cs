@@ -296,12 +296,17 @@ namespace Flee.ExpressionElements.Base
 
         internal static bool IsMemberAccessible(MemberInfo member, ExpressionOptions options)
         {
+            return IsMemberAccessible(member, options, options.OwnerType);
+        }
+
+        internal static bool IsMemberAccessible(MemberInfo member, ExpressionOptions options, Type? ownerType)
+        {
             if (member is PropertyInfo pi && pi.GetGetMethod(true) == null)
             {
                 return false;
             }
 
-            if (options.IsOwnerType(member.ReflectedType) == true)
+            if (ownerType != null && ownerType.IsAssignableFrom(member.ReflectedType))
             {
                 return IsOwnerMemberAccessible(member, options);
             }

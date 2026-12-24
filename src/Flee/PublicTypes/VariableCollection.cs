@@ -97,6 +97,20 @@ namespace Flee.PublicTypes
             return true;
         }
 
+        internal bool TryResolveDynamicVariableType(string name, out Type? variableType)
+        {
+            if (ResolveVariableType == null)
+            {
+                variableType = null;
+                return false;
+            }
+
+            ResolveVariableTypeEventArgs args = new ResolveVariableTypeEventArgs(name);
+            ResolveVariableType.Invoke(this, args);
+            variableType = args.VariableType;
+            return variableType != null;
+        }
+
         internal void ClearPreResolvedVariableTypes()
         {
             _myPreResolvedVariableTypes = null;
