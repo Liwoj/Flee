@@ -44,7 +44,7 @@ namespace Flee.Parsing
 
         public override object Clone()
         {
-            return new AlternativeElement(_elem1, _elem2);
+            return new AlternativeElement((Element)_elem1.Clone(), (Element)_elem2.Clone());
         }
 
         public override int Match(Matcher m,

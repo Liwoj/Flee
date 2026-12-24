@@ -161,5 +161,51 @@ namespace Flee.Test.ExpressionTests
             Assert.That(matched2, Is.True);
             Assert.That(value2, Is.EqualTo("aaaa"));
         }
+
+        [Test]
+        public void RegExpMatchersDeepCloneCombineAndAlternativeChildElements()
+        {
+            var regExpType = typeof(ExpressionContext).Assembly.GetType("Flee.Parsing.RegExp", throwOnError: true)!;
+            var matcherMethod = regExpType.GetMethod("Matcher", new[] { typeof(string) })!;
+            const System.Reflection.BindingFlags nonPublicInstance = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+
+            var regex = Activator.CreateInstance(regExpType, "a+b+|c+d+")!;
+            var matcher1 = matcherMethod.Invoke(regex, new object[] { "aab" })!;
+            var matcher2 = matcherMethod.Invoke(regex, new object[] { "ccd" })!;
+
+            var elemField = matcher1.GetType().GetField("_element", nonPublicInstance)!;
+            var root1 = elemField.GetValue(matcher1)!;
+            var root2 = elemField.GetValue(matcher2)!;
+
+            var alt1Left = root1.GetType().GetField("_elem1", nonPublicInstance)!.GetValue(root1)!;
+            var alt2Left = root2.GetType().GetField("_elem1", nonPublicInstance)!.GetValue(root2)!;
+            var alt1Right = root1.GetType().GetField("_elem2", nonPublicInstance)!.GetValue(root1)!;
+            var alt2Right = root2.GetType().GetField("_elem2", nonPublicInstance)!.GetValue(root2)!;
+
+            var leftRep1A = alt1Left.GetType().GetField("_elem1", nonPublicInstance)!.GetValue(alt1Left)!;
+            var leftRep2A = alt2Left.GetType().GetField("_elem1", nonPublicInstance)!.GetValue(alt2Left)!;
+            var leftRep1B = alt1Left.GetType().GetField("_elem2", nonPublicInstance)!.GetValue(alt1Left)!;
+            var leftRep2B = alt2Left.GetType().GetField("_elem2", nonPublicInstance)!.GetValue(alt2Left)!;
+
+            var rightRep1A = alt1Right.GetType().GetField("_elem1", nonPublicInstance)!.GetValue(alt1Right)!;
+            var rightRep2A = alt2Right.GetType().GetField("_elem1", nonPublicInstance)!.GetValue(alt2Right)!;
+            var rightRep1B = alt1Right.GetType().GetField("_elem2", nonPublicInstance)!.GetValue(alt1Right)!;
+            var rightRep2B = alt2Right.GetType().GetField("_elem2", nonPublicInstance)!.GetValue(alt2Right)!;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(root1, Is.Not.SameAs(root2));
+                Assert.That(alt1Left, Is.Not.SameAs(alt2Left));
+                Assert.That(alt1Right, Is.Not.SameAs(alt2Right));
+                Assert.That(leftRep1A, Is.Not.SameAs(leftRep2A));
+                Assert.That(leftRep1B, Is.Not.SameAs(leftRep2B));
+                Assert.That(rightRep1A, Is.Not.SameAs(rightRep2A));
+                Assert.That(rightRep1B, Is.Not.SameAs(rightRep2B));
+                Assert.That((bool)matcher1.GetType().GetMethod("MatchFromBeginning")!.Invoke(matcher1, null)!, Is.True);
+                Assert.That((bool)matcher2.GetType().GetMethod("MatchFromBeginning")!.Invoke(matcher2, null)!, Is.True);
+                Assert.That(matcher1.ToString(), Is.EqualTo("aab"));
+                Assert.That(matcher2.ToString(), Is.EqualTo("ccd"));
+            }
+        }
     }
 }
