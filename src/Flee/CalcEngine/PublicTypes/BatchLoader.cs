@@ -43,11 +43,16 @@ namespace Flee.CalcEngine.PublicTypes
             Utility.AssertNotNull(expression, "expression");
             Utility.AssertNotNull(context, "context");
 
+            if (_myNameInfoMap.ContainsKey(atomName))
+            {
+                throw new ArgumentException($"An expression already exists at '{atomName}'", nameof(atomName));
+            }
+
+            ICollection<string> references = this.GetReferences(expression, context);
+
             BatchLoadInfo info = new BatchLoadInfo(atomName, expression, context);
             _myNameInfoMap.Add(atomName, info);
             _myDependencies.AddTail(atomName);
-
-            ICollection<string> references = this.GetReferences(expression, context);
 
             foreach (string reference in references)
             {
@@ -64,18 +69,22 @@ namespace Flee.CalcEngine.PublicTypes
         internal BatchLoadInfo[] GetBachInfos()
         {
             string[] tails = _myDependencies.GetTails();
-            Queue<string> sources = _myDependencies.GetSources(tails);
+            DependencyManager<string> dependencies = _myDependencies.CloneDependents(tails);
+            Queue<string> sources = dependencies.GetSources(tails);
 
-            IList<string> result = _myDependencies.TopologicalSort(sources);
+            IList<string> result = dependencies.TopologicalSort(sources);
 
-            BatchLoadInfo[] infos = new BatchLoadInfo[result.Count];
+            List<BatchLoadInfo> infos = new List<BatchLoadInfo>(result.Count);
 
             for (int i = 0; i <= result.Count - 1; i++)
             {
-                infos[i] = _myNameInfoMap[result[i]];
+                if (_myNameInfoMap.TryGetValue(result[i], out BatchLoadInfo info))
+                {
+                    infos.Add(info);
+                }
             }
 
-            return infos;
+            return infos.ToArray();
         }
 
         private ICollection<string> GetReferences(string expression, ExpressionContext context)

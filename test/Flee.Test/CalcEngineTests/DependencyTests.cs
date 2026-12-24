@@ -215,6 +215,52 @@ namespace Flee.Test.CalcEngineTests
         }
 
         [Test]
+        public void BatchLoadHandlesImportedStaticMembersUndefinedNamesAndReuse()
+        {
+            var engine = new CalculationEngine();
+            var loader = engine.CreateBatchLoader();
+            var context = new ExpressionContext();
+            context.Imports.AddType(typeof(Math));
+            loader.Add("doubled", "circle + 1", context);
+            loader.Add("circle", "PI * 2", context);
+
+            engine.BatchLoad(loader);
+            Assert.That(engine.GetResult<double>("doubled"), Is.EqualTo(Math.PI * 2 + 1));
+
+            // Reusing the same BatchLoader must preserve forward-reference dependency edges.
+            var secondEngine = new CalculationEngine();
+            secondEngine.BatchLoad(loader);
+            Assert.That(secondEngine.GetResult<double>("doubled"), Is.EqualTo(Math.PI * 2 + 1));
+
+            // Undefined identifiers should fail with BatchLoadCompileException, not KeyNotFoundException.
+            var badLoader = engine.CreateBatchLoader();
+            badLoader.Add("broken", "missingIdentifier + 1", new ExpressionContext());
+            var compileError = Assert.Throws<BatchLoadCompileException>(() => engine.BatchLoad(badLoader));
+            Assert.That(compileError?.AtomName, Is.EqualTo("broken"));
+            Assert.That(compileError?.InnerException, Is.TypeOf<ExpressionCompileException>());
+            Assert.That(engine.Count, Is.Zero);
+        }
+
+        [Test]
+        public void BatchLoadPreservesExistingStateOnCycleAndClearsOnRuntimeFailure()
+        {
+            var engine = new CalculationEngine();
+            engine.Add("existing", "42", new ExpressionContext());
+
+            var circularLoader = engine.CreateBatchLoader();
+            circularLoader.Add("a", "b + 1", new ExpressionContext());
+            circularLoader.Add("b", "a + 1", new ExpressionContext());
+            Assert.Throws<CircularReferenceException>(() => engine.BatchLoad(circularLoader));
+            Assert.That(engine.GetResult<int>("existing"), Is.EqualTo(42));
+
+            var runtimeFailLoader = engine.CreateBatchLoader();
+            runtimeFailLoader.Add("x", "1", new ExpressionContext());
+            runtimeFailLoader.Add("y", "x / 0", new ExpressionContext());
+            Assert.Throws<DivideByZeroException>(() => engine.BatchLoad(runtimeFailLoader));
+            Assert.That(engine.Count, Is.Zero);
+        }
+
+        [Test]
         public void RemovingASelfReferencingNodeDoesNotOverflowStack()
         {
             var engine = new CalculationEngine();

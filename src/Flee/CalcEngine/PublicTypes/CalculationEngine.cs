@@ -77,6 +77,11 @@ namespace Flee.CalcEngine.PublicTypes
                 this.Clear();
                 throw new BatchLoadCompileException(info.Name, info.ExpressionText, ex);
             }
+            catch
+            {
+                this.Clear();
+                throw;
+            }
         }
 
         private ExpressionResultPair GetTail(string tailName)
@@ -264,9 +269,9 @@ namespace Flee.CalcEngine.PublicTypes
         public void BatchLoad(BatchLoader loader)
         {
             Utility.AssertNotNull(loader, "loader");
-            this.Clear();
 
             BatchLoadInfo[] infos = loader.GetBachInfos();
+            this.Clear();
 
             foreach (BatchLoadInfo info in infos)
             {
