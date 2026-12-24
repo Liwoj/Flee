@@ -212,8 +212,14 @@ namespace Flee.Parsing
                 {
                     state = new NFAState();
                 }
-                AddOut(new NFACharTransition(Char.ToLowerInvariant(ch), state));
-                AddOut(new NFACharTransition(Char.ToUpperInvariant(ch), state));
+
+                char lower = Char.ToLowerInvariant(ch);
+                char upper = Char.ToUpperInvariant(ch);
+                AddOut(new NFACharTransition(lower, state));
+                if (upper != lower)
+                {
+                    AddOut(new NFACharTransition(upper, state));
+                }
                 return state;
             }
             else

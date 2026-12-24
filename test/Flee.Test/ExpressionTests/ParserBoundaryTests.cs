@@ -286,5 +286,34 @@ namespace Flee.Test.ExpressionTests
             Assert.That(first, Is.Not.Null);
             Assert.That(second, Is.Null);
         }
+
+        [Test]
+        public void TokenNfaDoesNotAddDuplicateTransitionsForCaseInvariantCharacters()
+        {
+            var assembly = typeof(ExpressionContext).Assembly;
+            var stateType = assembly.GetType("Flee.Parsing.NFAState", throwOnError: true)!;
+            var addOut = stateType.GetMethod("AddOut", new[] { typeof(char), typeof(bool), stateType })!;
+            var outgoingField = stateType.GetField("Outgoing", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)!;
+
+            var digitState = Activator.CreateInstance(stateType)!;
+            var target = Activator.CreateInstance(stateType)!;
+            addOut.Invoke(digitState, new object[] { '0', true, target });
+            var digitTransitions = (Array)outgoingField.GetValue(digitState)!;
+
+            var nullTargetState = Activator.CreateInstance(stateType)!;
+            var firstTarget = addOut.Invoke(nullTargetState, new object?[] { '0', true, null })!;
+            var secondTarget = addOut.Invoke(nullTargetState, new object?[] { '0', true, null })!;
+
+            var letterState = Activator.CreateInstance(stateType)!;
+            addOut.Invoke(letterState, new object[] { 'a', true, target });
+            var letterTransitions = (Array)outgoingField.GetValue(letterState)!;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(digitTransitions.Length, Is.EqualTo(1));
+                Assert.That(firstTarget, Is.Not.SameAs(secondTarget));
+                Assert.That(letterTransitions.Length, Is.EqualTo(2));
+            }
+        }
     }
 }
