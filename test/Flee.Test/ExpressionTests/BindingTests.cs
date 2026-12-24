@@ -563,6 +563,55 @@ namespace Flee.Test.ExpressionTests
             Assert.That(runtimeMissing?.Message, Does.Contain("dynamiccount").And.Contain(nameof(VirtualPropertyBag)));
         }
 
+        [Test]
+        public void DerivedNewFieldsAndPropertiesHideBaseMembersWithoutAmbiguity()
+        {
+            var derived = new DerivedShadowHolder();
+            var context = new ExpressionContext(derived);
+            context.Variables["d"] = derived;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<string>("d.Prop").Evaluate(), Is.EqualTo("derived-prop"));
+                Assert.That(context.CompileGeneric<string>("d.Field").Evaluate(), Is.EqualTo("derived-field"));
+                Assert.That(context.CompileGeneric<string>("Prop").Evaluate(), Is.EqualTo("derived-prop"));
+                Assert.That(context.CompileGeneric<string>("Field").Evaluate(), Is.EqualTo("derived-field"));
+
+                // Indexed property named Item on derived class does not hide parameterless Base.Item.
+                Assert.That(context.CompileGeneric<string>("d.Item").Evaluate(), Is.EqualTo("base-item"));
+                Assert.That(context.CompileGeneric<int>("d[2]").Evaluate(), Is.EqualTo(20));
+
+                // Distinct names differing only by case remain ambiguous under CaseSensitive=false.
+                var caseConflict = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("d.Mixed"));
+                Assert.That(caseConflict?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+            }
+
+            // Two separately imported types remain ambiguous even when one subclasses the other.
+            var importCtx = new ExpressionContext();
+            importCtx.Imports.AddType(typeof(BaseShadowHolder));
+            importCtx.Imports.AddType(typeof(DerivedShadowHolder));
+            var importConflict = Assert.Throws<ExpressionCompileException>(() => importCtx.CompileDynamic("StaticVal"));
+            Assert.That(importConflict?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+        }
+
+        public class BaseShadowHolder
+        {
+            public static int StaticVal => 1;
+            public int Prop => 1;
+            public int Field = 10;
+            public int mixed => 2;
+            public string Item => "base-item";
+        }
+
+        public class DerivedShadowHolder : BaseShadowHolder
+        {
+            public static new string StaticVal => "two";
+            public new string Prop => "derived-prop";
+            public new string Field = "derived-field";
+            public string Mixed => "derived-mixed";
+            public int this[int index] => index * 10;
+        }
+
         [System.ComponentModel.TypeDescriptionProvider(typeof(VirtualPropertyBagProvider))]
         public sealed class VirtualPropertyBag : System.ComponentModel.CustomTypeDescriptor
         {

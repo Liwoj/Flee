@@ -94,8 +94,14 @@ namespace Flee.ExpressionElements.MemberElements
         {
             MemberInfo[] members = this.GetMembers(MemberTypes.Field | MemberTypes.Property);
 
-            // Keep only the ones which are accessible
+            // Keep only accessible non-indexed members (indexers are bound via IndexerElement)
             members = this.GetAccessibleMembers(members);
+            members = FilterNonIndexedMembers(members);
+
+            if (members.Length > 1)
+            {
+                members = FilterHiddenClassMembers(members);
+            }
 
             if (members.Length == 0)
             {
@@ -129,6 +135,62 @@ namespace Flee.ExpressionElements.MemberElements
             }
 
             return false;
+        }
+
+        private static MemberInfo[] FilterNonIndexedMembers(MemberInfo[] members)
+        {
+            List<MemberInfo>? filtered = null;
+
+            for (int i = 0; i < members.Length; i++)
+            {
+                if (members[i] is PropertyInfo pi && pi.GetIndexParameters().Length > 0)
+                {
+                    if (filtered == null)
+                    {
+                        filtered = new List<MemberInfo>(members.Length - 1);
+                        for (int j = 0; j < i; j++)
+                        {
+                            filtered.Add(members[j]);
+                        }
+                    }
+                    continue;
+                }
+
+                filtered?.Add(members[i]);
+            }
+
+            return filtered == null ? members : filtered.ToArray();
+        }
+
+        private static MemberInfo[] FilterHiddenClassMembers(MemberInfo[] members)
+        {
+            List<MemberInfo> filtered = new List<MemberInfo>(members.Length);
+
+            foreach (MemberInfo candidate in members)
+            {
+                bool hidden = false;
+                foreach (MemberInfo other in members)
+                {
+                    if (!object.ReferenceEquals(candidate, other) &&
+                        candidate.ReflectedType != null &&
+                        object.ReferenceEquals(candidate.ReflectedType, other.ReflectedType) &&
+                        candidate.DeclaringType != null &&
+                        other.DeclaringType != null &&
+                        other.DeclaringType.IsSubclassOf(candidate.DeclaringType) &&
+                        string.Equals(candidate.Name, other.Name, StringComparison.Ordinal))
+                    {
+                        hidden = true;
+                        break;
+                    }
+                }
+
+                if (!hidden)
+                {
+                    filtered.Add(candidate);
+                }
+            }
+
+            return filtered.ToArray();
         }
 
         private bool ResolveVirtualProperty(MemberElement previous)
