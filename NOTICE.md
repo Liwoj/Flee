@@ -6,6 +6,9 @@ uses the GNU Lesser General Public License, version 3 only
 [GNU GPL version 3](LICENSES/GPL-3.0.txt). The library comes without warranty.
 The original terms for individual components remain available to their recipients.
 
+The separately distributed user guide and examples have their own
+[documentation licenses](https://github.com/Liwoj/Flee/blob/master/docs/LICENSING.md).
+
 ## Flee
 
 - Copyright © Eugene Ciloci 2007. Original Visual Basic library and grammar.
