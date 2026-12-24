@@ -57,6 +57,7 @@ namespace Flee.CalcEngine.PublicTypes
             else
             {
                 _myExpressions.Add(expressionName, new KeyValuePair<string, IExpression>(expressionName, expression));
+                _myContext.Variables.Clear();
             }
         }
 
@@ -70,9 +71,6 @@ namespace Flee.CalcEngine.PublicTypes
 
             // Tell the expression not to clone the context since it's already been cloned
             context2.NoClone = true;
-
-            // Clear our context's variables
-            _myContext.Variables.Clear();
 
             return context2;
         }

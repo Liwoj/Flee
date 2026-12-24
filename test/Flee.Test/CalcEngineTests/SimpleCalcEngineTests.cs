@@ -236,6 +236,34 @@ namespace Flee.Test.CalcEngineTests
             }
         }
 
+        [Test]
+        public void FailedAddDynamicOrAddGenericPreservesContextVariables()
+        {
+            var engine = new SimpleCalcEngine();
+            engine.AddDynamic("a", "1");
+            engine.Context.Variables["x"] = 42;
+
+            // Duplicate name rejection must not clear Context.Variables.
+            Assert.Throws<InvalidOperationException>(() => engine.AddDynamic("a", "x + 1"));
+            Assert.That(engine.Context.Variables["x"], Is.EqualTo(42));
+
+            // Compile-time type mismatch must not clear Context.Variables.
+            Assert.Throws<ExpressionCompileException>(() => engine.AddDynamic("badType", "x AND true"));
+            Assert.That(engine.Context.Variables["x"], Is.EqualTo(42));
+
+            // Null expression name must not clear Context.Variables.
+            Assert.Throws<ArgumentNullException>(() => engine.AddGeneric<int>(null!, "x + 1"));
+            Assert.That(engine.Context.Variables["x"], Is.EqualTo(42));
+
+            // Once an addition succeeds, Context.Variables is cleared as expected.
+            engine.AddGeneric<int>("ok", "x + 1");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(((IGenericExpression<int>)engine["ok"]).Evaluate(), Is.EqualTo(43));
+                Assert.That(engine.Context.Variables.Count, Is.Zero);
+            }
+        }
+
         private sealed class CalcOwner
         {
             public int Factor { get; set; }
