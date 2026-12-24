@@ -22,7 +22,7 @@ finally { $zip.Dispose() }
 foreach ($config in 'Debug', 'Release') {
     $log = "$reports/$config.log"
     $trx = "$reports/$config.trx"
-    if (Test-Path $trx) { throw "Use a fresh output directory. $trx already exists." }
+    if (Test-Path -LiteralPath $trx) { throw "Use a fresh output directory. $trx already exists." }
     $reference = if ($config -eq 'Release') { $assembly } else { '' }
     $coverageArgs = @()
     if ($config -eq 'Debug') {
@@ -30,33 +30,37 @@ foreach ($config in 'Debug', 'Release') {
             'DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Include=[Flee]*')
     }
     dotnet test "$PSScriptRoot/Flee.Test/Flee.Test.csproj" "-p:FleeTestAssembly=$reference" -c $config "-p:FleeTestFramework=$Framework" `
-        -p:GeneratePackageOnBuild=false --results-directory $reports --logger "trx;LogFileName=$config.trx" @coverageArgs *> $log
+        -p:GeneratePackageOnBuild=false --results-directory $reports --logger "trx;LogFileName=$config.trx" @coverageArgs 2>&1 |
+        Set-Content -LiteralPath $log
     if ($LASTEXITCODE) {
-        Get-Content $log -Tail 30
+        Get-Content -LiteralPath $log -Tail 30
         throw "$config tests failed on $Framework."
     }
     $counts = ([xml][IO.File]::ReadAllText($trx)).TestRun.ResultSummary.Counters
     if ([int]$counts.passed -lt 1) { throw "No passing tests on $Framework in $config." }
 
-    $expected = if ($config -eq 'Release') { Get-FileHash $assembly }
-                else { Get-FileHash "$root/src/Flee/bin/Debug/$asset/Flee.dll" }
-    $actual = Get-FileHash "$PSScriptRoot/Flee.Test/bin/$config/$Framework/Flee.dll"
+    $expected = if ($config -eq 'Release') { Get-FileHash -LiteralPath $assembly }
+                else { Get-FileHash -LiteralPath "$root/src/Flee/bin/Debug/$asset/Flee.dll" }
+    $actual = Get-FileHash -LiteralPath "$PSScriptRoot/Flee.Test/bin/$config/$Framework/Flee.dll"
     if ($actual.Hash -ne $expected.Hash) { throw "Expected $asset in the $Framework test output." }
-    "$config $Framework using $asset. Passed $($counts.passed) of $($counts.total) tests." | Tee-Object -FilePath $log -Append
+    "$config $Framework using $asset. Passed $($counts.passed) of $($counts.total) tests." | Add-Content -LiteralPath $log -PassThru
 
     if ($config -eq 'Debug') {
         # Coverlet writes one level below the results directory. TRX keeps another copy deeper in its attachments.
-        $files = @(Get-ChildItem $reports -Depth 1 -File -Filter 'coverage.cobertura.xml')
+        $files = @(Get-ChildItem -LiteralPath $reports -Depth 1 -File -Filter 'coverage.cobertura.xml')
         if ($files.Count -ne 1) { throw "Expected one coverage report for $Framework." }
         $coverage = ([xml][IO.File]::ReadAllText($files[0].FullName)).coverage
-        if ($coverage.packages.package.name -cne 'Flee' -or [int]$coverage.'lines-covered' -lt 1 -or [int]$coverage.'branches-covered' -lt 1) {
+        $packages = @($coverage.packages.package)
+        if ($packages.Count -ne 1 -or $packages[0].name -cne 'Flee' -or
+            [int]$coverage.'lines-covered' -lt 1 -or [int]$coverage.'branches-covered' -lt 1) {
             throw "Expected coverage of Flee.dll for $Framework."
         }
         $lines = [int]$coverage.'lines-covered' / [int]$coverage.'lines-valid'
         $branches = [int]$coverage.'branches-covered' / [int]$coverage.'branches-valid'
-        $summary = "Flee.dll coverage (Debug, $Framework) — {0:P2} lines, {1:P2} branches." -f $lines, $branches
-        $summary | Tee-Object -FilePath $log -Append
-        if ($env:GITHUB_STEP_SUMMARY) { $summary >> $env:GITHUB_STEP_SUMMARY }
+        $summary = [string]::Format([Globalization.CultureInfo]::InvariantCulture,
+            "Flee.dll coverage (Debug, $Framework) — {0:P2} lines, {1:P2} branches.", $lines, $branches)
+        $summary | Add-Content -LiteralPath $log -PassThru
+        if ($env:GITHUB_STEP_SUMMARY) { Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- $summary" }
     }
 }
 
