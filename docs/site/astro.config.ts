@@ -1,0 +1,27 @@
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+import { readFileSync, globSync } from 'node:fs';
+import Ajv from 'ajv';
+
+const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
+const validate = new Ajv({ allowUnionTypes: true }).compile(
+  read('../examples/schemas/expression-examples.schema.json')
+);
+const files = globSync('../examples/language/**/*.json');
+if (!files.length) throw Error('Missing expression examples');
+for (const file of files) {
+  if (!validate(read(file))) throw Error(file + JSON.stringify(validate.errors));
+}
+
+export default defineConfig({
+  site: 'https://liwoj.github.io',
+  base: '/Flee',
+  integrations: [starlight({
+    title: 'FleeNext',
+    favicon: '/mark.svg',
+    social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Liwoj/Flee' }],
+    editLink: { baseUrl: 'https://github.com/Liwoj/Flee/edit/master/docs/site/' },
+    components: { Footer: './src/components/Footer.astro' },
+    customCss: ['./src/styles.css'],
+  })],
+});
