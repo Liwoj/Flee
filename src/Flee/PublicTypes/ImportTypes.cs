@@ -409,7 +409,14 @@ namespace Flee.PublicTypes
         protected override bool EqualsInternal(ImportBase import)
         {
             NamespaceImport otherSameType = import as NamespaceImport;
-            return (otherSameType != null) && _myNamespace.Equals(otherSameType._myNamespace, this.Context.Options.MemberStringComparison);
+            if (otherSameType == null)
+            {
+                return false;
+            }
+
+            StringComparison comparison = (this.Context ?? otherSameType.Context)?.Options.MemberStringComparison
+                ?? StringComparison.OrdinalIgnoreCase;
+            return _myNamespace.Equals(otherSameType._myNamespace, comparison);
         }
 
         public override bool IsContainer => true;

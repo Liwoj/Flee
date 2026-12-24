@@ -172,5 +172,27 @@ namespace Flee.Test.ExpressionTests
             var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("Abs(-5)"));
             Assert.That(error?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
         }
+
+        [Test]
+        public void DetachedNamespaceImportSupportsEqualsContainsAndRemove()
+        {
+            var parent = new NamespaceImport("outer");
+            var child = new NamespaceImport("inner");
+            var sameNameDifferentCase = new NamespaceImport("INNER");
+            var other = new NamespaceImport("other");
+
+            parent.Add(child);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(child.Equals(sameNameDifferentCase), Is.True);
+                Assert.That(child.Equals(other), Is.False);
+                Assert.That(parent.Contains(child), Is.True);
+                Assert.That(parent.Contains(sameNameDifferentCase), Is.True);
+                Assert.That(parent.Contains(other), Is.False);
+                Assert.That(parent.Remove(child), Is.True);
+                Assert.That(parent.Count, Is.Zero);
+            }
+        }
     }
 }
