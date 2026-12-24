@@ -1,0 +1,59 @@
+using Flee.PublicTypes;
+using NUnit.Framework;
+
+namespace Flee.Test.ExpressionTests
+{
+    [TestFixture]
+    public class ParserBoundaryTests
+    {
+        [TestCase("0x7FFFFFFF", int.MaxValue)]
+        [TestCase("0x80000000", 2147483648U)]
+        [TestCase("0xFFFFFFFFu", uint.MaxValue)]
+        [TestCase("0x100000000", 4294967296L)]
+        [TestCase("0x7fffffffffffffff", long.MaxValue)]
+        [TestCase("0x8000000000000000", 9223372036854775808UL)]
+        [TestCase("0xFfFfFfFfFfFfFfFfLU", ulong.MaxValue)]
+        [TestCase("0xDeAdUL", 57005UL)]
+        public void HexadecimalLiteralsRespectMagnitudeAndSuffix(string formula, object expected)
+        {
+            var result = new ExpressionContext().CompileDynamic(formula).Evaluate();
+            Assert.That(result, Is.TypeOf(expected.GetType()));
+            Assert.That(result, Is.EqualTo(expected));
+        }
+
+        [TestCase("\"a\\tb\\nc\\r\"", "a\tb\nc\r")]
+        [TestCase("\"a\\\"b\\\\c\"", "a\"b\\c")]
+        [TestCase("\"\\u017D,;\"", "Ž,;")]
+        [TestCase("'\\u017D'", 'Ž')]
+        [TestCase("'\\''", '\'')]
+        public void EscapesAreDecodedInsideLiterals(string formula, object expected)
+        {
+            Assert.That(new ExpressionContext().CompileDynamic(formula).Evaluate(), Is.EqualTo(expected));
+        }
+
+        [TestCase("1 +\n @")]
+        [TestCase("\"unterminated")]
+        [TestCase("\"\\u12\"")]
+        [TestCase("'ab'")]
+        [TestCase("0x")]
+        [TestCase("1 + ) + (")]
+        public void MalformedInputProducesADiagnosticAndAllowsTheNextCompilation(string formula)
+        {
+            var context = new ExpressionContext();
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(formula));
+            Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
+            Assert.That(error.Message, Is.Not.Empty);
+            Assert.That(context.CompileDynamic("1 + 1").Evaluate(), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void LiteralAndFollowingTokenSurviveMultipleBufferReads()
+        {
+            var text = new string('a', 10000);
+            var context = new ExpressionContext();
+            var expression = context.CompileDynamic($"\"{text}\" + \"end\"");
+            Assert.That(expression.Evaluate(), Is.EqualTo(text + "end"));
+            Assert.That(context.CompileDynamic("\"short\"").Evaluate(), Is.EqualTo("short"));
+        }
+    }
+}
