@@ -90,8 +90,8 @@ namespace Flee.PublicTypes
 
         internal bool HasNamespace(string ns)
         {
-            NamespaceImport import = MyRootImport.FindImport(ns) as NamespaceImport;
-            return (import != null);
+            ImportBase import = MyRootImport.FindImport(ns);
+            return import != null && import.IsContainer;
         }
 
         internal NamespaceImport GetImport(string ns)

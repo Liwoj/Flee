@@ -215,6 +215,27 @@ namespace Flee.Test.CalcEngineTests
             }
         }
 
+        [Test]
+        public void TypeImportWithUseTypeNameAsNamespaceWorksInSimpleCalcEngineAndBatchLoader()
+        {
+            var simpleEngine = new SimpleCalcEngine();
+            simpleEngine.Context.Imports.RootImport.Add(new TypeImport(typeof(Math), useTypeNameAsNamespace: true));
+            simpleEngine.AddGeneric<double>("x", "Math.PI");
+
+            var calcEngine = new CalculationEngine();
+            var ctx = new ExpressionContext();
+            ctx.Imports.RootImport.Add(new TypeImport(typeof(Math), useTypeNameAsNamespace: true));
+            var loader = calcEngine.CreateBatchLoader();
+            loader.Add("Math", "Math.PI", ctx);
+            calcEngine.BatchLoad(loader);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(((IGenericExpression<double>)simpleEngine["x"]).Evaluate(), Is.EqualTo(Math.PI));
+                Assert.That(calcEngine.GetResult<double>("Math"), Is.EqualTo(Math.PI));
+            }
+        }
+
         private sealed class CalcOwner
         {
             public int Factor { get; set; }
