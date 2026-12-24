@@ -196,6 +196,7 @@ namespace Flee.InternalTypes
         public Type[] MyParamArrayArgTypes;
         public bool IsExtensionMethod;
         public Type ParamArrayElementType;
+        private Type? _myExtensionReceiverType;
         public CustomMethodInfo(MethodInfo target)
         {
             _myTarget = target;
@@ -208,10 +209,6 @@ namespace Flee.InternalTypes
             if (@params.Length == 0)
             {
                 _myScore = 0.0F;
-            }
-            else if (@params.Length == 1 && argTypes.Length == 0)//extension method without parameter support -> prefer members
-            {
-                _myScore = 0.1F;
             }
             else if (IsParamArray == true)
             {
@@ -236,14 +233,16 @@ namespace Flee.InternalTypes
         private float ComputeScoreExtensionMethodInternal(ParameterInfo[] parameters, Type[] argTypes)
         {
             Debug.Assert(parameters.Length == argTypes.Length + 1);
-            int sum = 0;
+            // Average conversion distance across receiver + call-site arguments so fixed
+            // extension overloads use the same normalized scale as regular and params overloads.
+            int sum = ImplicitConverter.GetImplicitConvertScore(_myExtensionReceiverType, parameters[0].ParameterType);
 
             for (int i = 0; i <= argTypes.Length - 1; i++)
             {
                 sum += ImplicitConverter.GetImplicitConvertScore(argTypes[i], parameters[i + 1].ParameterType);
             }
 
-            return sum;
+            return (float)sum / (float)(argTypes.Length + 1);
         }
 
         /// <summary>
@@ -276,11 +275,14 @@ namespace Flee.InternalTypes
         private float ComputeScoreForParamArray(ParameterInfo[] parameters, Type[] argTypes)
         {
             ParameterInfo paramArrayParameter = parameters[parameters.Length - 1];
-            int fixedParameterCount = paramArrayParameter.Position;
+            // Extension methods bind parameters[0] to the implicit receiver, so fixed call-site
+            // arguments start at parameters[1].
+            int fixedStart = IsExtensionMethod ? 1 : 0;
+            int fixedParameterCount = paramArrayParameter.Position - fixedStart;
 
             ParameterInfo[] fixedParameters = new ParameterInfo[fixedParameterCount];
 
-            System.Array.Copy(parameters, fixedParameters, fixedParameterCount);
+            System.Array.Copy(parameters, fixedStart, fixedParameters, 0, fixedParameterCount);
 
             int fixedSum = ComputeSum(fixedParameters, MyFixedArgTypes);
 
@@ -293,19 +295,18 @@ namespace Flee.InternalTypes
                 paramArraySum += ImplicitConverter.GetImplicitConvertScore(argType, paramArrayElementType);
             }
 
-            float score = 0;
+            int totalSum = fixedSum + paramArraySum;
+            int totalCount = argTypes.Length;
+            if (IsExtensionMethod)
+            {
+                totalSum += ImplicitConverter.GetImplicitConvertScore(_myExtensionReceiverType, parameters[0].ParameterType);
+                totalCount += 1;
+            }
 
-            if (argTypes.Length > 0)
-            {
-                score = (fixedSum + paramArraySum) / argTypes.Length;
-            }
-            else
-            {
-                score = 0;
-            }
+            float score = totalCount > 0 ? (float)totalSum / (float)totalCount : 0.0F;
 
             // The param array score gets a slight penalty so that it scores worse than direct matches
-            return score + 1;
+            return score + 1.0F;
         }
 
         public bool IsAccessible(MemberElement owner)
@@ -318,7 +319,7 @@ namespace Flee.InternalTypes
         /// </summary>
         /// <param name="argTypes"></param>
         /// <returns></returns>
-        public bool IsMatch(Type[] argTypes, MemberElement previous, ExpressionContext context)
+        public bool IsMatch(Type[] argTypes, MemberElement previous, ExpressionContext context, bool allowExtensionMethod = true)
         {
             ParameterInfo[] parameters = _myTarget.GetParameters();
 
@@ -340,11 +341,18 @@ namespace Flee.InternalTypes
             if (lastParam.IsDefined(typeof(ParamArrayAttribute), false) == false)
             {
                 //Extension method support
-                if (parameters.Length == argTypes.Length + 1 &&
+                if (allowExtensionMethod &&
+                    parameters.Length == argTypes.Length + 1 &&
                     _myTarget.IsDefined(typeof(ExtensionAttribute), false))
                 {
-                    IsExtensionMethod = true;
-                    return AreValidExtensionMethodArgumentsForParameters(argTypes, parameters, previous, context);
+                    if (AreValidExtensionMethodArgumentsForParameters(argTypes, parameters, previous, context))
+                    {
+                        IsExtensionMethod = true;
+                        _myExtensionReceiverType = GetExtensionReceiverType(previous, context);
+                        return true;
+                    }
+
+                    return false;
                 }
                 if ((parameters.Length != argTypes.Length))
                 {
@@ -358,7 +366,29 @@ namespace Flee.InternalTypes
                 }
             }
 
-            // At this point, we are dealing with a paramArray call
+            // At this point, we are dealing with a paramArray call.
+            // Check extension-method binding before regular static matching whenever an implicit
+            // receiver is available (member access or unqualified call on a user-supplied owner).
+            if (allowExtensionMethod && _myTarget.IsDefined(typeof(ExtensionAttribute), false))
+            {
+                // Normal form: caller passed an explicit array argument for the params parameter
+                if (parameters.Length == argTypes.Length + 1 &&
+                    AreValidExtensionMethodArgumentsForParameters(argTypes, parameters, previous, context))
+                {
+                    IsExtensionMethod = true;
+                    _myExtensionReceiverType = GetExtensionReceiverType(previous, context);
+                    return true;
+                }
+
+                // Expanded form: caller passed zero or more element arguments for the params parameter
+                if (this.IsExtensionParamArrayMatch(argTypes, parameters, lastParam, previous, context))
+                {
+                    IsExtensionMethod = true;
+                    IsParamArray = true;
+                    _myExtensionReceiverType = GetExtensionReceiverType(previous, context);
+                    return true;
+                }
+            }
 
             // If the parameter and argument counts are equal and there is an implicit conversion from one to the other, we are a match.
             if (parameters.Length == argTypes.Length && AreValidArgumentsForParameters(argTypes, parameters) == true)
@@ -374,6 +404,71 @@ namespace Flee.InternalTypes
             {
                 return false;
             }
+        }
+
+        private bool IsExtensionParamArrayMatch(Type[] argTypes, ParameterInfo[] parameters, ParameterInfo paramArrayParameter, MemberElement previous, ExpressionContext context)
+        {
+            // Extension methods require parameters[0] to be the receiver and the params array
+            // to follow at position >= 1.
+            if (paramArrayParameter.Position < 1)
+            {
+                return false;
+            }
+
+            if (IsValidExtensionReceiver(parameters[0], previous, context) == false)
+            {
+                return false;
+            }
+
+            // Fixed call-site arguments occupy parameters[1 .. paramArrayParameter.Position - 1].
+            int fixedParameterCount = paramArrayParameter.Position - 1;
+            if (argTypes.Length < fixedParameterCount)
+            {
+                return false;
+            }
+
+            Type[] fixedArgTypes = new Type[fixedParameterCount];
+            ParameterInfo[] fixedParameters = new ParameterInfo[fixedParameterCount];
+            System.Array.Copy(argTypes, fixedArgTypes, fixedParameterCount);
+            System.Array.Copy(parameters, 1, fixedParameters, 0, fixedParameterCount);
+
+            if (AreValidArgumentsForParameters(fixedArgTypes, fixedParameters) == false)
+            {
+                return false;
+            }
+
+            ParamArrayElementType = paramArrayParameter.ParameterType.GetElementType();
+            Type[] paramArrayArgTypes = new Type[argTypes.Length - fixedParameterCount];
+            System.Array.Copy(argTypes, fixedParameterCount, paramArrayArgTypes, 0, paramArrayArgTypes.Length);
+
+            foreach (Type argType in paramArrayArgTypes)
+            {
+                if (ImplicitConverter.EmitImplicitConvert(argType, ParamArrayElementType, null) == false)
+                {
+                    return false;
+                }
+            }
+
+            MyFixedArgTypes = fixedArgTypes;
+            MyParamArrayArgTypes = paramArrayArgTypes;
+            return true;
+        }
+
+        private static Type? GetExtensionReceiverType(MemberElement previous, ExpressionContext context)
+        {
+            if (previous != null)
+            {
+                return previous.ResultType;
+            }
+
+            return context.ExpressionOwner?.GetType();
+        }
+
+        private static bool IsValidExtensionReceiver(ParameterInfo receiverParameter, MemberElement previous, ExpressionContext context)
+        {
+            Type? receiverType = GetExtensionReceiverType(previous, context);
+            return receiverType != null &&
+                ImplicitConverter.EmitImplicitConvert(receiverType, receiverParameter.ParameterType, null);
         }
 
         private bool IsParamArrayMatch(Type[] argTypes, ParameterInfo[] parameters, ParameterInfo paramArrayParameter)

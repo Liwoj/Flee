@@ -137,9 +137,17 @@ namespace Flee.ExpressionElements.MemberElements
             CustomMethodInfo[] arr = customInfos.ToArray();
             customInfos.Clear();
 
+            // Qualified static calls (MyPrevious == null && MyImport != null) and default-owner
+            // contexts (where ExpressionOwner is the internal DefaultExpressionOwner placeholder)
+            // do not have a user-supplied receiver for unqualified extension-method binding.
+            bool allowExtensionMethod = MyPrevious != null ||
+                (MyImport == null &&
+                 MyContext.ExpressionOwner != null &&
+                 MyContext.ExpressionOwner.GetType() != typeof(DefaultExpressionOwner));
+
             foreach (CustomMethodInfo cmi in arr)
             {
-                if (cmi.IsMatch(argTypes, MyPrevious, MyContext) == true)
+                if (cmi.IsMatch(argTypes, MyPrevious, MyContext, allowExtensionMethod) == true)
                 {
                     customInfos.Add(cmi);
                 }
@@ -308,14 +316,21 @@ namespace Flee.ExpressionElements.MemberElements
             this.EmitMethodCall(mi, ilg);
         }
 
-        // Emit the arguments to a paramArray method call
+        // Emit the arguments to a paramArray method call (regular or extension method)
         private void EmitParamArrayArguments(ParameterInfo[] parameters, ExpressionElement[] elements, FleeILGenerator ilg, IServiceProvider services)
         {
-            // Get the fixed parameters
-            ParameterInfo[] fixedParameters = new ParameterInfo[_myTargetMethodInfo.MyFixedArgTypes.Length];
-            Array.Copy(parameters, fixedParameters, fixedParameters.Length);
+            int fixedParamOffset = 0;
+            if (_myTargetMethodInfo.IsExtensionMethod)
+            {
+                this.EmitExtensionReceiver(parameters[0], ilg);
+                fixedParamOffset = 1;
+            }
 
-            // Get the corresponding fixed parameters
+            // Get the fixed parameters (skipping the extension receiver when present)
+            ParameterInfo[] fixedParameters = new ParameterInfo[_myTargetMethodInfo.MyFixedArgTypes.Length];
+            Array.Copy(parameters, fixedParamOffset, fixedParameters, 0, fixedParameters.Length);
+
+            // Get the corresponding fixed arguments
             ExpressionElement[] fixedElements = new ExpressionElement[_myTargetMethodInfo.MyFixedArgTypes.Length];
             Array.Copy(elements, fixedElements, fixedElements.Length);
 
@@ -389,9 +404,8 @@ namespace Flee.ExpressionElements.MemberElements
             MemberElement.EmitMethodCall(this.ResultType, nextRequiresAddress, this.Method, ilg);
         }
 
-        private void EmitExtensionFunctionInternal(ParameterInfo[] parameters, ExpressionElement[] elements, FleeILGenerator ilg, IServiceProvider services)
+        private void EmitExtensionReceiver(ParameterInfo receiverParameter, FleeILGenerator ilg)
         {
-            Debug.Assert(parameters.Length == elements.Length + 1, "argument count mismatch");
             Type receiverType;
             if (MyPrevious == null)
             {
@@ -403,8 +417,14 @@ namespace Flee.ExpressionElements.MemberElements
                 receiverType = MyPrevious.TargetType;
             }
 
-            bool receiverConverted = ImplicitConverter.EmitImplicitConvert(receiverType, parameters[0].ParameterType, ilg);
+            bool receiverConverted = ImplicitConverter.EmitImplicitConvert(receiverType, receiverParameter.ParameterType, ilg);
             Debug.Assert(receiverConverted, "receiver conversion failed");
+        }
+
+        private void EmitExtensionFunctionInternal(ParameterInfo[] parameters, ExpressionElement[] elements, FleeILGenerator ilg, IServiceProvider services)
+        {
+            Debug.Assert(parameters.Length == elements.Length + 1, "argument count mismatch");
+            this.EmitExtensionReceiver(parameters[0], ilg);
 
             //Emit each element and any required conversions to the actual parameter type
             for (int i = 1; i <= parameters.Length - 1; i++)

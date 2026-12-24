@@ -163,6 +163,100 @@ namespace Flee.ExtensionMethodTests
                 Assert.That(ex?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
             }
         }
+
+        [Test]
+        public void ParamsExtensionMethodsBindAndEvaluateCorrectly()
+        {
+            var context = new ExpressionContext(new ValueOwner(10));
+            context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(ParamsExtensions));
+            context.Imports.AddType(typeof(ParamsExtensions), "Ext");
+            context.Variables["x"] = 10;
+            context.Variables["arr"] = new[] { 4, 5 };
+            context.Variables["prefix"] = "pre";
+
+            using (Assert.EnterMultipleScope())
+            {
+                // Zero, one, multiple, and explicit array params arguments on value-type receiver
+                Assert.That(context.CompileGeneric<int>("x.SumWith()").Evaluate(), Is.EqualTo(10));
+                Assert.That(context.CompileGeneric<int>("x.SumWith(1)").Evaluate(), Is.EqualTo(11));
+                Assert.That(context.CompileGeneric<int>("x.SumWith(1, 2, 3)").Evaluate(), Is.EqualTo(16));
+                Assert.That(context.CompileGeneric<int>("x.SumWith(arr)").Evaluate(), Is.EqualTo(19));
+
+                // Receiver implicit conversion (ValueOwner -> long) with owner call and member call
+                Assert.That(context.CompileGeneric<long>("SumLong(1, 2, 3)").Evaluate(), Is.EqualTo(16L));
+                Assert.That(context.CompileGeneric<long>("x.SumLong(1, 2)").Evaluate(), Is.EqualTo(13L));
+
+                // Fixed parameter + params array
+                Assert.That(context.CompileGeneric<string>("prefix.JoinWith(\"-\")").Evaluate(), Is.EqualTo("pre:"));
+                Assert.That(context.CompileGeneric<string>("prefix.JoinWith(\"-\", 1, \"a\")").Evaluate(), Is.EqualTo("pre:1-a"));
+
+                // Missing required fixed parameter fails cleanly
+                var missingFixed = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("prefix.JoinWith()"));
+                Assert.That(missingFixed?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                // Qualified static call still binds as regular static params method even when
+                // the expression owner (ValueOwner -> long) is compatible with parameters[0]
+                Assert.That(context.CompileGeneric<long>("Ext.SumLong(100, 1, 2)").Evaluate(), Is.EqualTo(103L));
+
+                // Fixed extension overload beats expanded params overload on equal argument widening
+                Assert.That(context.CompileGeneric<string>("x.Wide(1, 2)").Evaluate(), Is.EqualTo("fixed:13"));
+
+                // Receiver specificity breaks ties between params extension overloads
+                Assert.That(context.CompileGeneric<string>("x.Pick(1, 2)").Evaluate(), Is.EqualTo("int:13"));
+            }
+
+            // DefaultExpressionOwner must not act as an implicit `this object` extension receiver
+            // for root-imported static calls
+            var defaultContext = new ExpressionContext();
+            defaultContext.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            defaultContext.Imports.AddType(typeof(ParamsExtensions));
+            Assert.That(defaultContext.CompileGeneric<int>("CountArgs(100, 1, 2)").Evaluate(), Is.EqualTo(2));
+        }
+    }
+
+    public static class ParamsExtensions
+    {
+        public static int SumWith(this int x, params int[] values)
+        {
+            int total = x;
+            foreach (int v in values)
+            {
+                total += v;
+            }
+            return total;
+        }
+
+        public static long SumLong(this long x, params int[] values)
+        {
+            long total = x;
+            foreach (int v in values)
+            {
+                total += v;
+            }
+            return total;
+        }
+
+        public static string JoinWith(this string prefix, string separator, params object[] values)
+        {
+            return prefix + ":" + string.Join(separator, values);
+        }
+
+        public static int CountArgs(this object receiver, params object[] values) => values.Length;
+
+        public static string Wide(this int x, long a, long b) => $"fixed:{x + a + b}";
+        public static string Wide(this int x, params long[] values)
+        {
+            long total = x;
+            foreach (long v in values)
+            {
+                total += v;
+            }
+            return $"params:{total}";
+        }
+
+        public static string Pick(this int x, params int[] values) => $"int:{SumWith(x, values)}";
+        public static string Pick(this long x, params int[] values) => $"long:{SumLong(x, values)}";
     }
 
     public sealed class PrecedenceTarget
