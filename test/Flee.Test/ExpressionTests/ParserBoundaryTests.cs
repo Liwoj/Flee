@@ -315,5 +315,19 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(letterTransitions.Length, Is.EqualTo(2));
             }
         }
+
+        [Test]
+        public void MatcherToStringRespectsNonZeroStartOffset()
+        {
+            var regExpType = typeof(ExpressionContext).Assembly.GetType("Flee.Parsing.RegExp", throwOnError: true)!;
+            var matcherMethod = regExpType.GetMethod("Matcher", new[] { typeof(string) })!;
+
+            var regex = Activator.CreateInstance(regExpType, "bc")!;
+            var matcher = matcherMethod.Invoke(regex, new object[] { "abcd" })!;
+            var matchFrom = matcher.GetType().GetMethod("MatchFrom", new[] { typeof(int) })!;
+
+            Assert.That((bool)matchFrom.Invoke(matcher, new object[] { 1 })!, Is.True);
+            Assert.That(matcher.ToString(), Is.EqualTo("bc"));
+        }
     }
 }

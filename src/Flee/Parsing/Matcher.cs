@@ -122,7 +122,7 @@ namespace Flee.Parsing
             }
             else
             {
-                return _buffer.Substring(_buffer.Position, _length);
+                return _buffer.Substring(_buffer.Position + _start, _length);
             }
         }
 
