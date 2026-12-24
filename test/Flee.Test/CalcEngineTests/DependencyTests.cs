@@ -128,6 +128,71 @@ namespace Flee.Test.CalcEngineTests
         }
 
         [Test]
+        public void AddRestoresContextAfterSuccessfulCompilation()
+        {
+            var engine = new CalculationEngine();
+            var context = new ExpressionContext();
+            context.Variables["x"] = 1;
+
+            engine.Add("a", "x + 1", context);
+
+            Assert.That(context.CalculationEngine, Is.Null);
+            Assert.That(context.CompileGeneric<int>("9").Evaluate(), Is.EqualTo(9));
+            Assert.That(engine.GetResult<int>("a"), Is.EqualTo(2));
+
+            context.Variables["x"] = 10;
+            engine.Recalculate("a");
+            Assert.That(engine.GetResult<int>("a"), Is.EqualTo(11));
+
+            Assert.That(engine.Remove("a"), Is.True);
+            Assert.That(context.CompileGeneric<int>("2").Evaluate(), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void AddSupportsNoCloneContextFromSimpleCalcEngine()
+        {
+            var simple = new SimpleCalcEngine();
+            simple.AddDynamic("entry", "42");
+            var context = simple["entry"].Context;
+
+            var engine = new CalculationEngine();
+            var priceContext = new ExpressionContext();
+            priceContext.Variables["p"] = 5;
+            engine.Add("price", "p", priceContext);
+            engine.Add("total", "price + 1", context);
+
+            Assert.That(context.CalculationEngine, Is.Null);
+            Assert.That(engine.GetResult<int>("total"), Is.EqualTo(6));
+
+            priceContext.Variables["p"] = 10;
+            engine.Recalculate("price");
+            Assert.That(engine.GetResult<int>("total"), Is.EqualTo(11));
+        }
+
+        private sealed class ThrowingCloneCultureInfo : System.Globalization.CultureInfo
+        {
+            public ThrowingCloneCultureInfo() : base("en-US") { }
+
+            public override object Clone() => throw new InvalidOperationException("Clone failed");
+        }
+
+        [Test]
+        public void AddRemovesTemporaryNodeWhenContextCloningFails()
+        {
+            var engine = new CalculationEngine();
+            var failingContext = new ExpressionContext();
+            failingContext.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            failingContext.Options.ParseCulture = new ThrowingCloneCultureInfo();
+
+            Assert.Throws<InvalidOperationException>(() => engine.Add("a", "1", failingContext));
+            Assert.That(engine.Contains("a"), Is.False);
+            Assert.That(engine.Count, Is.Zero);
+
+            engine.Add("a", "42", new ExpressionContext());
+            Assert.That(engine.GetResult<int>("a"), Is.EqualTo(42));
+        }
+
+        [Test]
         public void RemovingASelfReferencingNodeDoesNotOverflowStack()
         {
             var engine = new CalculationEngine();

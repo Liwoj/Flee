@@ -218,12 +218,12 @@ namespace Flee.CalcEngine.PublicTypes
 
             this.AddTemporaryHead(atomName);
 
-            var previousEngine = context.CalculationEngine;
-            var previousName = context.CalcEngineExpressionName;
             try
             {
-                context.SetCalcEngine(this, atomName);
-                context.CompileDynamic(expression);
+                ExpressionContext compileContext = context.CloneInternal(false);
+                compileContext.NoClone = true;
+                compileContext.SetCalcEngine(this, atomName);
+                compileContext.CompileDynamic(expression);
             }
             catch
             {
@@ -231,7 +231,6 @@ namespace Flee.CalcEngine.PublicTypes
                 // Initial evaluation can also fail after the temporary node has been replaced.
                 _myDependencies.Remove(new[] { _myNameNodeMap[atomName] });
                 _myNameNodeMap.Remove(atomName);
-                context.SetCalcEngine(previousEngine, previousName);
                 throw;
             }
         }
