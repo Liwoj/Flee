@@ -47,6 +47,10 @@ namespace Flee.ExpressionElements.Literals.Real
             try
             {
                 float value = options.ParseSingle(image);
+                if (float.IsInfinity(value))
+                {
+                    element.OnParseOverflow(image);
+                }
                 return new SingleLiteralElement(value);
             }
             catch (OverflowException ex)

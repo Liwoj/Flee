@@ -290,5 +290,17 @@ namespace Flee.Test.ExpressionTests
             Assert.That(ex?.Reason, Is.EqualTo(CompileExceptionReason.ConstantOverflow));
             Assert.That(ex?.Message, Does.StartWith("DecimalLiteralElement:"));
         }
+
+        [TestCase("1.0E+400", "DoubleLiteralElement:")]
+        [TestCase("1.0E+40f", "SingleLiteralElement:")]
+        public void OverflowingFloatingPointLiteralsThrowConstantOverflow(string formula, string expectedPrefix)
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+
+            var ex = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(formula));
+            Assert.That(ex?.Reason, Is.EqualTo(CompileExceptionReason.ConstantOverflow));
+            Assert.That(ex?.Message, Does.StartWith(expectedPrefix));
+        }
     }
 }

@@ -48,6 +48,10 @@ namespace Flee.ExpressionElements.Literals.Real
             try
             {
                 double value = options.ParseDouble(image);
+                if (double.IsInfinity(value))
+                {
+                    element.OnParseOverflow(image);
+                }
                 return new DoubleLiteralElement(value);
             }
             catch (OverflowException ex)
