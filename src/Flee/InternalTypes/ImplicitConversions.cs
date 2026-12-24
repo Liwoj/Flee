@@ -196,7 +196,7 @@ namespace Flee.InternalTypes
 
         private static bool ImplicitConvertToReferenceType(Type sourceType, Type destType, FleeILGenerator ilg)
         {
-            if (destType.IsValueType == true)
+            if (destType.IsValueType == true || destType.IsByRef == true || destType.IsPointer == true || typeof(object).IsAssignableFrom(destType) == false)
             {
                 return false;
             }

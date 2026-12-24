@@ -346,6 +346,42 @@ namespace Flee.Test.ExpressionTests
             public static int Tag(int x) => x;
             public static T Echo<T>(T value) => value;
         }
+
+        [Test]
+        public void NullDoesNotMatchByRefOrPointerParameters()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(ByRefMethodTargets));
+            context.Imports.AddType(typeof(System.Reflection.Pointer));
+
+            using (Assert.EnterMultipleScope())
+            {
+                var outErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("OutInt(null)"));
+                Assert.That(outErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var refErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("RefString(null)"));
+                Assert.That(refErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var inErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("InInt(null)"));
+                Assert.That(inErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var ptrErr = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("Box(null, null)"));
+                Assert.That(ptrErr?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                // Reference-type overload is still chosen cleanly without colliding with ref overload.
+                Assert.That(context.CompileGeneric<string>("Pick(null)").Evaluate(), Is.EqualTo("object"));
+            }
+        }
+
+        public static class ByRefMethodTargets
+        {
+            public static int OutInt(out int x) { x = 1; return x; }
+            public static int RefString(ref string s) => 0;
+            public static int InInt(in int x) => x;
+            public static string Pick(ref object value) => "ref";
+            public static string Pick(object? value) => "object";
+        }
     }
 
     public static class MemberHolderExtensions
