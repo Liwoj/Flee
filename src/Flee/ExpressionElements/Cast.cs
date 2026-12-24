@@ -496,6 +496,10 @@ namespace Flee.ExpressionElements
                     {
                         op = OpCodes.Conv_Ovf_U8;
                     }
+                    else if (sourcetc == TypeCode.SByte || sourcetc == TypeCode.Int16 || sourcetc == TypeCode.Int32)
+                    {
+                        op = OpCodes.Conv_I8;
+                    }
                     else if (sourcetc != TypeCode.Int64)
                     {
                         op = OpCodes.Conv_U8;

@@ -45,6 +45,7 @@ namespace Flee.Test.ExpressionTests
         [TestCase("cast(-1, uint)", uint.MaxValue)]
         [TestCase("cast(18446744073709551615UL, long)", -1L)]
         [TestCase("cast(-1L, ulong)", ulong.MaxValue)]
+        [TestCase("cast(-1, ulong)", ulong.MaxValue)]
         public void OverflowDependsOnCheckedOption(string formula, object wrappedValue)
         {
             var context = new ExpressionContext();
@@ -58,6 +59,32 @@ namespace Flee.Test.ExpressionTests
             context.Options.Checked = true;
             var expression = context.CompileDynamic(formula);
             Assert.Throws<OverflowException>(() => expression.Evaluate());
+        }
+
+        [Test]
+        public void UncheckedSignedIntegerCastToUInt64SignExtends()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Options.Checked = false;
+            context.Variables["sb"] = (sbyte)-1;
+            context.Variables["s"] = (short)-1;
+            context.Variables["i"] = -1;
+            context.Variables["sbMin"] = sbyte.MinValue;
+            context.Variables["sMin"] = short.MinValue;
+            context.Variables["iMin"] = int.MinValue;
+
+            Assert.That(context.CompileGeneric<ulong>("cast(sb, ulong)").Evaluate(), Is.EqualTo(unchecked((ulong)(sbyte)-1)));
+            Assert.That(context.CompileGeneric<ulong>("cast(s, ulong)").Evaluate(), Is.EqualTo(unchecked((ulong)(short)-1)));
+            Assert.That(context.CompileGeneric<ulong>("cast(i, ulong)").Evaluate(), Is.EqualTo(unchecked((ulong)-1)));
+            Assert.That(context.CompileGeneric<ulong>("cast(sbMin, ulong)").Evaluate(), Is.EqualTo(unchecked((ulong)sbyte.MinValue)));
+            Assert.That(context.CompileGeneric<ulong>("cast(sMin, ulong)").Evaluate(), Is.EqualTo(unchecked((ulong)short.MinValue)));
+            Assert.That(context.CompileGeneric<ulong>("cast(iMin, ulong)").Evaluate(), Is.EqualTo(unchecked((ulong)int.MinValue)));
+
+            context.Options.Checked = true;
+            Assert.Throws<OverflowException>(() => context.CompileGeneric<ulong>("cast(sb, ulong)").Evaluate());
+            Assert.Throws<OverflowException>(() => context.CompileGeneric<ulong>("cast(s, ulong)").Evaluate());
+            Assert.Throws<OverflowException>(() => context.CompileGeneric<ulong>("cast(i, ulong)").Evaluate());
         }
 
         [TestCase("cast(128U, sbyte)")]
