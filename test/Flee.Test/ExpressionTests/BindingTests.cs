@@ -250,5 +250,39 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<int>("Rank").Evaluate(), Is.EqualTo(1));
             }
         }
+
+        [Test]
+        public void MemberAccessDoesNotPolluteWithNonExtensionRootImports()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(Math));
+            context.Imports.AddType(typeof(MemberHolderExtensions));
+            context.Variables["h"] = new MemberHolder();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<int>("h.PI").Evaluate(), Is.EqualTo(42));
+                Assert.That(context.CompileGeneric<int>("h.Abs(5)").Evaluate(), Is.EqualTo(105));
+                Assert.That(context.CompileGeneric<string>("h.Tag()").Evaluate(), Is.EqualTo("tagged:42"));
+
+                var missingField = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("h.E"));
+                Assert.That(missingField?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+
+                var missingMethod = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("h.Cos(0.0)"));
+                Assert.That(missingMethod?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+            }
+        }
+
+        public sealed class MemberHolder
+        {
+            public int PI => 42;
+            public int Abs(int x) => x + 100;
+        }
+    }
+
+    public static class MemberHolderExtensions
+    {
+        public static string Tag(this BindingTests.MemberHolder holder) => $"tagged:{holder.PI}";
     }
 }

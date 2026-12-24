@@ -22,6 +22,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using Flee.InternalTypes;
 using Flee.PublicTypes;
 using Flee.Resources;
@@ -323,15 +324,43 @@ namespace Flee.ExpressionElements.Base
             else
             {
                 // We are not the first element; find all members with our name on the type of the previous member
-                // We are not the first element; find all members with our name on the type of the previous member
-                var foundMembers = MyPrevious.TargetType.FindMembers(targets, BindFlags, MyOptions.MemberFilter, MyName);
-                var importedMembers = MyContext.Imports.RootImport.FindMembers(MyName, targets);
-                if (foundMembers.Length == 0) //If no members found search in root import
-                    return importedMembers;
+                MemberInfo[] foundMembers = MyPrevious.TargetType.FindMembers(targets, BindFlags, MyOptions.MemberFilter, MyName);
+                if ((targets & MemberTypes.Method) == 0)
+                {
+                    return foundMembers;
+                }
 
-                MemberInfo[] allMembers = new MemberInfo[foundMembers.Length + importedMembers.Length];
+                MemberInfo[] importedMethods = MyContext.Imports.RootImport.FindMembers(MyName, MemberTypes.Method);
+                if (importedMethods.Length == 0)
+                {
+                    return foundMembers;
+                }
+
+                List<MemberInfo> extensionMethods = new List<MemberInfo>();
+                foreach (MemberInfo member in importedMethods)
+                {
+                    if (member is MethodInfo mi &&
+                        mi.IsStatic &&
+                        mi.IsDefined(typeof(ExtensionAttribute), false) &&
+                        Array.IndexOf(foundMembers, member) < 0)
+                    {
+                        extensionMethods.Add(member);
+                    }
+                }
+
+                if (extensionMethods.Count == 0)
+                {
+                    return foundMembers;
+                }
+
+                if (foundMembers.Length == 0)
+                {
+                    return extensionMethods.ToArray();
+                }
+
+                MemberInfo[] allMembers = new MemberInfo[foundMembers.Length + extensionMethods.Count];
                 foundMembers.CopyTo(allMembers, 0);
-                importedMembers.CopyTo(allMembers, foundMembers.Length);
+                extensionMethods.CopyTo(allMembers, foundMembers.Length);
                 return allMembers;
             }
         }
