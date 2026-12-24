@@ -120,5 +120,33 @@ namespace Flee.Test.ExpressionTests
         {
             public static int PublicOnPrivate() => 1;
         }
+
+        [Test]
+        public void RootMethodImportDoesNotShadowSameNamedVariableOrNamespace()
+        {
+            var context = new ExpressionContext();
+            context.Imports.AddMethod(typeof(Math).GetMethod(nameof(Math.Abs), new[] { typeof(int) })!, "");
+            context.Variables["Abs"] = 42;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<int>("Abs").Evaluate(), Is.EqualTo(42));
+                Assert.That(context.CompileGeneric<int>("Abs(-7)").Evaluate(), Is.EqualTo(7));
+            }
+
+            var nsContext = new ExpressionContext();
+            nsContext.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            nsContext.Imports.AddMethod(typeof(Math).GetMethod(nameof(Math.Abs), new[] { typeof(int) })!, "");
+            nsContext.Imports.AddType(typeof(Math), "Abs");
+            nsContext.Imports.AddType(typeof(Convert), "Abs");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(nsContext.CompileGeneric<int>("Abs(-7)").Evaluate(), Is.EqualTo(7));
+                Assert.That(nsContext.CompileGeneric<double>("Abs.Sqrt(4.0)").Evaluate(), Is.EqualTo(2.0));
+                Assert.That(nsContext.CompileGeneric<int>("Abs.ToInt32(true)").Evaluate(), Is.EqualTo(1));
+                Assert.That(nsContext.Imports.RootImport.Count(i => i is NamespaceImport), Is.EqualTo(1));
+            }
+        }
     }
 }

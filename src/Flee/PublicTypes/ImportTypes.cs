@@ -280,7 +280,7 @@ namespace Flee.PublicTypes
 
         internal override bool IsMatch(string name)
         {
-            return string.Equals(_myMethod.Name, name, this.Context.Options.MemberStringComparison);
+            return false;
         }
 
         internal override Type FindType(string typeName)
@@ -372,7 +372,7 @@ namespace Flee.PublicTypes
         {
             foreach (ImportBase import in _myImports)
             {
-                if (import.IsMatch(name) == true)
+                if (import.IsContainer && import.IsMatch(name) == true)
                 {
                     return import;
                 }
