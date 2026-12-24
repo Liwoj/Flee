@@ -20,6 +20,17 @@ namespace Flee.Test.ExpressionTests
             public static int Combine(int a) => a;
             public static int Combine(int a, int b, params object[] rest) => a + b + rest.Length;
             public static int OnlyParamsWithFixed(int a, int b, params object[] rest) => a + b + rest.Length;
+            public static string EchoObject(object value) => value?.ToString() ?? string.Empty;
+            public static string PickOverload(object value) => "object";
+            public static string PickOverload(IComparable value) => "interface";
+            public static string PickBaseInterface(object value) => "object";
+            public static string PickBaseInterface(System.Collections.IEnumerable value) => "enumerable";
+            public static string PickArrayOverload(object value) => "object";
+            public static string PickArrayOverload(Array value) => "array";
+            public static string PickArrayOverload(object[] value) => "object[]";
+            public static string PickElementArrayOverload(object[] value) => "object[]";
+            public static string PickElementArrayOverload(IComparable[] value) => "IComparable[]";
+            public static int CountObjects(object[] values) => values.Length;
             public static int Twice(int value) => 2 * value;
             public void Reset() => Quantity = 0;
             private int Hidden() => 1;
@@ -143,6 +154,30 @@ namespace Flee.Test.ExpressionTests
 
                 var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("OnlyParamsWithFixed(1)"));
                 Assert.That(error?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+            }
+        }
+
+        [Test]
+        public void InterfaceAndCovariantArrayArgumentsScoreWithoutNullReferenceException()
+        {
+            var context = new ExpressionContext(new Owner());
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(string), "String");
+            context.Variables.DefineVariable("item", typeof(IComparable));
+            context.Variables["item"] = 42;
+            context.Variables.DefineVariable("list", typeof(System.Collections.IList));
+            context.Variables["list"] = new[] { 1, 2 };
+            context.Variables["names"] = new[] { "a", "b" };
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<string>("EchoObject(item)").Evaluate(), Is.EqualTo("42"));
+                Assert.That(context.CompileGeneric<string>("String.Format(\"{0}\", item)").Evaluate(), Is.EqualTo("42"));
+                Assert.That(context.CompileGeneric<string>("PickOverload(item)").Evaluate(), Is.EqualTo("interface"));
+                Assert.That(context.CompileGeneric<string>("PickBaseInterface(list)").Evaluate(), Is.EqualTo("enumerable"));
+                Assert.That(context.CompileGeneric<int>("CountObjects(names)").Evaluate(), Is.EqualTo(2));
+                Assert.That(context.CompileGeneric<string>("PickArrayOverload(names)").Evaluate(), Is.EqualTo("object[]"));
+                Assert.That(context.CompileGeneric<string>("PickElementArrayOverload(names)").Evaluate(), Is.EqualTo("IComparable[]"));
             }
         }
     }

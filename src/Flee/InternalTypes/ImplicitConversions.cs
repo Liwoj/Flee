@@ -555,6 +555,11 @@ namespace Flee.InternalTypes
             {
                 return 100;
             }
+            else if (sourceType.IsArray && destType.IsArray)
+            {
+                int elementScore = GetReferenceTypeImplicitConvertScore(sourceType.GetElementType()!, destType.GetElementType()!);
+                return 1 + Math.Min(998, elementScore / 10);
+            }
             else
             {
                 return GetInheritanceDistance(sourceType, destType);
@@ -564,9 +569,9 @@ namespace Flee.InternalTypes
         private static int GetInheritanceDistance(Type sourceType, Type destType)
         {
             int count = 0;
-            Type current = sourceType;
+            Type? current = sourceType;
 
-            while ((!object.ReferenceEquals(current, destType)))
+            while (current != null && !object.ReferenceEquals(current, destType))
             {
                 count += 1;
                 current = current.BaseType;
