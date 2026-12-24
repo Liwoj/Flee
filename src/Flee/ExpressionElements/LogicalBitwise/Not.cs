@@ -38,6 +38,27 @@ namespace Flee.ExpressionElements.LogicalBitwise
             {
                 MyChild.Emit(ilg, services);
                 ilg.Emit(OpCodes.Not);
+                EmitNarrowingConversion(ilg, this.ResultType);
+            }
+        }
+
+        private static void EmitNarrowingConversion(FleeILGenerator ilg, Type resultType)
+        {
+            switch (Type.GetTypeCode(resultType))
+            {
+                case TypeCode.Byte:
+                    ilg.Emit(OpCodes.Conv_U1);
+                    break;
+                case TypeCode.SByte:
+                    ilg.Emit(OpCodes.Conv_I1);
+                    break;
+                case TypeCode.Char:
+                case TypeCode.UInt16:
+                    ilg.Emit(OpCodes.Conv_U2);
+                    break;
+                case TypeCode.Int16:
+                    ilg.Emit(OpCodes.Conv_I2);
+                    break;
             }
         }
 

@@ -188,5 +188,40 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<long>("-9223372036854775808").Evaluate(), Is.EqualTo(long.MinValue));
             }
         }
+
+        [Test]
+        public void BitwiseNotNarrowsSubInt32IntegralTypes()
+        {
+            var context = new ExpressionContext();
+            context.Variables["b"] = (byte)20;
+            context.Variables["u"] = (ushort)20;
+            context.Variables["sb"] = (sbyte)20;
+            context.Variables["s"] = (short)20;
+
+            using (Assert.EnterMultipleScope())
+            {
+                var notByte = context.CompileDynamic("not b").Evaluate();
+                Assert.That(notByte, Is.TypeOf<byte>());
+                Assert.That(notByte, Is.EqualTo((byte)235));
+                Assert.That(context.CompileGeneric<int>("(not b) + 0").Evaluate(), Is.EqualTo(235));
+                Assert.That(context.CompileGeneric<bool>("(not b) = 235").Evaluate(), Is.True);
+
+                var notUShort = context.CompileDynamic("not u").Evaluate();
+                Assert.That(notUShort, Is.TypeOf<ushort>());
+                Assert.That(notUShort, Is.EqualTo((ushort)65515));
+                Assert.That(context.CompileGeneric<int>("(not u) + 0").Evaluate(), Is.EqualTo(65515));
+                Assert.That(context.CompileGeneric<bool>("(not u) = 65515").Evaluate(), Is.True);
+
+                var notSByte = context.CompileDynamic("not sb").Evaluate();
+                Assert.That(notSByte, Is.TypeOf<sbyte>());
+                Assert.That(notSByte, Is.EqualTo((sbyte)-21));
+                Assert.That(context.CompileGeneric<int>("(not sb) + 0").Evaluate(), Is.EqualTo(-21));
+
+                var notShort = context.CompileDynamic("not s").Evaluate();
+                Assert.That(notShort, Is.TypeOf<short>());
+                Assert.That(notShort, Is.EqualTo((short)-21));
+                Assert.That(context.CompileGeneric<int>("(not s) + 0").Evaluate(), Is.EqualTo(-21));
+            }
+        }
     }
 }
