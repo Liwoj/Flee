@@ -308,14 +308,14 @@ namespace Flee.PublicTypes
             _myVariables.Clear();
         }
 
-        private bool Contains1(System.Collections.Generic.KeyValuePair<string, object> item)
+        private bool ContainsPair(KeyValuePair<string, object> item)
         {
-            return this.ContainsKey(item.Key);
+            return TryGetValue(item.Key, out object value) && Equals(value, item.Value);
         }
 
         bool System.Collections.Generic.ICollection<System.Collections.Generic.KeyValuePair<string, object>>.Contains(System.Collections.Generic.KeyValuePair<string, object> item)
         {
-            return Contains1(item);
+            return ContainsPair(item);
         }
 
         private void CopyTo(System.Collections.Generic.KeyValuePair<string, object>[] array, int arrayIndex)
@@ -325,14 +325,9 @@ namespace Flee.PublicTypes
             coll.CopyTo(array, arrayIndex);
         }
 
-        private bool Remove1(System.Collections.Generic.KeyValuePair<string, object> item)
-        {
-            return this.Remove(item.Key);
-        }
-
         bool System.Collections.Generic.ICollection<System.Collections.Generic.KeyValuePair<string, object>>.Remove(System.Collections.Generic.KeyValuePair<string, object> item)
         {
-            return Remove1(item);
+            return ContainsPair(item) && Remove(item.Key);
         }
 
         public void Add(string name, object value)
