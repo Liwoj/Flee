@@ -154,5 +154,85 @@ namespace Flee.Test.ExpressionTests
             Base negated = (Base)e1.Evaluate();
             Assert.That(negated.Value, Is.Zero);
         }
+
+        [Test]
+        public void UnaryNegationReturningDifferentReferenceTypeEvaluatesCorrectly()
+        {
+            var context = new ExpressionContext();
+            context.Variables["source"] = new NegationSource(5);
+
+            NegationResult result = context.CompileGeneric<NegationResult>("-source").Evaluate();
+            Assert.That(result.Value, Is.EqualTo(-5));
+        }
+
+        [Test]
+        public void UnaryNegationOnStructReturningPrimitiveEvaluatesCorrectly()
+        {
+            var context = new ExpressionContext();
+            context.Variables["valueSource"] = new ValueNegationSource(7);
+
+            int primitiveResult = context.CompileGeneric<int>("-valueSource").Evaluate();
+            Assert.That(primitiveResult, Is.EqualTo(-7));
+        }
+
+        [Test]
+        public void UnaryNegationReturningTypeWithOwnUnaryOperatorCallsOperandOperator()
+        {
+            var context = new ExpressionContext();
+            context.Variables["baseSource"] = new NegationToBase(9);
+
+            Base baseResult = context.CompileGeneric<Base>("-baseSource").Evaluate();
+            Assert.That(baseResult.Value, Is.EqualTo(-9));
+        }
+
+        [Test]
+        public void UnaryNegationRejectsMultiParameterSpecialNameMethod()
+        {
+            var context = new ExpressionContext();
+            context.Variables["invalid"] = new InvalidUnaryNegation();
+
+            var ex = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("-invalid"));
+            Assert.That(ex!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+        }
+    }
+
+    public sealed class InvalidUnaryNegation
+    {
+        [System.Runtime.CompilerServices.SpecialName]
+        public static int op_UnaryNegation(InvalidUnaryNegation source, int extra) => extra;
+    }
+
+    public sealed class NegationSource
+    {
+        public int Value { get; }
+
+        public NegationSource(int value) => Value = value;
+
+        public static NegationResult operator -(NegationSource source) => new NegationResult(-source.Value);
+    }
+
+    public sealed class NegationResult
+    {
+        public int Value { get; }
+
+        public NegationResult(int value) => Value = value;
+    }
+
+    public readonly struct ValueNegationSource
+    {
+        public int Value { get; }
+
+        public ValueNegationSource(int value) => Value = value;
+
+        public static int operator -(ValueNegationSource source) => -source.Value;
+    }
+
+    public sealed class NegationToBase
+    {
+        public double Value { get; }
+
+        public NegationToBase(double value) => Value = value;
+
+        public static Base operator -(NegationToBase source) => new Base { Value = -source.Value };
     }
 }

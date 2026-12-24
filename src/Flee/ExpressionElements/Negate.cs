@@ -28,6 +28,8 @@ namespace Flee.ExpressionElements
 {
     internal class NegateElement : UnaryElement
     {
+        private MethodInfo? _overloadedOperator;
+
         public NegateElement()
         {
         }
@@ -36,11 +38,14 @@ namespace Flee.ExpressionElements
         {
             TypeCode tc = Type.GetTypeCode(childType);
 
-            MethodInfo mi = Utility.GetSimpleOverloadedOperator("UnaryNegation", childType, null);
-            if ((mi != null))
+            MethodInfo? mi = Utility.GetSimpleOverloadedOperator("UnaryNegation", childType, null);
+            if (mi != null && mi.GetParameters().Length == 1)
             {
+                _overloadedOperator = mi;
                 return mi.ReturnType;
             }
+
+            _overloadedOperator = null;
 
             switch (tc)
             {
@@ -58,19 +63,18 @@ namespace Flee.ExpressionElements
 
         public override void Emit(FleeILGenerator ilg, IServiceProvider services)
         {
-            Type resultType = this.ResultType;
             MyChild.Emit(ilg, services);
-            ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, resultType, ilg);
 
-            MethodInfo mi = Utility.GetSimpleOverloadedOperator("UnaryNegation", resultType, null);
-
-            if (mi == null)
+            if (_overloadedOperator != null)
             {
-                ilg.Emit(OpCodes.Neg);
+                ParameterInfo[] parameters = _overloadedOperator.GetParameters();
+                ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, parameters[0].ParameterType, ilg);
+                ilg.Emit(OpCodes.Call, _overloadedOperator);
             }
             else
             {
-                ilg.Emit(OpCodes.Call, mi);
+                ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, this.ResultType, ilg);
+                ilg.Emit(OpCodes.Neg);
             }
         }
     }
