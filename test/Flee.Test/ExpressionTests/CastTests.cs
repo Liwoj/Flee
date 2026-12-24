@@ -150,5 +150,32 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<bool>("cast(-1, char) = 65535").Evaluate(), Is.True);
             }
         }
+
+        [Test]
+        public void IntPtrAndUIntPtrOnlyAllowExplicitOperatorCasts()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(IntPtr));
+            context.Imports.AddType(typeof(UIntPtr));
+            context.Variables["ptr"] = (IntPtr)123;
+            context.Variables["uptr"] = (UIntPtr)123U;
+
+            using (Assert.EnterMultipleScope())
+            {
+                // Valid casts backed by IntPtr/UIntPtr explicit operators still work.
+                Assert.That(context.CompileGeneric<IntPtr>("cast(123, IntPtr)").Evaluate(), Is.EqualTo((IntPtr)123));
+                Assert.That(context.CompileGeneric<int>("cast(ptr, int)").Evaluate(), Is.EqualTo(123));
+                Assert.That(context.CompileGeneric<UIntPtr>("cast(123U, UIntPtr)").Evaluate(), Is.EqualTo((UIntPtr)123U));
+                Assert.That(context.CompileGeneric<uint>("cast(uptr, uint)").Evaluate(), Is.EqualTo(123U));
+
+                // Unsupported primitive casts fail cleanly at compile time instead of emitting nop / asserting.
+                foreach (var formula in new[] { "cast(123.75, IntPtr)", "cast(ptr, double)", "cast(123.75, UIntPtr)", "cast(uptr, double)" })
+                {
+                    var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(formula), formula);
+                    Assert.That(error?.Reason, Is.EqualTo(CompileExceptionReason.InvalidExplicitCast), formula);
+                }
+            }
+        }
     }
 }

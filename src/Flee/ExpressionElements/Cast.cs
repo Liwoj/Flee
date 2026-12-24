@@ -282,7 +282,10 @@ namespace Flee.ExpressionElements
 
         private static bool IsCastableNumericType(Type t)
         {
-            return t.IsPrimitive == true & (!object.ReferenceEquals(t, typeof(bool)));
+            return t.IsPrimitive == true
+                && !object.ReferenceEquals(t, typeof(bool))
+                && !object.ReferenceEquals(t, typeof(IntPtr))
+                && !object.ReferenceEquals(t, typeof(UIntPtr));
         }
 
         private static Type GetUnderlyingEnumType(Type t)
