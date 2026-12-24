@@ -37,5 +37,16 @@ for (const [from, href] of links) {
   } else if (target.hash) assert(page.ids.has(decodeURIComponent(target.hash.slice(1))), message);
 }
 
+function checkRow(slug, ...cells) {
+  const rows = pages.get(base.pathname + slug + '/').rows;
+  assert(rows.some(row => cells.every((value, i) => row[i] === value)), slug + ' missing ' + cells.join(' | '));
+}
+
+checkRow('language/arithmetic', '18446744073709551615UL', '18446744073709551615', 'UInt64');
+checkRow('language/arithmetic', '(3.00m + weight) * 1.25m', '6.2500', 'Decimal');
+checkRow('developer-guide/variables', 'available <> requested', 'true');
+checkRow('developer-guide/variables', 'if(show, label, null)', 'null');
+checkRow('developer-guide/variables', '""', '""');
+checkRow('developer-guide/variables', '"null"', '"null"');
 assert(existsSync('dist/pagefind/pagefind-entry.json'));
-console.log('Checked local links on ' + pages.size + ' pages.');
+console.log('Checked rendered examples and local links on ' + pages.size + ' pages.');

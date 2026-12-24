@@ -1,0 +1,110 @@
+---
+title: Arithmetic and precedence
+description: See which operation runs first, how to keep a fraction and when integer arithmetic can fail.
+---
+
+import Examples from '@components/Examples.astro';
+import arithmetic from '@examples/language/arithmetic.json';
+
+## Arithmetic operators
+
+<Examples group={arithmetic.groups.operators} />
+
+The percent sign gives the remainder after division. The caret raises a
+number to a power. If you know C#, watch out for `^` here. FleeNext uses
+the keyword `xor` for exclusive OR.
+
+## Operator precedence
+
+Read these groups from highest to lowest priority.
+
+| Priority | Operators | Meaning |
+| --- | --- | --- |
+| 1 | unary `-` | Negate a value |
+| 2 | `^` | Raise to a power |
+| 3 | `*`, `/`, `%` | Multiply, divide or take the remainder |
+| 4 | `+`, binary `-` | Add or subtract |
+
+### Grouping with parentheses
+
+Multiplication binds more tightly than addition. Operators on the same
+line of the table group from left to right. In the third row below,
+division comes before multiplication. Parentheses change the grouping.
+
+<Examples group={arithmetic.groups.precedence} />
+
+### Exponentiation and unary negation
+
+FleeNext groups successive powers from the left. To raise 2 to the power
+of 9, put parentheses around the exponent `3 ^ 2`. In this example,
+computing the exponent also changes the result type to `Double`.
+
+<Examples group={arithmetic.groups.powers} />
+
+The minus sign in `-2 ^ 2` belongs to the base, so the square is positive.
+To negate the square, write `-(2 ^ 2)`. Use explicit parentheses when
+transferring a formula from another system.
+
+## Integer division
+
+Division of two integers discards the fractional part toward zero.
+To keep the fraction, give at least one operand a fractional type.
+Use a decimal point for a `Double` with the default settings or the
+`m` suffix for a `Decimal`.
+
+<Examples group={arithmetic.groups.division} />
+
+### When the host changes the defaults
+
+An application can enable `IntegersAsDoubles` before compilation.
+That changes how FleeNext reads integer literals, so even the unchanged
+formula below keeps the fraction.
+
+<Examples group={arithmetic.groups.fractions} />
+
+## Decimal arithmetic
+
+In the [shipping example](../../getting-started/first-expression/), the
+carrier charges a flat fee of 3.00 plus 1.25 per kilogram. Only the weight
+should be multiplied by the rate. Both prices use the decimal suffix.
+
+<Examples group={arithmetic.groups.shipping} />
+
+The second formula adds the fee to the weight before multiplying.
+It compiles, but it no longer describes the carrier's pricing rule.
+
+## Division by zero
+
+<Examples group={arithmetic.groups.errors} />
+
+The first expression is missing an operand, so compilation fails.
+The second compiles because the divisor has a known type. Integer division
+then fails when the divisor is zero.
+
+The last expression evaluates only the selected branch of `if`. Use this
+fallback only if zero is a meaningful answer. Otherwise, report the invalid
+input to the caller.
+
+## Arithmetic overflow
+
+Adding one to the largest `Int32` exceeds its range. With the default
+settings the result wraps to the smallest `Int32`.
+
+<Examples group={arithmetic.groups.unchecked} />
+
+An application can set `Checked` before compiling the same formula.
+The addition then throws an exception during evaluation.
+
+<Examples group={arithmetic.groups.checked} />
+
+### Unsigned 64-bit limit
+
+The `UL` suffix selects `UInt64`. This is its largest value.
+
+<Examples group={arithmetic.groups.limits} />
+
+## Related topics
+
+See [Variables](../../developer-guide/variables/) for how an application
+supplies typed inputs and [Your first expression](../../getting-started/first-expression/)
+for the complete shipping calculation.
