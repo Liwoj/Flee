@@ -218,6 +218,11 @@ namespace Flee.ExpressionElements
         /// <param name="operandType">The operand type after numeric promotion.</param>
         private static void EmitCompareOperation(FleeILGenerator ilg, LogicalCompareOperation op, Type operandType)
         {
+            if (operandType.IsEnum)
+            {
+                operandType = Enum.GetUnderlyingType(operandType);
+            }
+
             bool unsigned = operandType == typeof(uint) || operandType == typeof(ulong);
             OpCode ltOpcode = unsigned ? OpCodes.Clt_Un : OpCodes.Clt;
             OpCode gtOpcode = unsigned ? OpCodes.Cgt_Un : OpCodes.Cgt;
