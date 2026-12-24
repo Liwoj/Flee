@@ -147,7 +147,7 @@ namespace Flee.Parsing
             return Info;
         }
 
-        public ArrayList Details => new ArrayList(_details);
+        public ArrayList Details => _details == null ? new ArrayList() : new ArrayList(_details);
 
         public ArrayList GetDetails()
         {

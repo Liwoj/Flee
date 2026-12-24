@@ -93,5 +93,27 @@ namespace Flee.Test.ExpressionTests
                 throw threadFailure;
             }
         }
+
+        [Test]
+        public void ParseExceptionDetailsHandlesNullAndNonNullDetails()
+        {
+            var withoutDetails = new Flee.Parsing.ParseException(
+                Flee.Parsing.ParseException.ErrorType.UNEXPECTED_EOF,
+                "eof",
+                1,
+                1);
+            Assert.That(withoutDetails.Details, Is.Empty);
+            Assert.That(withoutDetails.GetDetails(), Is.Empty);
+
+            var expected = new System.Collections.ArrayList { "INTEGER", "IDENTIFIER" };
+            var withDetails = new Flee.Parsing.ParseException(
+                Flee.Parsing.ParseException.ErrorType.UNEXPECTED_TOKEN,
+                ")",
+                expected,
+                1,
+                3);
+            Assert.That(withDetails.Details, Is.EqualTo(expected));
+            Assert.That(withDetails.Details, Is.Not.SameAs(expected));
+        }
     }
 }
