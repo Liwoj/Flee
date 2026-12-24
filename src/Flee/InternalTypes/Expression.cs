@@ -128,15 +128,18 @@ namespace Flee.InternalTypes
         {
             // Create the dynamic method
             Type[] parameterTypes = {
-            typeof(object),
-            typeof(ExpressionContext),
-            typeof(VariableCollection)
-        };
-            DynamicMethod dm = default(DynamicMethod);
+                typeof(object),
+                typeof(ExpressionContext),
+                typeof(VariableCollection)
+            };
 
-            dm = new DynamicMethod(DynamicMethodName, typeof(T), parameterTypes, _myOptions.OwnerType);
+            Type ownerType = _myOptions.OwnerType;
+            if (ownerType.IsArray || ownerType.IsInterface || ownerType.IsPointer || ownerType.IsByRef)
+            {
+                return new DynamicMethod(DynamicMethodName, typeof(T), parameterTypes, typeof(DefaultExpressionOwner));
+            }
 
-            return dm;
+            return new DynamicMethod(DynamicMethodName, typeof(T), parameterTypes, ownerType);
         }
 
         private void AddServices(IServiceContainer dest)

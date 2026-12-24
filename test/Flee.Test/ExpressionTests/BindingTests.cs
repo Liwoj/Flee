@@ -237,5 +237,18 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(instanceOnDemand?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
             }
         }
+
+        [Test]
+        public void ArrayExpressionOwnerCompilesAndEvaluatesMembers()
+        {
+            var context = new ExpressionContext(new[] { 10, 20, 30 });
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<int>("Length").Evaluate(), Is.EqualTo(3));
+                Assert.That(context.CompileGeneric<int>("GetLength(0)").Evaluate(), Is.EqualTo(3));
+                Assert.That(context.CompileGeneric<int>("Rank").Evaluate(), Is.EqualTo(1));
+            }
+        }
     }
 }
