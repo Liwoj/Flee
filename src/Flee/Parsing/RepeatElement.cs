@@ -48,6 +48,8 @@ namespace Flee.Parsing
         private readonly int _max;
         private readonly RepeatType _type;
         private int _matchStart;
+        private int _possessiveMatchStart;
+        private int _possessiveMatchLength;
         // Reusable scratch buffers for backtracking matches; each cloned parser gets its own
         // RepeatElement instance, and buffers above MaxRetainedBufferSize are released after use.
         private const int MaxRetainedBufferSize = 256;
@@ -90,6 +92,8 @@ namespace Flee.Parsing
             }
             this._type = type;
             this._matchStart = -1;
+            this._possessiveMatchStart = -1;
+            this._possessiveMatchLength = -1;
             this._matches = null;
             this._maxMatchLength = -1;
             this._matchLengths = null;
@@ -114,6 +118,8 @@ namespace Flee.Parsing
                 // Invalidate cached match position while keeping normal-sized scratch buffers for reuse;
                 // release oversized _matchLengths so pathological tokens are not retained past skip == 0.
                 _matchStart = -1;
+                _possessiveMatchStart = -1;
+                _possessiveMatchLength = -1;
                 if (_matchLengths != null && _matchLengths.Capacity > MaxRetainedBufferSize)
                 {
                     _matchLengths = null;
@@ -143,13 +149,51 @@ namespace Flee.Parsing
             // Check for simple case
             if (skip == 0)
             {
-                return MatchPossessive(m, buffer, start, 0);
+                int length = MatchPossessive(m, buffer, start, 0);
+                if (length >= 0)
+                {
+                    _possessiveMatchStart = start;
+                    _possessiveMatchLength = length;
+                    return length;
+                }
+
+                // If a greedy prefix matched but fell short of _min (e.g. "(aa|aaa){2}" on "aaaa"),
+                // fall back to full search so suboptimal greedy steps do not hide valid matches.
+                if (_min > 1 && _elem.Match(m, buffer, start, 0) > 0)
+                {
+                    PopulateMatches(m, buffer, start);
+                    if (_matchLengths != null && _matchLengths.Count > 0)
+                    {
+                        _possessiveMatchStart = start;
+                        _possessiveMatchLength = _matchLengths[_matchLengths.Count - 1];
+                        return _possessiveMatchLength;
+                    }
+                }
+
+                return -1;
             }
 
             // Find all matches
             if (_matchStart != start)
             {
                 PopulateMatches(m, buffer, start);
+
+                // Ensure the length already returned by skip == 0 at this start sits at index Count - 1
+                // so backtracking (skip >= 1) visits every remaining reachable length longest-first
+                // without skipping a true longest match that MatchPossessive missed.
+                if (_possessiveMatchStart == start &&
+                    _possessiveMatchLength >= 0 &&
+                    _matchLengths != null &&
+                    _matchLengths.Count > 0 &&
+                    _matchLengths[_matchLengths.Count - 1] != _possessiveMatchLength)
+                {
+                    int existingIndex = _matchLengths.IndexOf(_possessiveMatchLength);
+                    if (existingIndex >= 0)
+                    {
+                        _matchLengths.RemoveAt(existingIndex);
+                        _matchLengths.Add(_possessiveMatchLength);
+                    }
+                }
             }
 
             // Find first non-skipped match (longest first)
@@ -182,7 +226,7 @@ namespace Flee.Parsing
                                      ReaderBuffer buffer,
                                      int start)
         {
-            _matchStart = start;
+            _matchStart = -1;
             if (_matches == null || _matches.Length > MaxRetainedBufferSize)
             {
                 _matches = new BitArray(16);
@@ -193,13 +237,19 @@ namespace Flee.Parsing
             }
 
             _maxMatchLength = -1;
-            FindMatches(m, buffer, start);
-            BuildMatchLengths();
-
-            // Release oversized _matches after pathological inputs so normal tokens stay compact.
-            if (_matches.Length > MaxRetainedBufferSize)
+            try
             {
-                _matches = null;
+                FindMatches(m, buffer, start);
+                BuildMatchLengths();
+                _matchStart = start;
+            }
+            finally
+            {
+                // Release oversized _matches after pathological inputs so normal tokens stay compact.
+                if (_matches != null && _matches.Length > MaxRetainedBufferSize)
+                {
+                    _matches = null;
+                }
             }
         }
 
@@ -282,55 +332,61 @@ namespace Flee.Parsing
             stack.Push(new MatchFrame(initialStart, 0, 0, 0));
             int peakStackCount = 1;
 
-            while (stack.Count > 0)
+            try
             {
-                MatchFrame frame = stack.Pop();
+                while (stack.Count > 0)
+                {
+                    MatchFrame frame = stack.Pop();
 
-                // Check match ending here
-                if (frame.Count > _max)
-                {
-                    continue;
-                }
-                if (_min <= frame.Count && frame.Attempt == 0)
-                {
-                    SetMatch(frame.Length);
-                }
-
-                // Check element match
-                int subLength = _elem.Match(m, buffer, frame.Start, frame.Attempt);
-                if (subLength < 0)
-                {
-                    continue;
-                }
-                else if (subLength == 0)
-                {
-                    if (_min == frame.Count + 1)
+                    // Check match ending here
+                    if (frame.Count > _max)
+                    {
+                        continue;
+                    }
+                    if (_min <= frame.Count && frame.Attempt == 0)
                     {
                         SetMatch(frame.Length);
                     }
-                    continue;
-                }
 
-                // Push subsequent match first so alternative attempt is processed first,
-                // matching the original recursive traversal order.
-                stack.Push(new MatchFrame(frame.Start + subLength,
-                                          frame.Length + subLength,
-                                          frame.Count + 1,
-                                          0));
-                stack.Push(new MatchFrame(frame.Start,
-                                          frame.Length,
-                                          frame.Count,
-                                          frame.Attempt + 1));
-                if (stack.Count > peakStackCount)
-                {
-                    peakStackCount = stack.Count;
+                    // Check element match
+                    int subLength = _elem.Match(m, buffer, frame.Start, frame.Attempt);
+                    if (subLength < 0)
+                    {
+                        continue;
+                    }
+                    else if (subLength == 0)
+                    {
+                        if (_min == frame.Count + 1)
+                        {
+                            SetMatch(frame.Length);
+                        }
+                        continue;
+                    }
+
+                    // Push subsequent match first so alternative attempt is processed first,
+                    // matching the original recursive traversal order.
+                    stack.Push(new MatchFrame(frame.Start + subLength,
+                                              frame.Length + subLength,
+                                              frame.Count + 1,
+                                              0));
+                    stack.Push(new MatchFrame(frame.Start,
+                                              frame.Length,
+                                              frame.Count,
+                                              frame.Attempt + 1));
+                    if (stack.Count > peakStackCount)
+                    {
+                        peakStackCount = stack.Count;
+                    }
                 }
             }
-
-            // Release oversized stack based on peak depth (independent of whether any match succeeded).
-            if (peakStackCount > MaxRetainedBufferSize)
+            finally
             {
-                _matchStack = null;
+                stack.Clear();
+                // Release oversized stack based on peak depth (independent of whether any match succeeded).
+                if (peakStackCount > MaxRetainedBufferSize)
+                {
+                    _matchStack = null;
+                }
             }
         }
 

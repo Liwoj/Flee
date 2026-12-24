@@ -160,6 +160,64 @@ namespace Flee.Test.ExpressionTests
             var (matched2, value2) = MatchFromBeginning(regExpType, matcherMethod, "a{1,4}a", "aaaa");
             Assert.That(matched2, Is.True);
             Assert.That(value2, Is.EqualTo("aaaa"));
+
+            // Suboptimal possessive step must not drop the true longest match on backtracking
+            var (matched3, value3) = MatchFromBeginning(regExpType, matcherMethod, "(aa|aaa)+b", "aaaab");
+            Assert.That(matched3, Is.True);
+            Assert.That(value3, Is.EqualTo("aaaab"));
+
+            var (matched4, value4) = MatchFromBeginning(regExpType, matcherMethod, "(ab|a|bc)+d", "abcd");
+            Assert.That(matched4, Is.True);
+            Assert.That(value4, Is.EqualTo("abcd"));
+
+            var (matched5, value5) = MatchFromBeginning(regExpType, matcherMethod, "(aa|aaa){2}", "aaaa");
+            Assert.That(matched5, Is.True);
+            Assert.That(value5, Is.EqualTo("aaaa"));
+        }
+
+        [Test]
+        public void RepeatElementRecoversCleanlyAfterIOExceptionDuringBacktracking()
+        {
+            var assembly = typeof(ExpressionContext).Assembly;
+            var regExpType = assembly.GetType("Flee.Parsing.RegExp", throwOnError: true)!;
+            var readerBufferType = assembly.GetType("Flee.Parsing.ReaderBuffer", throwOnError: true)!;
+            var matcherMethod = regExpType.GetMethod("Matcher", new[] { readerBufferType })!;
+
+            var regex = Activator.CreateInstance(regExpType, "a+ab")!;
+            var failingBuffer = Activator.CreateInstance(readerBufferType, new FailingAfterPrefixTextReader("aaaa"))!;
+            var matcher = matcherMethod.Invoke(regex, new[] { failingBuffer })!;
+            var matchFromBeginning = matcher.GetType().GetMethod("MatchFromBeginning")!;
+            var resetMethod = matcher.GetType().GetMethod("Reset", new[] { readerBufferType })!;
+
+            var tie = Assert.Throws<System.Reflection.TargetInvocationException>(() => matchFromBeginning.Invoke(matcher, null));
+            Assert.That(tie?.InnerException, Is.TypeOf<System.IO.IOException>());
+
+            // Reusing the same matcher with a valid buffer must succeed without stale _matchStart state.
+            var validBuffer = Activator.CreateInstance(readerBufferType, new System.IO.StringReader("aaaab"))!;
+            resetMethod.Invoke(matcher, new[] { validBuffer });
+            Assert.That((bool)matchFromBeginning.Invoke(matcher, null)!, Is.True);
+            Assert.That(matcher.ToString(), Is.EqualTo("aaaab"));
+        }
+
+        private sealed class FailingAfterPrefixTextReader : System.IO.TextReader
+        {
+            private readonly string _prefix;
+            private bool _returnedPrefix;
+
+            public FailingAfterPrefixTextReader(string prefix) => _prefix = prefix;
+
+            public override int Read(char[] buffer, int index, int count)
+            {
+                if (!_returnedPrefix)
+                {
+                    _returnedPrefix = true;
+                    int len = Math.Min(_prefix.Length, count);
+                    _prefix.CopyTo(0, buffer, index, len);
+                    return len;
+                }
+
+                throw new System.IO.IOException("Simulated read failure");
+            }
         }
 
         [Test]
