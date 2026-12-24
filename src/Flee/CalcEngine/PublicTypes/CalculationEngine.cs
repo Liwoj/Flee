@@ -121,6 +121,8 @@ namespace Flee.CalcEngine.PublicTypes
 
         private ExpressionResultPair[] GetRootTails(string[] roots)
         {
+            Utility.AssertNotNull(roots, "roots");
+
             // No roots supplied so get everything
             if (roots.Length == 0)
             {

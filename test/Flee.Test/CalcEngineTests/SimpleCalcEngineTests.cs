@@ -264,6 +264,20 @@ namespace Flee.Test.CalcEngineTests
             }
         }
 
+        [Test]
+        public void NullArgumentsThrowArgumentNullException()
+        {
+            var calcEngine = new CalculationEngine();
+            var simpleEngine = new SimpleCalcEngine();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.Throws<ArgumentNullException>(() => calcEngine.Recalculate(null!));
+                Assert.Throws<ArgumentNullException>(() => simpleEngine.Context = null!);
+                Assert.That(simpleEngine.Context, Is.Not.Null);
+            }
+        }
+
         private sealed class CalcOwner
         {
             public int Factor { get; set; }

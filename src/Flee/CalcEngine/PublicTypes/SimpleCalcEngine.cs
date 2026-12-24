@@ -22,6 +22,7 @@
 using System.Reflection;
 using Flee.CalcEngine.InternalTypes;
 using Flee.ExpressionElements.Base;
+using Flee.InternalTypes;
 using Flee.PublicTypes;
 
 namespace Flee.CalcEngine.PublicTypes
@@ -190,7 +191,11 @@ namespace Flee.CalcEngine.PublicTypes
         public ExpressionContext Context
         {
             get { return _myContext; }
-            set { _myContext = value; }
+            set
+            {
+                Utility.AssertNotNull(value, "value");
+                _myContext = value;
+            }
         }
         #endregion
     }
