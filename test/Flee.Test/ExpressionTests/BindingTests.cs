@@ -17,6 +17,9 @@ namespace Flee.Test.ExpressionTests
             public static string Label => "abc";
             public static int Sum(params int[] values) => values.Sum();
             public static decimal Sum(params decimal[] values) => values.Sum();
+            public static int Combine(int a) => a;
+            public static int Combine(int a, int b, params object[] rest) => a + b + rest.Length;
+            public static int OnlyParamsWithFixed(int a, int b, params object[] rest) => a + b + rest.Length;
             public static int Twice(int value) => 2 * value;
             public void Reset() => Quantity = 0;
             private int Hidden() => 1;
@@ -124,6 +127,23 @@ namespace Flee.Test.ExpressionTests
             Assert.That(expression.Evaluate(), Is.EqualTo(14));
             context.Variables.InvokeFunction += (_, args) => args.Result = "wrong type";
             Assert.Throws<ArgumentException>(() => expression.Evaluate());
+        }
+
+        [Test]
+        public void ParamArrayOverloadsWithMoreFixedParametersDoNotCrashShorterCalls()
+        {
+            var context = new ExpressionContext(new Owner());
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<int>("Combine(7)").Evaluate(), Is.EqualTo(7));
+                Assert.That(context.CompileGeneric<int>("Combine(3, 4)").Evaluate(), Is.EqualTo(7));
+                Assert.That(context.CompileGeneric<int>("Combine(3, 4, \"x\", \"y\")").Evaluate(), Is.EqualTo(9));
+
+                var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("OnlyParamsWithFixed(1)"));
+                Assert.That(error?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+            }
         }
     }
 }

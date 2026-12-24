@@ -380,6 +380,11 @@ namespace Flee.InternalTypes
         {
             // Get the count of arguments before the paramArray parameter
             int fixedParameterCount = paramArrayParameter.Position;
+            if (argTypes.Length < fixedParameterCount)
+            {
+                return false;
+            }
+
             Type[] fixedArgTypes = new Type[fixedParameterCount];
             ParameterInfo[] fixedParameters = new ParameterInfo[fixedParameterCount];
 
