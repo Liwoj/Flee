@@ -25,14 +25,14 @@ namespace Flee.CalcEngine.InternalTypes
 {
     internal class IdentifierAnalyzer : Analyzer
     {
-
-        private readonly IDictionary<int, string> _myIdentifiers;
-        private int _myMemberExpressionCount;
-
+        private readonly List<string> _myIdentifiers;
+        private readonly Stack<int> _myContextStack;
         private bool _myInFieldPropertyExpression;
+
         public IdentifierAnalyzer()
         {
-            _myIdentifiers = new Dictionary<int, string>();
+            _myIdentifiers = new List<string>();
+            _myContextStack = new Stack<int>();
         }
 
         public override Node Exit(Node node)
@@ -45,6 +45,14 @@ namespace Flee.CalcEngine.InternalTypes
                 case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
                     this.ExitFieldPropertyExpression();
                     break;
+                case (int)ExpressionConstants.BASIC_EXPRESSION:
+                case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
+                case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
+                    if (_myContextStack.Count > 0)
+                    {
+                        _myContextStack.Pop();
+                    }
+                    break;
             }
 
             return node;
@@ -54,8 +62,10 @@ namespace Flee.CalcEngine.InternalTypes
         {
             switch (node.Id)
             {
-                case (int)ExpressionConstants.MEMBER_EXPRESSION:
-                    this.EnterMemberExpression();
+                case (int)ExpressionConstants.BASIC_EXPRESSION:
+                case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
+                case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
+                    _myContextStack.Push(node.Id);
                     break;
                 case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
                     this.EnterFieldPropertyExpression();
@@ -70,15 +80,12 @@ namespace Flee.CalcEngine.InternalTypes
                 return;
             }
 
-            if (_myIdentifiers.ContainsKey(_myMemberExpressionCount) == false)
+            if (_myContextStack.Count > 0 &&
+                (_myContextStack.Peek() == (int)ExpressionConstants.BASIC_EXPRESSION ||
+                 _myContextStack.Peek() == (int)ExpressionConstants.IN_TARGET_EXPRESSION))
             {
-                _myIdentifiers.Add(_myMemberExpressionCount, node.Image);
+                _myIdentifiers.Add(node.Image);
             }
-        }
-
-        private void EnterMemberExpression()
-        {
-            _myMemberExpressionCount += 1;
         }
 
         private void EnterFieldPropertyExpression()
@@ -94,15 +101,16 @@ namespace Flee.CalcEngine.InternalTypes
         public override void Reset()
         {
             _myIdentifiers.Clear();
-            _myMemberExpressionCount = -1;
+            _myContextStack.Clear();
+            _myInFieldPropertyExpression = false;
         }
 
         public ICollection<string> GetIdentifiers(ExpressionContext context)
         {
-            Dictionary<string, object> dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, object?> dict = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             ExpressionImports ei = context.Imports;
 
-            foreach (string identifier in _myIdentifiers.Values)
+            foreach (string identifier in _myIdentifiers)
             {
                 // Skip names registered as namespaces
                 if (ei.HasNamespace(identifier) == true)
