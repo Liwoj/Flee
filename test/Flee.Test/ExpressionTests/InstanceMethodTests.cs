@@ -46,5 +46,40 @@ namespace Flee.Test.ExpressionTests
             Assert.That(array, Is.TypeOf<double[]>());
             Assert.That(array, Has.Length.EqualTo(3));
         }
+
+        [Test]
+        public void InstanceMethodsOnConstValueTypeFieldsEvaluateCorrectly()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(Math), "Math");
+            context.Imports.AddType(typeof(int), "Int32");
+            context.Imports.AddType(typeof(DayOfWeek), "DayOfWeek");
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<string>("Math.PI.ToString()").Evaluate(), Is.EqualTo(Math.PI.ToString()));
+                Assert.That(context.CompileGeneric<int>("Math.PI.CompareTo(3.0)").Evaluate(), Is.GreaterThan(0));
+                Assert.That(context.CompileGeneric<string>("Int32.MaxValue.ToString()").Evaluate(), Is.EqualTo(int.MaxValue.ToString()));
+                Assert.That(context.CompileGeneric<string>("DayOfWeek.Monday.ToString()").Evaluate(), Is.EqualTo(DayOfWeek.Monday.ToString()));
+                Assert.That(context.CompileGeneric<Type>("Math.PI.GetType()").Evaluate(), Is.EqualTo(typeof(double)));
+                Assert.That(context.CompileGeneric<int>("Int32.MaxValue.CompareTo(Int32.MinValue.CompareTo(0))").Evaluate(), Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void ExtensionMethodOnConstValueTypeFieldEvaluatesCorrectly()
+        {
+            var context = new ExpressionContext();
+            context.Imports.AddType(typeof(int), "Int32");
+            context.Imports.AddType(typeof(ConstValueTypeExtensions));
+
+            Assert.That(context.CompileGeneric<int>("Int32.MaxValue.EchoValue()").Evaluate(), Is.EqualTo(int.MaxValue));
+        }
+    }
+
+    public static class ConstValueTypeExtensions
+    {
+        public static int EchoValue(this int value) => value;
     }
 }

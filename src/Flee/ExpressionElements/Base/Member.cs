@@ -184,9 +184,9 @@ namespace Flee.ExpressionElements.Base
 
         protected static void EmitValueTypeLoadAddress(FleeILGenerator ilg, Type targetType)
         {
-            int index = ilg.GetTempLocalIndex(targetType);
+            int index = ilg.DeclareLocal(targetType).LocalIndex;
             Utility.EmitStoreLocal(ilg, index);
-            ilg.Emit(OpCodes.Ldloca_S, Convert.ToByte(index));
+            Utility.EmitLoadLocalAddress(ilg, index);
         }
 
         protected void EmitLoadOwner(FleeILGenerator ilg)

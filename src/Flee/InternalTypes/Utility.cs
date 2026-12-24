@@ -116,7 +116,8 @@ namespace Flee.InternalTypes
             }
             else
             {
-                ilg.Emit(OpCodes.Ldloca, index);
+                Debug.Assert(index < 65535, "local index too large");
+                ilg.Emit(OpCodes.Ldloca, unchecked((short)Convert.ToUInt16(index)));
             }
         }
 

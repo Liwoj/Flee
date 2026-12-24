@@ -226,6 +226,10 @@ namespace Flee.ExpressionElements.MemberElements
             if (fi.IsLiteral == true)
             {
                 EmitLiteral(fi, ilg, services);
+                if (this.ResultType.IsValueType && this.NextRequiresAddress)
+                {
+                    EmitValueTypeLoadAddress(ilg, this.ResultType);
+                }
             }
             else if (this.ResultType.IsValueType == true & this.NextRequiresAddress == true)
             {

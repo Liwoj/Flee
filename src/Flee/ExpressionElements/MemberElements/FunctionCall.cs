@@ -420,7 +420,7 @@ namespace Flee.ExpressionElements.MemberElements
             }
         }
 
-        protected override bool RequiresAddress => !IsGetTypeMethod(this.Method);
+        protected override bool RequiresAddress => _myOnDemandFunctionReturnType == null && !this.IsExtensionMethod && !IsGetTypeMethod(this.Method);
 
         protected override bool IsPublic => this.Method.IsPublic;
 
