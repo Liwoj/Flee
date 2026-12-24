@@ -80,5 +80,7 @@ namespace Flee.ExpressionElements.Literals.Integral
         }
 
         public override System.Type ResultType => typeof(Int64);
+
+        public long Value => _myValue;
     }
 }

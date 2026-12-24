@@ -134,15 +134,25 @@ namespace Flee.Parsing
             {
                 if (childElement is Int32LiteralElement int32Literal)
                 {
-                    int32Literal.Negate();
-                    node.AddValue(int32Literal);
-                    return node;
+                    // Skip constant folding for Int32.MinValue so checked mode throws OverflowException
+                    // at evaluation time via NegateElement instead of wrapping during parsing.
+                    if (int32Literal.Value != Int32.MinValue)
+                    {
+                        int32Literal.Negate();
+                        node.AddValue(int32Literal);
+                        return node;
+                    }
                 }
                 else if (childElement is Int64LiteralElement int64Literal)
                 {
-                    int64Literal.Negate();
-                    node.AddValue(int64Literal);
-                    return node;
+                    // Skip constant folding for Int64.MinValue so checked mode throws OverflowException
+                    // at evaluation time via NegateElement instead of wrapping during parsing.
+                    if (int64Literal.Value != Int64.MinValue)
+                    {
+                        int64Literal.Negate();
+                        node.AddValue(int64Literal);
+                        return node;
+                    }
                 }
                 else if (childElement is UInt32LiteralElement uint32Literal && uint32Literal.CanNegateToInt32MinValue && IsDirectLiteral(node))
                 {
