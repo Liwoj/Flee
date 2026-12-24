@@ -52,5 +52,23 @@ namespace Flee.Test.CalcEngineTests
 
             Assert.That(engine.GetResult<Type>("result"), Is.EqualTo(typeof(int)));
         }
+
+        [Test]
+        public void NullLiteralAtomCanBeRetrievedAsReferenceOrNullableType()
+        {
+            var engine = new CalculationEngine();
+            engine.Add("n", "null", new ExpressionContext());
+            engine.Add("isNull", "n = null", new ExpressionContext());
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(engine.GetResult("n"), Is.Null);
+                Assert.That(engine.GetResult<object?>("n"), Is.Null);
+                Assert.That(engine.GetResult<string?>("n"), Is.Null);
+                Assert.That(engine.GetResult<int?>("n"), Is.Null);
+                Assert.That(engine.GetResult<bool>("isNull"), Is.True);
+                Assert.Throws<ArgumentException>(() => engine.GetResult<int>("n"));
+            }
+        }
     }
 }

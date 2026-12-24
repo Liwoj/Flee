@@ -290,6 +290,12 @@ namespace Flee.CalcEngine.PublicTypes
         {
             ExpressionResultPair tail = this.GetTailWithValidate(name);
 
+            if (object.ReferenceEquals(tail.ResultType, typeof(Null)) &&
+                (!typeof(T).IsValueType || Nullable.GetUnderlyingType(typeof(T)) != null))
+            {
+                return default(T);
+            }
+
             if ((!object.ReferenceEquals(typeof(T), tail.ResultType)))
             {
                 string msg = $"The result type of '{name}' ('{tail.ResultType.Name}') does not match the supplied type argument ('{typeof(T).Name}')";
