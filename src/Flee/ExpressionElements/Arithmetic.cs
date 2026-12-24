@@ -84,15 +84,32 @@ namespace Flee.ExpressionElements
             }
         }
 
+        private const int MaxOptimizedPowerExponent = 16;
+
         private Type GetPowerResultType(Type leftType, Type rightType, Type binaryResultType)
         {
             if (this.IsOptimizablePower == true)
             {
-                return leftType;
+                return IsSubInt32IntegralType(leftType) ? typeof(int) : leftType;
             }
             else
             {
                 return typeof(double);
+            }
+        }
+
+        private static bool IsSubInt32IntegralType(Type t)
+        {
+            switch (Type.GetTypeCode(t))
+            {
+                case TypeCode.Byte:
+                case TypeCode.SByte:
+                case TypeCode.Int16:
+                case TypeCode.UInt16:
+                case TypeCode.Char:
+                    return true;
+                default:
+                    return false;
             }
         }
 
@@ -259,7 +276,7 @@ namespace Flee.ExpressionElements
             {
                 ilg.Emit(OpCodes.Pop);
                 IntegralLiteralElement.EmitLoad(1, ilg);
-                ImplicitConverter.EmitImplicitNumericConvert(typeof(Int32), MyLeftChild.ResultType, ilg);
+                ImplicitConverter.EmitImplicitNumericConvert(typeof(Int32), this.ResultType, ilg);
                 return;
             }
 
@@ -334,14 +351,12 @@ namespace Flee.ExpressionElements
         {
             get
             {
-                if (_myOperation != BinaryArithmeticOperation.Power || !(MyRightChild is Int32LiteralElement))
+                if (_myOperation != BinaryArithmeticOperation.Power || !(MyRightChild is Int32LiteralElement right))
                 {
                     return false;
                 }
 
-                Int32LiteralElement right = (Int32LiteralElement)MyRightChild;
-
-                return right?.Value >= 0;
+                return right.Value >= 0 && right.Value <= MaxOptimizedPowerExponent;
             }
         }
     }

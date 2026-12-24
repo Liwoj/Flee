@@ -106,5 +106,58 @@ namespace Flee.Test.ExpressionTests
             context.Variables["amount"] = 10m;
             Assert.That(atLimit.Evaluate(), Is.True);
         }
+
+        [Test]
+        public void OptimizedPowerPromotesSubInt32TypesConsistently()
+        {
+            var context = new ExpressionContext();
+            context.Options.Checked = true;
+            context.Variables["b"] = (byte)20;
+            context.Variables["s"] = (short)200;
+
+            using (Assert.EnterMultipleScope())
+            {
+                var bytePower = context.CompileDynamic("b ^ 2").Evaluate();
+                var bytePowerPlusZero = context.CompileDynamic("(b ^ 2) + 0").Evaluate();
+                Assert.That(bytePower, Is.TypeOf<int>());
+                Assert.That(bytePower, Is.EqualTo(400));
+                Assert.That(bytePowerPlusZero, Is.EqualTo(400));
+
+                Assert.That(context.CompileDynamic("b ^ 0").Evaluate(), Is.EqualTo(1));
+                Assert.That(context.CompileDynamic("b ^ 1").Evaluate(), Is.EqualTo(20));
+
+                var shortPower = context.CompileDynamic("s ^ 2").Evaluate();
+                Assert.That(shortPower, Is.TypeOf<int>());
+                Assert.That(shortPower, Is.EqualTo(40000));
+
+                var overflowExpr = context.CompileDynamic("s ^ 5");
+                Assert.Throws<OverflowException>(() => overflowExpr.Evaluate());
+            }
+        }
+
+        [Test]
+        public void LargeConstantPowerExponentsFallBackToMathPow()
+        {
+            var context = new ExpressionContext();
+
+            using (Assert.EnterMultipleScope())
+            {
+                var atCap = context.CompileDynamic("2 ^ 16").Evaluate();
+                Assert.That(atCap, Is.TypeOf<int>());
+                Assert.That(atCap, Is.EqualTo(65536));
+
+                var aboveCap = context.CompileDynamic("2 ^ 17").Evaluate();
+                Assert.That(aboveCap, Is.TypeOf<double>());
+                Assert.That(aboveCap, Is.EqualTo(131072.0));
+
+                var ones = context.CompileDynamic("1 ^ 100000").Evaluate();
+                Assert.That(ones, Is.TypeOf<double>());
+                Assert.That(ones, Is.EqualTo(1.0));
+
+                var inf = context.CompileDynamic("2 ^ 100000").Evaluate();
+                Assert.That(inf, Is.TypeOf<double>());
+                Assert.That(inf, Is.EqualTo(double.PositiveInfinity));
+            }
+        }
     }
 }
