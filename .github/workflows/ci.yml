@@ -107,7 +107,7 @@ jobs:
           artifact-ids: ${{ needs.package.outputs.candidate_id }}
           merge-multiple: true
           path: artifacts/ci/package
-      - name: Test Debug, Release and the NuGet consumer
+      - name: Test Debug with coverage, Release and the NuGet consumer
         shell: pwsh
         run: ./test/Test-Runtime.ps1 -Framework ${{ matrix.framework }} -Version $env:FLEE_VERSION -Output artifacts/ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

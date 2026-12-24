@@ -24,8 +24,13 @@ foreach ($config in 'Debug', 'Release') {
     $trx = "$reports/$config.trx"
     if (Test-Path $trx) { throw "Use a fresh output directory. $trx already exists." }
     $reference = if ($config -eq 'Release') { $assembly } else { '' }
+    $coverageArgs = @()
+    if ($config -eq 'Debug') {
+        $coverageArgs = @('--collect:XPlat Code Coverage', '--',
+            'DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Include=[Flee]*')
+    }
     dotnet test "$PSScriptRoot/Flee.Test/Flee.Test.csproj" "-p:FleeTestAssembly=$reference" -c $config "-p:FleeTestFramework=$Framework" `
-        -p:GeneratePackageOnBuild=false --results-directory $reports --logger "trx;LogFileName=$config.trx" *> $log
+        -p:GeneratePackageOnBuild=false --results-directory $reports --logger "trx;LogFileName=$config.trx" @coverageArgs *> $log
     if ($LASTEXITCODE) {
         Get-Content $log -Tail 30
         throw "$config tests failed on $Framework."
@@ -38,6 +43,21 @@ foreach ($config in 'Debug', 'Release') {
     $actual = Get-FileHash "$PSScriptRoot/Flee.Test/bin/$config/$Framework/Flee.dll"
     if ($actual.Hash -ne $expected.Hash) { throw "Expected $asset in the $Framework test output." }
     "$config $Framework using $asset. Passed $($counts.passed) of $($counts.total) tests." | Tee-Object -FilePath $log -Append
+
+    if ($config -eq 'Debug') {
+        # Coverlet writes one level below the results directory. TRX keeps another copy deeper in its attachments.
+        $files = @(Get-ChildItem $reports -Depth 1 -File -Filter 'coverage.cobertura.xml')
+        if ($files.Count -ne 1) { throw "Expected one coverage report for $Framework." }
+        $coverage = ([xml][IO.File]::ReadAllText($files[0].FullName)).coverage
+        if ($coverage.packages.package.name -cne 'Flee' -or [int]$coverage.'lines-covered' -lt 1 -or [int]$coverage.'branches-covered' -lt 1) {
+            throw "Expected coverage of Flee.dll for $Framework."
+        }
+        $lines = [int]$coverage.'lines-covered' / [int]$coverage.'lines-valid'
+        $branches = [int]$coverage.'branches-covered' / [int]$coverage.'branches-valid'
+        $summary = "Flee.dll coverage (Debug, $Framework) — {0:P2} lines, {1:P2} branches." -f $lines, $branches
+        $summary | Tee-Object -FilePath $log -Append
+        if ($env:GITHUB_STEP_SUMMARY) { $summary >> $env:GITHUB_STEP_SUMMARY }
+    }
 }
 
 & "$PSScriptRoot/Test-Consumer.ps1" -Framework $Framework -Version $Version -Output $Output
