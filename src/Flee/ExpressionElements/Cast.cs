@@ -429,6 +429,7 @@ namespace Flee.ExpressionElements
                         op = OpCodes.Conv_I2;
                     }
                     break;
+                case TypeCode.Char:
                 case TypeCode.UInt16:
                     if (unsigned == true & @checked == true)
                     {
@@ -520,6 +521,7 @@ namespace Flee.ExpressionElements
             switch (tc)
             {
                 case TypeCode.Byte:
+                case TypeCode.Char:
                 case TypeCode.UInt16:
                 case TypeCode.UInt32:
                 case TypeCode.UInt64:

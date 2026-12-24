@@ -106,5 +106,49 @@ namespace Flee.Test.ExpressionTests
             context.Variables["items"] = new object[] { "a" };
             Assert.Throws<InvalidCastException>(() => expression.Evaluate());
         }
+
+        [TestCase("cast(65, char)", 'A')]
+        [TestCase("cast(65L, char)", 'A')]
+        [TestCase("cast(65.5, char)", 'A')]
+        [TestCase("cast(65535U, char)", char.MaxValue)]
+        public void ExplicitCastToCharEvaluatesCorrectly(string formula, char expected)
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Options.Checked = true;
+
+            char result = context.CompileGeneric<char>(formula).Evaluate();
+            Assert.That(result, Is.EqualTo(expected));
+        }
+
+        [TestCase("cast(70000, char)")]
+        [TestCase("cast(70000U, char)")]
+        [TestCase("cast(-1, char)")]
+        [TestCase("cast(70000.5, char)")]
+        public void CheckedExplicitCastToCharThrowsOnOverflow(string formula)
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Options.Checked = true;
+
+            var expr = context.CompileGeneric<char>(formula);
+            Assert.Throws<OverflowException>(() => expr.Evaluate());
+        }
+
+        [Test]
+        public void UncheckedExplicitCastToCharTruncatesTo16Bits()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Options.Checked = false;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<char>("cast(70000, char)").Evaluate(), Is.EqualTo((char)4464));
+                Assert.That(context.CompileGeneric<bool>("cast(70000, char) = 4464").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<char>("cast(-1, char)").Evaluate(), Is.EqualTo(char.MaxValue));
+                Assert.That(context.CompileGeneric<bool>("cast(-1, char) = 65535").Evaluate(), Is.True);
+            }
+        }
     }
 }
