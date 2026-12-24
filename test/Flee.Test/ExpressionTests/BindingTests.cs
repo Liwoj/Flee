@@ -392,6 +392,130 @@ namespace Flee.Test.ExpressionTests
             var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("doNothing()"));
             Assert.That(error?.Reason, Is.EqualTo(CompileExceptionReason.FunctionHasNoReturnValue));
         }
+
+        [Test]
+        public void InterfaceVariablesResolveInheritedMembersIndexersAndObjectMethods()
+        {
+            var context = new ExpressionContext();
+            context.Variables.DefineVariable("list", typeof(System.Collections.Generic.IList<int>));
+            context.Variables["list"] = new System.Collections.Generic.List<int> { 10, 20 };
+
+            context.Variables.DefineVariable("myList", typeof(IMyIntList));
+            context.Variables["myList"] = new MyIntList { 7, 8 };
+
+            context.Variables.DefineVariable("diamond", typeof(IDiamondInterface));
+            context.Variables["diamond"] = new DiamondImpl();
+
+            context.Variables.DefineVariable("conflict", typeof(IConflictingInterface));
+            context.Variables["conflict"] = new ConflictingImpl();
+
+            var enumerator = new System.Collections.Generic.List<int> { 77 }.GetEnumerator();
+            Assert.That(enumerator.MoveNext(), Is.True);
+            context.Variables.DefineVariable("en", typeof(System.Collections.Generic.IEnumerator<int>));
+            context.Variables["en"] = enumerator;
+
+            context.Variables.DefineVariable("redecl", typeof(IRedeclaringInterface));
+            context.Variables["redecl"] = new RedeclaringImpl();
+
+            context.Variables.DefineVariable("variant", typeof(ICovariantConflict));
+            context.Variables["variant"] = new CovariantConflictImpl();
+
+            context.Variables.DefineVariable("genDerived", typeof(IDerivedWithGeneric));
+            context.Variables["genDerived"] = new DerivedWithGenericImpl();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<int>("list.Count").Evaluate(), Is.EqualTo(2));
+                Assert.That(context.CompileGeneric<bool>("list.Contains(20)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("list.Contains(99)").Evaluate(), Is.False);
+                Assert.That(context.CompileGeneric<Type>("list.GetType()").Evaluate(), Is.EqualTo(typeof(System.Collections.Generic.List<int>)));
+                Assert.That(context.CompileGeneric<string>("list.ToString()").Evaluate(), Is.Not.Null);
+
+                Assert.That(context.CompileGeneric<int>("myList[0]").Evaluate(), Is.EqualTo(7));
+                Assert.That(context.CompileGeneric<int>("myList.Count").Evaluate(), Is.EqualTo(2));
+                Assert.That(context.CompileGeneric<int>("diamond.Value").Evaluate(), Is.EqualTo(123));
+
+                // Redeclared members on derived interfaces and object methods prefer the most-derived interface declaration.
+                Assert.That(context.CompileGeneric<int>("en.Current").Evaluate(), Is.EqualTo(77));
+                Assert.That(context.CompileGeneric<string>("redecl.ToString()").Evaluate(), Is.EqualTo("iface-to-string"));
+                Assert.That(context.CompileGeneric<bool>("redecl.Equals(null)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<string>("redecl.Prop").Evaluate(), Is.EqualTo("derived-prop"));
+                Assert.That(context.CompileGeneric<string>("redecl.Method(1)").Evaluate(), Is.EqualTo("derived-method:1"));
+                Assert.That(context.CompileGeneric<string>("redecl[5]").Evaluate(), Is.EqualTo("derived-indexer:5"));
+
+                // Open generic method on derived interface does not hide callable base interface method.
+                Assert.That(context.CompileGeneric<int>("genDerived.Read()").Evaluate(), Is.EqualTo(99));
+
+                // Covariant unrelated interfaces remain ambiguous.
+                var variantProp = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("variant.Value"));
+                Assert.That(variantProp?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+
+                var variantMethod = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("variant.Get()"));
+                Assert.That(variantMethod?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+
+                var variantIndexer = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("variant[0]"));
+                Assert.That(variantIndexer?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+
+                var ambig = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("conflict.Name"));
+                Assert.That(ambig?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+            }
+        }
+
+        public interface IVariant<out T> { T Value { get; } T Get(); T this[int i] { get; } }
+        public interface ICovariantConflict : IVariant<string>, IVariant<object> { }
+        public sealed class CovariantConflictImpl : ICovariantConflict
+        {
+            string IVariant<string>.Value => "s";
+            object IVariant<object>.Value => "o";
+            string IVariant<string>.Get() => "s";
+            object IVariant<object>.Get() => "o";
+            string IVariant<string>.this[int i] => "s";
+            object IVariant<object>.this[int i] => "o";
+        }
+
+        public interface IBaseRead { int Read(); }
+        public interface IDerivedWithGeneric : IBaseRead { T Read<T>(); }
+        public sealed class DerivedWithGenericImpl : IDerivedWithGeneric
+        {
+            public int Read() => 99;
+            public T Read<T>() => default!;
+        }
+
+        public interface IBaseRedecl { object Prop { get; } object Method(int x); object this[int i] { get; } }
+        public interface IRedeclaringInterface : IBaseRedecl
+        {
+            new string Prop { get; }
+            new string Method(int x);
+            new string this[int i] { get; }
+            string ToString();
+            bool Equals(object? obj);
+        }
+        public sealed class RedeclaringImpl : IRedeclaringInterface
+        {
+            object IBaseRedecl.Prop => "base-prop";
+            object IBaseRedecl.Method(int x) => $"base-method:{x}";
+            object IBaseRedecl.this[int i] => $"base-indexer:{i}";
+            string IRedeclaringInterface.Prop => "derived-prop";
+            string IRedeclaringInterface.Method(int x) => $"derived-method:{x}";
+            string IRedeclaringInterface.this[int i] => $"derived-indexer:{i}";
+            string IRedeclaringInterface.ToString() => "iface-to-string";
+            bool IRedeclaringInterface.Equals(object? obj) => true;
+            public override string ToString() => "object-to-string";
+        }
+
+        public interface IMyIntList : System.Collections.Generic.IList<int> { }
+        public sealed class MyIntList : System.Collections.Generic.List<int>, IMyIntList { }
+
+        public interface IDiamondBase { int Value { get; } }
+        public interface IDiamondLeft : IDiamondBase { }
+        public interface IDiamondRight : IDiamondBase { }
+        public interface IDiamondInterface : IDiamondLeft, IDiamondRight { }
+        public sealed class DiamondImpl : IDiamondInterface { public int Value => 123; }
+
+        public interface IConflictA { string Name { get; } }
+        public interface IConflictB { string Name { get; } }
+        public interface IConflictingInterface : IConflictA, IConflictB { }
+        public sealed class ConflictingImpl : IConflictingInterface { public string Name => "ok"; }
     }
 
     public static class MemberHolderExtensions

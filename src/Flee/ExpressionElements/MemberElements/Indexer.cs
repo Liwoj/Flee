@@ -81,22 +81,39 @@ namespace Flee.ExpressionElements.MemberElements
 
         private bool FindIndexer(Type targetType)
         {
-            // Get the default members
-            MemberInfo[] members = targetType.GetDefaultMembers();
-
+            // Get the default members (including base interfaces for interface target types)
             List<MethodInfo> methods = new List<MethodInfo>();
+            AddDefaultIndexerGetters(targetType, methods);
 
-            // Use the first one that's valid for our indexer type
-            foreach (MemberInfo mi in members)
+            if (targetType.IsInterface)
             {
-                PropertyInfo pi = mi as PropertyInfo;
-                if ((pi != null))
+                foreach (Type baseInterface in targetType.GetInterfaces())
                 {
-                    MethodInfo? getter = pi.GetGetMethod(true);
-                    if (getter != null)
+                    AddDefaultIndexerGetters(baseInterface, methods);
+                }
+
+                if (methods.Count > 1)
+                {
+                    List<MethodInfo> filtered = new List<MethodInfo>(methods.Count);
+                    foreach (MethodInfo candidate in methods)
                     {
-                        methods.Add(getter);
+                        bool hidden = false;
+                        foreach (MethodInfo other in methods)
+                        {
+                            if (IsHiddenByInterfaceMember(candidate, other))
+                            {
+                                hidden = true;
+                                break;
+                            }
+                        }
+
+                        if (!hidden)
+                        {
+                            filtered.Add(candidate);
+                        }
                     }
+
+                    methods = filtered;
                 }
             }
 
@@ -110,6 +127,23 @@ namespace Flee.ExpressionElements.MemberElements
             _myIndexerElement = func;
 
             return true;
+        }
+
+        private static void AddDefaultIndexerGetters(Type targetType, List<MethodInfo> methods)
+        {
+            MemberInfo[] members = targetType.GetDefaultMembers();
+
+            foreach (MemberInfo mi in members)
+            {
+                if (mi is PropertyInfo pi)
+                {
+                    MethodInfo? getter = pi.GetGetMethod(true);
+                    if (getter != null && !methods.Contains(getter))
+                    {
+                        methods.Add(getter);
+                    }
+                }
+            }
         }
 
         public override void Emit(FleeILGenerator ilg, IServiceProvider services)

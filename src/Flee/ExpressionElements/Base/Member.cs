@@ -329,7 +329,7 @@ namespace Flee.ExpressionElements.Base
             else
             {
                 // We are not the first element; find all members with our name on the type of the previous member
-                MemberInfo[] foundMembers = MyPrevious.TargetType.FindMembers(targets, BindFlags, MyOptions.MemberFilter, MyName);
+                MemberInfo[] foundMembers = this.FindTypeMembers(MyPrevious.TargetType, targets);
                 if ((targets & MemberTypes.Method) == 0)
                 {
                     return foundMembers;
@@ -368,6 +368,130 @@ namespace Flee.ExpressionElements.Base
                 foundMembers.CopyTo(allMembers, 0);
                 extensionMethods.CopyTo(allMembers, foundMembers.Length);
                 return allMembers;
+            }
+        }
+
+        private MemberInfo[] FindTypeMembers(Type targetType, MemberTypes targets)
+        {
+            if (targetType.IsInterface == false)
+            {
+                return targetType.FindMembers(targets, BindFlags, MyOptions.MemberFilter, MyName);
+            }
+
+            List<MemberInfo> members = new List<MemberInfo>();
+            AddUniqueMembers(members, targetType.FindMembers(targets, BindFlags, MyOptions.MemberFilter, MyName));
+
+            foreach (Type baseInterface in targetType.GetInterfaces())
+            {
+                AddUniqueMembers(members, baseInterface.FindMembers(targets, BindFlags, MyOptions.MemberFilter, MyName));
+            }
+
+            AddUniqueMembers(members, typeof(object).FindMembers(targets, BindingFlags.Public | BindingFlags.Instance, MyOptions.MemberFilter, MyName));
+
+            if (members.Count > 1)
+            {
+                List<MemberInfo> filtered = new List<MemberInfo>(members.Count);
+                foreach (MemberInfo candidate in members)
+                {
+                    bool hidden = false;
+                    foreach (MemberInfo other in members)
+                    {
+                        if (IsHiddenByInterfaceMember(candidate, other))
+                        {
+                            hidden = true;
+                            break;
+                        }
+                    }
+
+                    if (!hidden)
+                    {
+                        filtered.Add(candidate);
+                    }
+                }
+
+                return filtered.ToArray();
+            }
+
+            return members.ToArray();
+        }
+
+        internal static bool IsHiddenByInterfaceMember(MemberInfo member, MemberInfo other)
+        {
+            if (object.ReferenceEquals(member, other) || member.DeclaringType == null || other.DeclaringType == null)
+            {
+                return false;
+            }
+
+            bool otherIsMoreDerived =
+                (member.DeclaringType == typeof(object) && other.DeclaringType.IsInterface) ||
+                (member.DeclaringType != other.DeclaringType &&
+                 other.DeclaringType.IsInterface &&
+                 Array.IndexOf(other.DeclaringType.GetInterfaces(), member.DeclaringType) >= 0);
+
+            if (!otherIsMoreDerived)
+            {
+                return false;
+            }
+
+            if (member is MethodInfo m1 && other is MethodInfo m2)
+            {
+                if (m2.ContainsGenericParameters || !m2.IsPublic || m2.IsStatic)
+                {
+                    return false;
+                }
+
+                return HasSameParameterTypes(m1, m2);
+            }
+
+            if ((member is PropertyInfo || member is FieldInfo) && (other is PropertyInfo || other is FieldInfo))
+            {
+                if (other is PropertyInfo pi)
+                {
+                    MethodInfo? getter = pi.GetGetMethod(false);
+                    if (getter == null || getter.IsStatic)
+                    {
+                        return false;
+                    }
+                }
+                else if (other is FieldInfo fi && (!fi.IsPublic || fi.IsStatic))
+                {
+                    return false;
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
+        internal static bool HasSameParameterTypes(MethodInfo m1, MethodInfo m2)
+        {
+            ParameterInfo[] p1 = m1.GetParameters();
+            ParameterInfo[] p2 = m2.GetParameters();
+            if (p1.Length != p2.Length)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < p1.Length; i++)
+            {
+                if (p1[i].ParameterType != p2[i].ParameterType)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static void AddUniqueMembers(List<MemberInfo> dest, MemberInfo[] candidates)
+        {
+            foreach (MemberInfo member in candidates)
+            {
+                if (!dest.Contains(member))
+                {
+                    dest.Add(member);
+                }
             }
         }
 
