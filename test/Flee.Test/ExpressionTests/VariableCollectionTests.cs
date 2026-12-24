@@ -342,6 +342,33 @@ namespace Flee.Test.ExpressionTests
             Assert.That(expr.Evaluate(), Is.EqualTo("from-expr"));
         }
 
+        [Test]
+        public void FailedAddRollsBackVariableRegistration()
+        {
+            var context = new ExpressionContext();
+            var exprContext = new ExpressionContext();
+            exprContext.Options.ResultType = typeof(int);
+            var badExpr = new NonDynamicCustomExpression(exprContext);
+
+            Assert.Throws<ArgumentException>(() => context.Variables.Add("broken", badExpr));
+            Assert.That(context.Variables.ContainsKey("broken"), Is.False);
+            Assert.That(context.Variables.Count, Is.Zero);
+
+            // Key remains usable for a subsequent valid registration.
+            context.Variables.Add("broken", 42);
+            Assert.That(context.Variables["broken"], Is.EqualTo(42));
+        }
+
+        private sealed class NonDynamicCustomExpression : IExpression
+        {
+            public NonDynamicCustomExpression(ExpressionContext context) => Context = context;
+            public IExpression Clone() => this;
+            public ExpressionContext Context { get; }
+            public ExpressionInfo Info => null!;
+            public object Owner { get; set; } = null!;
+            public string Text => string.Empty;
+        }
+
         private sealed class UntypedDynamicExpression : IDynamicExpression
         {
             public UntypedDynamicExpression(ExpressionContext context) => Context = context;

@@ -127,6 +127,10 @@ namespace Flee.PublicTypes
             }
 
             IVariable v = this.CreateVariable(variableType, variableValue);
+            if (variableValue != null)
+            {
+                v.ValueAsObject = variableValue;
+            }
             _myVariables.Add(name, v);
         }
 
@@ -408,7 +412,6 @@ namespace Flee.PublicTypes
         {
             Utility.AssertNotNull(value, "value");
             this.DefineVariableInternal(name, value.GetType(), value);
-            this[name] = value;
         }
 
         public bool ContainsKey(string name)
