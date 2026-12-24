@@ -48,6 +48,11 @@ namespace Flee.ExpressionElements
 
             _overloadedOperator = null;
 
+            if (childType.IsEnum)
+            {
+                return null;
+            }
+
             switch (tc)
             {
                 case TypeCode.Single:

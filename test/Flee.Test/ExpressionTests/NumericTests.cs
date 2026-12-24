@@ -259,5 +259,24 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<int>("(not s) + 0").Evaluate(), Is.EqualTo(-21));
             }
         }
+
+        public enum UIntBackedEnum : uint { Max = uint.MaxValue }
+        public enum LongBackedEnum : long { Min = long.MinValue }
+
+        [Test]
+        public void UnaryNegationRejectsEnumTypes()
+        {
+            var context = new ExpressionContext();
+            context.Variables["day"] = DayOfWeek.Monday;
+            context.Variables["minDay"] = (DayOfWeek)int.MinValue;
+            context.Variables["uintEnum"] = UIntBackedEnum.Max;
+            context.Variables["longEnum"] = LongBackedEnum.Min;
+
+            foreach (var formula in new[] { "-day", "-minDay", "-uintEnum", "-longEnum" })
+            {
+                var ex = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(formula), formula);
+                Assert.That(ex!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch), formula);
+            }
+        }
     }
 }
