@@ -148,10 +148,16 @@ namespace Flee.PublicTypes
 
                 analyzer.SetServices(services);
 
-                Node rootNode = DoParse();
-                analyzer.Reset();
-                ExpressionElement topElement = (ExpressionElement)rootNode.Values[0];
-                return topElement;
+                try
+                {
+                    Node rootNode = DoParse();
+                    ExpressionElement topElement = (ExpressionElement)rootNode.Values[0];
+                    return topElement;
+                }
+                finally
+                {
+                    analyzer.Reset();
+                }
             }
         }
 

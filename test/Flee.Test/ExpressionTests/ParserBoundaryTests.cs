@@ -115,5 +115,24 @@ namespace Flee.Test.ExpressionTests
             Assert.That(withDetails.Details, Is.EqualTo(expected));
             Assert.That(withDetails.Details, Is.Not.SameAs(expected));
         }
+
+        [Test]
+        public void ParseResetsAnalyzerServicesWhenSyntaxErrorOccurs()
+        {
+            var context = new ExpressionContext();
+
+            var ex = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("1 +"));
+            Assert.That(ex?.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
+
+            var parserProp = typeof(ExpressionContext).GetProperty("Parser", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var parser = parserProp!.GetValue(context);
+            var analyzerProp = parser!.GetType().GetProperty("Analyzer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+            var analyzer = analyzerProp!.GetValue(parser);
+            var servicesField = analyzer!.GetType().GetField("_myServices", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+
+            Assert.That(servicesField!.GetValue(analyzer), Is.Null);
+            Assert.That(context.CompileGeneric<int>("1 + 2").Evaluate(), Is.EqualTo(3));
+            Assert.That(servicesField.GetValue(analyzer), Is.Null);
+        }
     }
 }
