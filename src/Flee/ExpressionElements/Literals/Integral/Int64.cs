@@ -45,7 +45,7 @@ namespace Flee.ExpressionElements.Literals.Integral
 
         public static Int64LiteralElement TryCreate(string image, bool isHex, bool negated)
         {
-            if (negated == true & image == MinValue)
+            if (!isHex && negated && image == MinValue)
             {
                 return new Int64LiteralElement();
             }
