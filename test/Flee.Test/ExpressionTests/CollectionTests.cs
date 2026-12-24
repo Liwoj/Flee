@@ -56,6 +56,31 @@ namespace Flee.Test.ExpressionTests
             Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
         }
 
+        [TestCase("matrix[0]")]
+        [TestCase("matrix[0, 1]")]
+        [TestCase("cube[0]")]
+        [TestCase("nonZero[1]")]
+        public void MultidimensionalAndNonZeroBoundArrayIndexersFailAtCompilation(string formula)
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Variables["matrix"] = new int[,] { { 77, 88 }, { 99, 100 } };
+            context.Variables["cube"] = new int[2, 2, 2];
+            context.Variables["nonZero"] = Array.CreateInstance(typeof(int), new[] { 3 }, new[] { 1 });
+
+            var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(formula));
+            Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+        }
+
+        [Test]
+        public void JaggedArraysSupportChainedSingleDimensionalIndexing()
+        {
+            var context = new ExpressionContext();
+            context.Variables["jagged"] = new[] { new[] { 10, 20 }, new[] { 30, 40 } };
+
+            Assert.That(context.CompileGeneric<int>("jagged[1][0]").Evaluate(), Is.EqualTo(30));
+        }
+
         [Test]
         public void ArrayBoundsAreCheckedAtEvaluation()
         {

@@ -63,7 +63,8 @@ namespace Flee.ExpressionElements.MemberElements
         {
             _myIndexerElement = _myIndexerElements[0];
 
-            if (_myIndexerElements.Count > 1)
+            Type target = MyPrevious.TargetType;
+            if (_myIndexerElements.Count > 1 || target.GetArrayRank() > 1 || target != target.GetElementType()!.MakeArrayType())
             {
                 base.ThrowCompileException(CompileErrorResourceKeys.MultiArrayIndexNotSupported, CompileExceptionReason.TypeMismatch);
             }
