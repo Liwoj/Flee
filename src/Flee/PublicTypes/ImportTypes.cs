@@ -246,9 +246,20 @@ namespace Flee.PublicTypes
             _myMethod = importMethod;
         }
 
+        internal static void ValidateMethod(MethodInfo method, ExpressionContext context)
+        {
+            if (method.ReflectedType == null || method.IsStatic == false || method.IsPublic == false)
+            {
+                string msg = Utility.GetGeneralErrorMessage(GeneralErrorResourceKeys.OnlyPublicStaticMethodsCanBeImported);
+                throw new ArgumentException(msg);
+            }
+
+            context.AssertTypeIsAccessible(method.ReflectedType);
+        }
+
         internal override void Validate()
         {
-            this.Context.AssertTypeIsAccessible(_myMethod.ReflectedType);
+            ValidateMethod(_myMethod, this.Context);
         }
 
         protected override void AddMembers(string memberName, MemberTypes memberType, ICollection<MemberInfo> dest)

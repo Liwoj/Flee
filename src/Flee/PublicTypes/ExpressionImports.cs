@@ -191,13 +191,7 @@ namespace Flee.PublicTypes
             Utility.AssertNotNull(mi, "mi");
             Utility.AssertNotNull(ns, "namespace");
 
-            MyContext.AssertTypeIsAccessible(mi.ReflectedType);
-
-            if (mi.IsStatic == false | mi.IsPublic == false)
-            {
-                string msg = Utility.GetGeneralErrorMessage(GeneralErrorResourceKeys.OnlyPublicStaticMethodsCanBeImported);
-                throw new ArgumentException(msg);
-            }
+            MethodImport.ValidateMethod(mi, MyContext);
 
             NamespaceImport import = this.GetImport(ns);
             import.Add(new MethodImport(mi));

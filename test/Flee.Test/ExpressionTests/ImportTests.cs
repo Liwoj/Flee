@@ -84,15 +84,41 @@ namespace Flee.Test.ExpressionTests
             public const string Label = "label";
             public static readonly DateTime Start = new DateTime(2026, 1, 1);
             public static int Abs(int value) => Math.Abs(value) + 100;
+            private static int HiddenStatic() => 1;
         }
 
         [Test]
         public void InvalidImportsAreRejectedAtRegistration()
         {
             var imports = new ExpressionContext().Imports;
-            Assert.Throws<ArgumentException>(() => new NamespaceImport(""));
-            Assert.Throws<ArgumentException>(() => imports.AddMethod("Unknown", typeof(Math), "tools"));
-            Assert.That(imports.RootImport.Count, Is.Zero);
+            var instanceMethod = typeof(string).GetMethod(nameof(string.ToUpper), Type.EmptyTypes)!;
+            var nonPublicOnPublicType = typeof(Other).GetMethod("HiddenStatic", BindingFlags.Static | BindingFlags.NonPublic)!;
+            var publicOnPrivateType = typeof(NonPublicMethodHolder).GetMethod(nameof(NonPublicMethodHolder.PublicOnPrivate), BindingFlags.Static | BindingFlags.Public)!;
+            var dynamicMethod = new System.Reflection.Emit.DynamicMethod("dyn", typeof(int), Type.EmptyTypes);
+
+            var detached = new NamespaceImport("detached");
+            detached.Add(new MethodImport(instanceMethod));
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.Throws<ArgumentException>(() => new NamespaceImport(""));
+                Assert.Throws<ArgumentException>(() => imports.AddMethod("Unknown", typeof(Math), "tools"));
+                Assert.Throws<ArgumentException>(() => imports.AddMethod(instanceMethod, "tools"));
+                Assert.Throws<ArgumentException>(() => imports.AddMethod(nonPublicOnPublicType, "tools"));
+                Assert.Throws<ArgumentException>(() => imports.AddMethod(publicOnPrivateType, "tools"));
+                Assert.Throws<ArgumentException>(() => imports.AddMethod(dynamicMethod, "tools"));
+                Assert.Throws<ArgumentException>(() => imports.RootImport.Add(new MethodImport(instanceMethod)));
+                Assert.Throws<ArgumentException>(() => imports.RootImport.Add(new MethodImport(nonPublicOnPublicType)));
+                Assert.Throws<ArgumentException>(() => imports.RootImport.Add(new MethodImport(publicOnPrivateType)));
+                Assert.Throws<ArgumentException>(() => imports.RootImport.Add(new MethodImport(dynamicMethod)));
+                Assert.Throws<ArgumentException>(() => imports.RootImport.Add(detached));
+                Assert.That(imports.RootImport.Count, Is.Zero);
+            }
+        }
+
+        private static class NonPublicMethodHolder
+        {
+            public static int PublicOnPrivate() => 1;
         }
     }
 }
