@@ -50,8 +50,9 @@ namespace Flee.ExpressionElements.Literals
             Utility.EmitLoadLocalAddress(ilg, index);
 
             LiteralElement.EmitLoad(_myValue.Ticks, ilg);
+            LiteralElement.EmitLoad((int)_myValue.Kind, ilg);
 
-            ConstructorInfo ci = typeof(DateTime).GetConstructor(new Type[] { typeof(long) });
+            ConstructorInfo ci = typeof(DateTime).GetConstructor(new Type[] { typeof(long), typeof(DateTimeKind) });
 
             ilg.Emit(OpCodes.Call, ci);
 

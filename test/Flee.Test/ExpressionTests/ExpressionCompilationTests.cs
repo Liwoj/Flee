@@ -47,6 +47,27 @@ namespace Flee.Test.ExpressionTests
         }
 
         [Test]
+        public void DateTimeLiteralPreservesDateTimeKind()
+        {
+            var context = new ExpressionContext();
+            context.ParserOptions.DateTimeFormat = "yyyy-MM-ddTHH:mm:ssK";
+
+            var expected = System.DateTime.ParseExact(
+                "2026-01-01T12:00:00Z",
+                context.ParserOptions.DateTimeFormat,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None);
+            var actual = context.CompileGeneric<System.DateTime>("#2026-01-01T12:00:00Z#").Evaluate();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(actual, Is.EqualTo(expected));
+                Assert.That(actual.Kind, Is.EqualTo(expected.Kind));
+                Assert.That(actual.Kind, Is.Not.EqualTo(System.DateTimeKind.Unspecified));
+            }
+        }
+
+        [Test]
         public void CompilesBothPathsAcrossALongBranch([Values(false, true)] bool emitToAssembly)
         {
             var context = new ExpressionContext();
