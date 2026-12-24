@@ -140,7 +140,7 @@ namespace Flee.ExpressionElements.MemberElements
             }
 
             PropertyDescriptorCollection coll = TypeDescriptor.GetProperties(previous.ResultType);
-            _myPropertyDescriptor = coll.Find(MyName, true);
+            _myPropertyDescriptor = coll.Find(MyName, !MyOptions.CaseSensitive);
             return (_myPropertyDescriptor != null);
         }
 
@@ -366,6 +366,9 @@ namespace Flee.ExpressionElements.MemberElements
             // Load the previous value and convert it to object
             Utility.EmitLoadLocal(ilg, index);
             ImplicitConverter.EmitImplicitConvert(MyPrevious.ResultType, typeof(object), ilg);
+
+            // Load compile-time ignoreCase flag
+            ilg.Emit(MyOptions.CaseSensitive ? OpCodes.Ldc_I4_0 : OpCodes.Ldc_I4_1);
 
             // Call the method to get the actual value
             MethodInfo mi = VariableCollection.GetVirtualPropertyLoadMethod(this.ResultType);

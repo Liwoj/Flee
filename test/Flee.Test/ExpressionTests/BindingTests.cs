@@ -522,6 +522,103 @@ namespace Flee.Test.ExpressionTests
             }
         }
 
+        [Test]
+        public void VirtualPropertyLookupRespectsCaseSensitivityAndValidatesMissingDescriptor()
+        {
+            var caseSensitive = new ExpressionContext();
+            caseSensitive.Options.CaseSensitive = true;
+            caseSensitive.Variables["s"] = "hello";
+            caseSensitive.Variables["v"] = new VirtualPropertyBag(42);
+
+            using (Assert.EnterMultipleScope())
+            {
+                var wrongCase = Assert.Throws<ExpressionCompileException>(() => caseSensitive.CompileDynamic("s.length"));
+                Assert.That(wrongCase?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+                Assert.That(caseSensitive.CompileGeneric<int>("s.Length").Evaluate(), Is.EqualTo(5));
+
+                var wrongVirtualCase = Assert.Throws<ExpressionCompileException>(() => caseSensitive.CompileDynamic("v.dynamiccount"));
+                Assert.That(wrongVirtualCase?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+                Assert.That(caseSensitive.CompileGeneric<int>("v.DynamicCount").Evaluate(), Is.EqualTo(42));
+
+                var missingEx = Assert.Throws<ArgumentException>(() => caseSensitive.Variables.GetVirtualPropertyValueInternal<int>("length", "hello"));
+                Assert.That(missingEx?.Message, Does.Contain("length").And.Contain("String"));
+                Assert.That(caseSensitive.Variables.GetVirtualPropertyValueInternal<int>("Length", "hello"), Is.EqualTo(5));
+                Assert.Throws<NullReferenceException>(() => caseSensitive.Variables.GetVirtualPropertyValueInternal<int>("Length", null!));
+            }
+
+            var caseInsensitive = new ExpressionContext();
+            caseInsensitive.Options.CaseSensitive = false;
+            var bag = new VirtualPropertyBag(7);
+            caseInsensitive.Variables["v"] = bag;
+
+            var compiledVirtual = caseInsensitive.CompileGeneric<int>("v.dynamiccount");
+            // Changing CaseSensitive on the template context after compilation must not break the already-compiled expression.
+            caseInsensitive.Options.CaseSensitive = true;
+            caseInsensitive.Variables["v"] = bag;
+            Assert.That(compiledVirtual.Evaluate(), Is.EqualTo(7));
+
+            // Removing the descriptor at runtime throws a property-specific ArgumentException.
+            bag.ExposeProperty = false;
+            var runtimeMissing = Assert.Throws<ArgumentException>(() => compiledVirtual.Evaluate());
+            Assert.That(runtimeMissing?.Message, Does.Contain("dynamiccount").And.Contain(nameof(VirtualPropertyBag)));
+        }
+
+        [System.ComponentModel.TypeDescriptionProvider(typeof(VirtualPropertyBagProvider))]
+        public sealed class VirtualPropertyBag : System.ComponentModel.CustomTypeDescriptor
+        {
+            public int Value { get; }
+            public bool ExposeProperty { get; set; } = true;
+
+            public VirtualPropertyBag(int value) => Value = value;
+
+            public override System.ComponentModel.PropertyDescriptorCollection GetProperties()
+            {
+                if (!ExposeProperty)
+                {
+                    return System.ComponentModel.PropertyDescriptorCollection.Empty;
+                }
+
+                return new System.ComponentModel.PropertyDescriptorCollection(new System.ComponentModel.PropertyDescriptor[]
+                {
+                    new DynamicCountDescriptor()
+                });
+            }
+        }
+
+        private sealed class VirtualPropertyBagProvider : System.ComponentModel.TypeDescriptionProvider
+        {
+            private static readonly System.ComponentModel.ICustomTypeDescriptor TypeDescriptorInstance = new StaticBagDescriptor();
+
+            public override System.ComponentModel.ICustomTypeDescriptor GetTypeDescriptor(Type objectType, object? instance)
+            {
+                return instance as System.ComponentModel.ICustomTypeDescriptor ?? TypeDescriptorInstance;
+            }
+
+            private sealed class StaticBagDescriptor : System.ComponentModel.CustomTypeDescriptor
+            {
+                public override System.ComponentModel.PropertyDescriptorCollection GetProperties()
+                {
+                    return new System.ComponentModel.PropertyDescriptorCollection(new System.ComponentModel.PropertyDescriptor[]
+                    {
+                        new DynamicCountDescriptor()
+                    });
+                }
+            }
+        }
+
+        private sealed class DynamicCountDescriptor : System.ComponentModel.PropertyDescriptor
+        {
+            public DynamicCountDescriptor() : base("DynamicCount", null) { }
+            public override Type ComponentType => typeof(VirtualPropertyBag);
+            public override bool IsReadOnly => true;
+            public override Type PropertyType => typeof(int);
+            public override bool CanResetValue(object component) => false;
+            public override object GetValue(object? component) => ((VirtualPropertyBag)component!).Value;
+            public override void ResetValue(object component) => throw new NotSupportedException();
+            public override void SetValue(object? component, object? value) => throw new NotSupportedException();
+            public override bool ShouldSerializeValue(object component) => false;
+        }
+
         public interface IBaseRedecl { object Prop { get; } object Method(int x); object this[int i] { get; } }
         public interface IRedeclaringInterface : IBaseRedecl
         {

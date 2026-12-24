@@ -251,7 +251,12 @@ namespace Flee.PublicTypes
 
         internal static MethodInfo GetVirtualPropertyLoadMethod(Type returnType)
         {
-            MethodInfo mi = typeof(VariableCollection).GetMethod("GetVirtualPropertyValueInternal", BindingFlags.Public | BindingFlags.Instance);
+            MethodInfo mi = typeof(VariableCollection).GetMethod(
+                "GetVirtualPropertyValueInternal",
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
+                null,
+                new[] { typeof(string), typeof(object), typeof(bool) },
+                null);
             mi = mi.MakeGenericMethod(returnType);
             return mi;
         }
@@ -307,8 +312,23 @@ namespace Flee.PublicTypes
 
         public T GetVirtualPropertyValueInternal<T>(string name, object component)
         {
+            return GetVirtualPropertyValueInternal<T>(name, component, !_myContext.Options.CaseSensitive);
+        }
+
+        internal T GetVirtualPropertyValueInternal<T>(string name, object component, bool ignoreCase)
+        {
+            if (component == null)
+            {
+                throw new NullReferenceException();
+            }
+
             PropertyDescriptorCollection coll = TypeDescriptor.GetProperties(component);
-            PropertyDescriptor pd = coll.Find(name, true);
+            PropertyDescriptor? pd = coll.Find(name, ignoreCase);
+
+            if (pd == null)
+            {
+                throw new ArgumentException($"Property '{name}' was not found on type '{component.GetType().Name}'.", nameof(name));
+            }
 
             object value = pd.GetValue(component);
             ValidateSetValueType(typeof(T), value);
