@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using Flee.PublicTypes;
 using NUnit.Framework;
 
@@ -54,6 +56,37 @@ namespace Flee.Test.ExpressionTests
             var expression = context.CompileDynamic($"\"{text}\" + \"end\"");
             Assert.That(expression.Evaluate(), Is.EqualTo(text + "end"));
             Assert.That(context.CompileDynamic("\"short\"").Evaluate(), Is.EqualTo("short"));
+        }
+
+        [Test]
+        public void LongBacktrackingInputsDoNotOverflowStack()
+        {
+            Exception? threadFailure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var context = new ExpressionContext();
+
+                    var longIntError = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(new string('1', 20000)));
+                    Assert.That(longIntError!.Reason, Is.EqualTo(CompileExceptionReason.ConstantOverflow));
+
+                    var unterminatedStringError = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("\"" + new string('a', 20000)));
+                    Assert.That(unterminatedStringError!.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
+                }
+                catch (Exception ex)
+                {
+                    threadFailure = ex;
+                }
+            }, maxStackSize: 512 * 1024);
+
+            thread.Start();
+            thread.Join();
+
+            if (threadFailure != null)
+            {
+                throw threadFailure;
+            }
         }
     }
 }

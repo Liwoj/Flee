@@ -48,7 +48,24 @@ namespace Flee.Parsing
         private readonly int _max;
         private readonly RepeatType _type;
         private int _matchStart;
-        private BitArray _matches;
+        private BitArray? _matches;
+        private List<int>? _matchLengths;
+
+        private readonly struct MatchFrame
+        {
+            public readonly int Start;
+            public readonly int Length;
+            public readonly int Count;
+            public readonly int Attempt;
+
+            public MatchFrame(int start, int length, int count, int attempt)
+            {
+                Start = start;
+                Length = length;
+                Count = count;
+                Attempt = attempt;
+            }
+        }
 
         public RepeatElement(Element elem,
                              int min,
@@ -69,6 +86,7 @@ namespace Flee.Parsing
             this._type = type;
             this._matchStart = -1;
             this._matches = null;
+            this._matchLengths = null;
         }
 
         public override object Clone()
@@ -88,6 +106,7 @@ namespace Flee.Parsing
             {
                 _matchStart = -1;
                 _matches = null;
+                _matchLengths = null;
             }
             switch (_type)
             {
@@ -120,23 +139,17 @@ namespace Flee.Parsing
             if (_matchStart != start)
             {
                 _matchStart = start;
-                _matches = new BitArray(10);
-                FindMatches(m, buffer, start, 0, 0, 0);
+                _matches = new BitArray(16);
+                FindMatches(m, buffer, start);
+                BuildMatchLengths();
             }
 
-            // Find first non-skipped match
-            for (int i = _matches.Count - 1; i >= 0; i--)
+            // Find first non-skipped match (longest first)
+            if (_matchLengths == null || skip < 0 || skip >= _matchLengths.Count)
             {
-                if (_matches[i])
-                {
-                    if (skip == 0)
-                    {
-                        return i;
-                    }
-                    skip--;
-                }
+                return -1;
             }
-            return -1;
+            return _matchLengths[_matchLengths.Count - 1 - skip];
         }
 
         private int MatchReluctant(Matcher m,
@@ -147,23 +160,17 @@ namespace Flee.Parsing
             if (_matchStart != start)
             {
                 _matchStart = start;
-                _matches = new BitArray(10);
-                FindMatches(m, buffer, start, 0, 0, 0);
+                _matches = new BitArray(16);
+                FindMatches(m, buffer, start);
+                BuildMatchLengths();
             }
 
-            // Find first non-skipped match
-            for (int i = 0; i < _matches.Count; i++)
+            // Find first non-skipped match (shortest first)
+            if (_matchLengths == null || skip < 0 || skip >= _matchLengths.Count)
             {
-                if (_matches[i])
-                {
-                    if (skip == 0)
-                    {
-                        return i;
-                    }
-                    skip--;
-                }
+                return -1;
             }
-            return -1;
+            return _matchLengths[skip];
         }
 
         private int MatchPossessive(Matcher m,
@@ -196,56 +203,81 @@ namespace Flee.Parsing
             }
         }
 
+        private void SetMatch(int length)
+        {
+            BitArray matches = _matches!;
+            if (matches.Length <= length)
+            {
+                int newLength = matches.Length < 16 ? 16 : matches.Length;
+                while (newLength <= length)
+                {
+                    newLength = newLength > Int32.MaxValue / 2 ? length + 1 : newLength * 2;
+                }
+                matches.Length = newLength;
+            }
+            matches[length] = true;
+        }
+
+        private void BuildMatchLengths()
+        {
+            BitArray matches = _matches!;
+            _matchLengths = new List<int>();
+            for (int i = 0; i < matches.Count; i++)
+            {
+                if (matches[i])
+                {
+                    _matchLengths.Add(i);
+                }
+            }
+        }
+
         private void FindMatches(Matcher m,
                                  ReaderBuffer buffer,
-                                 int start,
-                                 int length,
-                                 int count,
-                                 int attempt)
+                                 int initialStart)
         {
-            int subLength;
+            var stack = new Stack<MatchFrame>();
+            stack.Push(new MatchFrame(initialStart, 0, 0, 0));
 
-            // Check match ending here
-            if (count > _max)
+            while (stack.Count > 0)
             {
-                return;
-            }
-            if (_min <= count && attempt == 0)
-            {
-                if (_matches.Length <= length)
+                MatchFrame frame = stack.Pop();
+
+                // Check match ending here
+                if (frame.Count > _max)
                 {
-                    _matches.Length = length + 10;
+                    continue;
                 }
-                _matches[length] = true;
-            }
-
-            // Check element match
-            subLength = _elem.Match(m, buffer, start, attempt);
-            if (subLength < 0)
-            {
-                return;
-            }
-            else if (subLength == 0)
-            {
-                if (_min == count + 1)
+                if (_min <= frame.Count && frame.Attempt == 0)
                 {
-                    if (_matches.Length <= length)
+                    SetMatch(frame.Length);
+                }
+
+                // Check element match
+                int subLength = _elem.Match(m, buffer, frame.Start, frame.Attempt);
+                if (subLength < 0)
+                {
+                    continue;
+                }
+                else if (subLength == 0)
+                {
+                    if (_min == frame.Count + 1)
                     {
-                        _matches.Length = length + 10;
+                        SetMatch(frame.Length);
                     }
-                    _matches[length] = true;
+                    continue;
                 }
-                return;
-            }
 
-            // Find alternative and subsequent matches
-            FindMatches(m, buffer, start, length, count, attempt + 1);
-            FindMatches(m,
-                        buffer,
-                        start + subLength,
-                        length + subLength,
-                        count + 1,
-                        0);
+                // Push subsequent match first so alternative attempt is processed first,
+                // matching the original recursive traversal order.
+                stack.Push(new MatchFrame(frame.Start + subLength,
+                                          frame.Length + subLength,
+                                          frame.Count + 1,
+                                          0));
+                stack.Push(new MatchFrame(frame.Start,
+                                          frame.Length,
+                                          frame.Count,
+                                          frame.Attempt + 1));
+            }
         }
 
         public override void PrintTo(TextWriter output, string indent)
