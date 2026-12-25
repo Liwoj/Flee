@@ -32,17 +32,14 @@ namespace Flee.ExpressionElements
 {
     internal class ArithmeticElement : BinaryExpressionElement
     {
-        private static MethodInfo _ourPowerMethodInfo;
-        private static MethodInfo _ourStringConcatMethodInfo;
-        private static MethodInfo _ourObjectConcatMethodInfo;
-        private BinaryArithmeticOperation _myOperation;
+        private static readonly MethodInfo OurPowerMethodInfo =
+            typeof(Math).GetMethod(nameof(Math.Pow), new[] { typeof(double), typeof(double) })!;
+        private static readonly MethodInfo OurStringConcatMethodInfo =
+            typeof(string).GetMethod(nameof(string.Concat), new[] { typeof(string), typeof(string) })!;
+        private static readonly MethodInfo OurObjectConcatMethodInfo =
+            typeof(string).GetMethod(nameof(string.Concat), new[] { typeof(object), typeof(object) })!;
 
-        public ArithmeticElement()
-        {
-            _ourPowerMethodInfo = typeof(Math).GetMethod("Pow", BindingFlags.Public | BindingFlags.Static);
-            _ourStringConcatMethodInfo = typeof(string).GetMethod("Concat", new Type[] { typeof(string), typeof(string) }, null);
-            _ourObjectConcatMethodInfo = typeof(string).GetMethod("Concat", new Type[] { typeof(object), typeof(object) }, null);
-        }
+        private BinaryArithmeticOperation _myOperation;
 
         protected override void GetOperation(object operation)
         {
@@ -262,7 +259,7 @@ namespace Flee.ExpressionElements
             }
             else
             {
-                ilg.Emit(OpCodes.Call, _ourPowerMethodInfo);
+                ilg.Emit(OpCodes.Call, OurPowerMethodInfo);
             }
         }
 
@@ -327,13 +324,13 @@ namespace Flee.ExpressionElements
             // Pick the most specific concat method
             if (this.AreBothChildrenOfType(typeof(string)) == true)
             {
-                concatMethodInfo = _ourStringConcatMethodInfo;
+                concatMethodInfo = OurStringConcatMethodInfo;
                 argType = typeof(string);
             }
             else
             {
                 Debug.Assert(this.IsEitherChildOfType(typeof(string)), "one child must be a string");
-                concatMethodInfo = _ourObjectConcatMethodInfo;
+                concatMethodInfo = OurObjectConcatMethodInfo;
                 argType = typeof(object);
             }
 
