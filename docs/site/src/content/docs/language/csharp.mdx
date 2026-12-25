@@ -1,0 +1,184 @@
+---
+title: FleeNext for C# developers
+description: Translate a C# pricing rule and check how operators, types, imports and culture affect the result.
+---
+
+import CSharpComparisons from '@components/CSharpComparisons.astro';
+import CompareExamples from '@components/CompareExamples.astro';
+import functions from '@examples/language/functions.json';
+import culture from '@examples/language/culture.json';
+
+FleeNext is a statically typed expression language for .NET. It has its
+own grammar and conversion rules. It compiles a single expression to
+.NET intermediate language (IL), so you can evaluate it repeatedly
+with different .NET objects and values.
+
+## Translating a C# expression
+
+Give members a 10% discount when their [order](../functions/#application-defined-functions-and-objects)
+includes tea. Otherwise, charge the original amount.
+
+<CSharpComparisons section="translation" />
+
+Member access and decimal arithmetic carry over unchanged. Replace
+`&&` with `and` and the conditional operator with `if`. The list's
+`Contains` method still works. Here we use [in](../collections/#membership-in-collections)
+to express the same test.
+
+:::caution[Same syntax, different meaning]
+`2 ^ 3` compiles in both languages. C# returns `1` (XOR).
+FleeNext returns `8` (exponentiation). Write `2 xor 3` to get the C# result.
+:::
+
+## Syntax at a glance
+
+### Familiar syntax
+
+| Operation | C# and FleeNext |
+| --- | --- |
+| Property access | `order.Amount` |
+| Method call | `name.Trim()` |
+| List indexing | `order.Items[0]` |
+| Dictionary lookup | `prices[key]` |
+| Decimal arithmetic | `order.Amount * 0.9m` |
+
+### Different syntax
+
+| Operation | C# | FleeNext |
+| --- | --- | --- |
+| [Equality](../comparison/) | `a == b` | `a = b` |
+| Inequality | `a != b` | `a <> b` |
+| Short-circuit AND | `a && b` | `a and b` |
+| Short-circuit OR | <code>a &#124;&#124; b</code> | `a or b` |
+| Logical negation | `!a` | `not a` |
+| [Bitwise AND](../bits/) | `a & b` | `a and b` |
+| Bitwise OR | <code>a &#124; b</code> | `a or b` |
+| Exclusive OR | `a ^ b` | `a xor b` |
+| Bitwise complement | `~a` | `not a` |
+| [Power](../arithmetic/#exponentiation) | `Math.Pow(a, b)` | `a ^ b` (check the result type) |
+| [Conditional](../conditional/) | `test ? a : b` | `if(test, a, b)` |
+| Null comparison | `name == null` | `name = null` |
+| Null fallback | `name?.Length ?? 0` | `if(name = null, 0, name.Length)` |
+| [Conversion](../conversions/) | `(float)x` | `cast(x, single)` |
+| [List membership](../collections/#membership-in-collections) | `items.Contains(x)` | `x in items` |
+| [Dictionary key](../collections/#dictionaries) | `prices.ContainsKey(key)` | `key in prices` |
+
+## Results and types
+
+The examples use the default numeric settings and invariant culture.
+Check the result type even when the values agree. It can change the
+next operation or select a different [overload](../functions/#overloads).
+
+<CSharpComparisons section="results" />
+
+### Numeric promotion
+
+- **Powers and division.** `Math.Pow` returns `Double`. Here `3 ^ 2` returns
+  `Int32`, so [integer division](../arithmetic/#integer-division) drops the
+  fraction. Use `3 ^ 2 / 2.0` to get `4.5`, or keep `Math.Pow(3, 2) / 2`
+  if the application exposes `Math`.
+- **Integer constants.** C# can convert the constant `2` to `uint`.
+  FleeNext [promotes](../conversions/#numeric-promotion) `UInt32` and `Int32`
+  to `Int64`. Use `1U + 2U` to keep `UInt32`.
+- **Conditional branches.** Each [if](../conditional/#result-type-selection)
+  needs compatible branch types. Use `if(true, 1U, 2U)` for the C# result
+  type or `if(true, 1U, 2L)` for `Int64`.
+- **Bitwise complement.** C# promotes `byte` to `int` before `~`.
+  FleeNext [complements eight bits](../bits/#bitwise-not) for a `Byte`.
+  Write `not cast(mask, int)` to complement all 32 bits.
+
+### Operator precedence
+
+C# groups `1 | (2 ^ 3)`. FleeNext groups `(1 or 2) xor 3`.
+Write `1 or (2 xor 3)` to preserve the C# result.
+
+Also check [negation](../precedence/). FleeNext reads `not price = 0`
+as `not (price = 0)`. The equivalent C# expression is `!(price == 0)`.
+
+### Short-circuit evaluation
+
+For integers, `and` and `or` are bitwise. For Booleans they behave like
+C# `&&` and `||`. C# also allows `&` and `|` on Booleans to evaluate
+both operands. Replacing those operators can skip a method call or
+prevent an exception.
+
+<CSharpComparisons section="guards" />
+
+Put the guard first. In the first row C# evaluates the division because
+it uses `&`. FleeNext skips it. In the second row both expressions divide
+before checking `n`. To guard the C# division, use `n != 0 && 10 / n > 1`.
+
+## Type names and literals
+
+Most [built-in cast names](../conversions/#built-in-type-names) match
+C# aliases. Watch for `bool` and `float`.
+
+| .NET type | C# | FleeNext |
+| --- | --- | --- |
+| `Boolean` | `bool` | `boolean` |
+| `Single` | `float` | `single` |
+| `Int32` | `int` | `int` |
+| `Double` | `double` | `double` |
+| `Decimal` | `decimal` | `decimal` |
+
+FleeNext also has [date and duration literals](../dates/).
+With invariant culture, `#12/24/2026#` is a `DateTime` and
+`##01:30#` is a `TimeSpan` of one hour and thirty minutes.
+
+## Names and imports
+
+Local C# variables and `using` directives do not carry over. The host
+provides names through the expression context. Variable types must be
+known at compilation. Values can change between evaluations.
+
+The same function can appear directly or under a prefix. Here the
+columns show three [import scopes](../functions/#namespaces).
+
+<CompareExamples columns={{
+  'No imports': functions.groups.plain,
+  'System.Math': functions.groups.calls,
+  'System.Math as math': functions.groups.prefix
+}} expressions={['sqrt(81)', 'math.sqrt(81)']} />
+
+## Where C# syntax stops
+
+| C# feature | FleeNext approach |
+| --- | --- |
+| Local declarations and assignment | Use inputs supplied by the host. `=` tests equality. |
+| Statements, blocks and `return` | Write a single expression. Omit the trailing semicolon. |
+| `if` statement | Choose a value with `if(condition, a, b)`. Only the selected branch runs. |
+| `?.` and `??` | Use an explicit [null check](../comparison/#null-references) with `if`. |
+| Lambda syntax such as `items.Any(x => x.Price > 0)` | Call a method the host exposes, such as `order.HasPricedItems()`. |
+| Object initializers | Read an existing object supplied by the host. |
+| `using` directives | Use names available in the expression context. |
+
+## Settings to check before porting
+
+| [Setting](../settings/) | Default | Effect |
+| --- | --- | --- |
+| `CaseSensitive` | `false` | `price` and `PRICE` can name the same input. |
+| `StringComparison` | `Ordinal` | String equality is independent of name lookup. |
+| `Checked` | `false` | Integer addition can wrap without an exception. |
+| `IntegersAsDoubles` | `false` | Enabling it changes `7 / 2` from `3` to `3.5`. |
+| `RealLiteralDataType` | `Double` | The host can choose `Decimal` or `Single` for `1.5`. |
+| `ParseCulture` | Current culture | Separators and date patterns can vary between environments. |
+
+The following expression compiles under both conventions. With a decimal
+point the list contains two integers. With a decimal comma it contains
+one number, `1.2`.
+
+<CompareExamples columns={{
+  'Decimal point': culture.groups.samePoint,
+  'Decimal comma': culture.groups.sameComma
+}} expressions={['1 in (1,2)']} />
+
+For stored expressions, agree on [parsing conventions](../culture/#writing-portable-formulas)
+across environments. Use invariant culture for invariant syntax or a
+specific culture for localized expressions.
+
+## Related topics
+
+- [Writing expressions](../overview/) explains how to read the examples.
+- [Strings and characters](../strings/#expressions-inside-c-strings) covers escaping inside C# source.
+- [Variables](../../developer-guide/variables/) shows how the host supplies input types and values.
+- [Your first expression](../../getting-started/first-expression/) walks through compilation and evaluation.

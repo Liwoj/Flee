@@ -1,0 +1,174 @@
+---
+title: Numeric types and conversions
+description: Look up arithmetic result types, convert values with cast and avoid overflow or lost precision.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/conversions.json';
+
+import ExampleTable from '@components/ExampleTable.astro';
+import PromotionMatrix from '@components/PromotionMatrix.astro';
+
+## Implicit and explicit conversions
+
+A conversion changes the type used to represent a value. In the first
+two rows, the compiler converts the integer automatically so it can add
+the two numbers. This is an **implicit conversion**. In the last two
+rows, `cast` requests an **explicit conversion**.
+
+<Examples group={data.groups.intro} />
+
+## Numeric promotion
+
+:::caution[Integer constants can produce a different type in C#]
+In C#, `var total = 1U + 2` gives a `uint` because the constant `2`
+can convert to `uint`. FleeNext promotes the two operand types to
+`Int64`. Both sums are `3`, but a later call may select a different
+[overload](../functions/#overloads).
+:::
+
+For arithmetic, the compiler looks for a type that both operands can
+use. This process is called **numeric promotion**. It considers the
+types even when the particular values look harmless.
+
+<Examples group={data.groups.mix} />
+
+For example, `UInt32` and `Int32` both fit in `Int64`. No integer type
+covers the full ranges of `UInt64` and a signed integer. Adding `1UL`
+to `1` therefore fails even though both values are positive.
+
+### Smaller integer types
+
+Adding two `Byte` values produces an `Int32`. The sum below exceeds
+the largest byte value, 255, but fits easily in the result type.
+
+<Examples group={data.groups.small} />
+
+### Promotion matrix
+
+Find the left operand in the first column and the right operand across
+the top. The cell gives the result type for `+`, `-`, `*`, `/` and `%`.
+A dash means the combination fails to compile with
+[TypeMismatch](../diagnostics/#typemismatch). Scroll horizontally to
+see all columns.
+
+<PromotionMatrix />
+
+The matrix includes `Char` because some arithmetic operations use its
+numeric code. It covers the built-in types shown here. [Powers](../arithmetic/#exponentiation),
+[shifts](../bits/#operand-and-result-types) and [conditional expressions](../conditional/#result-type-selection)
+have their own rules.
+
+## Explicit conversions with cast
+
+Write `cast(value, type)` for the C# conversion `(type)value`. The first argument can be an expression.
+The second is a type name without quotes.
+
+### Built-in type names
+
+| Type name in an expression | .NET type |
+| --- | --- |
+| `boolean` | `Boolean` |
+| `byte` | `Byte` |
+| `sbyte` | `SByte` |
+| `short` | `Int16` |
+| `ushort` | `UInt16` |
+| `int` | `Int32` |
+| `uint` | `UInt32` |
+| `long` | `Int64` |
+| `ulong` | `UInt64` |
+| `single` | `Single` |
+| `double` | `Double` |
+| `decimal` | `Decimal` |
+| `char` | `Char` |
+| `string` | `String` |
+| `object` | `Object` |
+
+Use the names in the left column. For example, the built-in names for
+`Single` and `Int32` are `single` and `int`. The application can make
+additional names available.
+
+<Examples group={data.groups.names} />
+
+## Convert before the operation
+
+<Examples group={data.groups.timing} />
+
+Convert the numerator before dividing to keep the fraction. Converting
+the quotient changes its type after [integer division](../arithmetic/#integer-division)
+has already discarded the fraction. The same timing matters when
+[preventing overflow](../arithmetic/#preventing-overflow-with-wider-types).
+
+## Fractional values and truncation
+
+Converting a `Double` within range to `int` discards the fractional
+part toward zero. Compare the positive and negative inputs below.
+
+<ExampleTable table={data.tables.truncate} />
+
+If you need to round to the nearest integer, use a rounding function
+provided by the application and check how it handles halfway values.
+
+## Narrowing conversions and overflow
+
+A narrower integer type has a smaller range. A `Byte` can hold values
+from 0 to 255. Under the default settings, converting an integer to
+`byte` keeps the lowest eight bits.
+
+<Examples group={data.groups.narrow} />
+
+With [Checked](../settings/#checked) enabled, the same
+out-of-range integer conversions fail during evaluation.
+
+<Examples group={data.groups.checked} />
+
+These examples describe conversions between integer types. Other
+types can have different overflow rules.
+
+## Loss of precision
+
+A value can fit within the range of a type and still lose precision.
+A `Single` can represent 16,777,216 exactly, but the next whole number
+falls between two representable values.
+
+<Examples group={data.groups.precision} />
+
+The inner conversion loses one unit. Converting back to `int` cannot
+recover it. Keep identifiers and exact counts in integer types.
+
+## Decimal and floating-point conversions
+
+Choose which representation to use before mixing `Decimal` with
+`Single` or `Double`. The two successful expressions below produce the
+same numeric value but use different types for the addition.
+
+<Examples group={data.groups.decimal} />
+
+For amounts that require [decimal arithmetic](../arithmetic/#decimal-arithmetic),
+prefer decimal inputs from the start. Converting a floating-point
+result cannot undo precision already lost in an earlier calculation.
+
+## Characters, strings and Boolean values
+
+The character `'A'` has the numeric code 65. The first two conversions
+go from the character to its code and back.
+
+<Examples group={data.groups.characters} />
+
+**Parsing** reads a value from text. **Formatting** writes a value as
+text. For either task, use an appropriate function supplied by the
+application. A cast does neither. To turn a Boolean into a number,
+choose the values explicitly with [if](../conditional/).
+
+## Reference types and custom conversions
+
+A reference conversion changes which members the compiler can see.
+Here the inner cast treats the string as an `object`. The outer cast
+makes the string's `Length` property available again.
+
+<Examples group={data.groups.reference} />
+
+The actual object must support the requested type at evaluation time.
+Array type names use a trailing `[]`. The application controls which
+additional types are available. Custom types can supply conversion
+operators. Conversions also affect [overload selection](../functions/#overloads).

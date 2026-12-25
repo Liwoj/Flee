@@ -1,0 +1,161 @@
+---
+title: Dates and durations
+description: Write dates and durations, calculate elapsed time and check whether an order arrived on time.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/dates.json';
+
+import ExampleTable from '@components/ExampleTable.astro';
+
+## Dates versus durations
+
+FleeNext adds literal syntax for `System.DateTime` and `System.TimeSpan`.
+Once parsed, these values expose the same .NET members you use in C#.
+For a delivery deadline, add a `TimeSpan` to the order's `DateTime`.
+
+| Type | Meaning | Example |
+| --- | --- | --- |
+| `DateTime` | A particular date and time | `#12/24/2026#` |
+| `TimeSpan` | An amount of elapsed time | `##01:30#` |
+
+The tables display dates in year-month-day order, followed by `T` and
+the time. The application determines how you enter dates in an expression.
+
+## Date literals
+
+Enclose a date in single hash marks. The examples below use the invariant
+pattern `MM/dd/yyyy`. Write two digits each for the month and day and
+four for the year. A date without a time represents midnight.
+
+<Examples group={data.groups.calendar} />
+
+February 29 exists in 2024 but not in 2026. A valid calendar date can
+also fail to compile if the order or number of digits differs from the
+expected pattern.
+
+### Date formats and culture
+
+The [parse culture](../culture/#dates) normally supplies the date pattern.
+The application can override it with `DateTimeFormat`. Compare the month
+and day in the first two results.
+
+<Examples group={data.groups.monthFirst} />
+
+<Examples group={data.groups.dayFirst} />
+
+The same expression means March 4 in the first application and April 3
+in the second. A year-first pattern avoids this ambiguity.
+
+<Examples group={data.groups.iso} />
+
+To include a time, the application's pattern must also include it.
+Here `HH` is the hour on a 24-hour clock and `mm` is the minute.
+
+<Examples group={data.groups.clock} />
+
+## Duration literals
+
+Start a duration with two hash marks and end it with one. Write
+two digits for each of the hours, minutes and seconds. Use a day
+count followed by a point for longer spans.
+
+| Format | Example | Duration |
+| --- | --- | --- |
+| `##hh:mm#` | `##01:30#` | 1 hour, 30 minutes |
+| `##hh:mm:ss#` | `##01:30:45#` | 1 hour, 30 minutes, 45 seconds |
+| `##hh:mm:ss.fff#` | `##00:00:00.500#` | 500 milliseconds |
+| `##d.hh:mm#` | `##1.02:30#` | 1 day, 2 hours, 30 minutes |
+| `##d.hh:mm:ss#` | `##1.02:30:00#` | 26 hours, 30 minutes |
+
+After the seconds, a point and one to seven digits specify a fraction
+of a second. The result column includes seconds even if you omit them.
+
+<Examples group={data.groups.spans} />
+
+### Negative durations
+
+Put the minus sign before the opening hash marks.
+
+<Examples group={data.groups.negative} />
+
+### Durations of a day or more
+
+The hours field must be between 00 and 23, even when you include seconds.
+For 24 hours, write `##1.00:00:00#`. For 25 hours, write `##1.01:00:00#`.
+
+<Examples group={data.groups.hours} />
+
+## Date and duration arithmetic
+
+| Operation | Result |
+| --- | --- |
+| `DateTime + TimeSpan` | A later date for a positive duration |
+| `DateTime - TimeSpan` | An earlier date for a positive duration |
+| `DateTime - DateTime` | Elapsed time as a `TimeSpan` |
+| `TimeSpan + TimeSpan` | Combined duration |
+| `TimeSpan - TimeSpan` | Difference between durations |
+
+<Examples group={data.groups.arithmetic} />
+
+Adding two dates has no defined meaning. To add one day to a date,
+use a duration or call `AddDays(1)`. A bare number does not specify
+a unit of time.
+
+## Reading date and time components
+
+The application supplies the time the order was placed. Use a dot
+to read a property of that `DateTime` value.
+
+<Examples group={data.groups.components} />
+
+`Date` keeps the calendar date and sets the clock to midnight.
+`TimeOfDay` gives the duration since midnight.
+
+## Duration components versus totals
+
+For a parking stay of one day, two hours and thirty minutes, how many
+hours should you charge for?
+
+<Examples group={data.groups.totals} />
+
+`Hours` gives just the hours remaining after the whole days have been
+counted. `TotalHours` includes those days and the fractional hour.
+Use **26.5 hours** as the elapsed time before applying a billing rule.
+
+## Common date methods
+
+Methods such as `AddDays` return a new date and leave `placed` unchanged.
+
+<Examples group={data.groups.methods} />
+
+Adding one calendar month to January 31 lands on February 28, the last
+day of that month in 2026. Adding 30 days lands on March 2 instead.
+
+## Comparing dates and calculating deadlines
+
+Compare dates to find out which comes first. Compare durations to find
+out which lasts longer.
+
+<Examples group={data.groups.compare} />
+
+For our order, add the delivery window to the time the order was placed.
+The application supplies `limit` as a `TimeSpan` of two days.
+
+<Examples group={data.groups.deadline} />
+
+The deadline is December 26 at 16:30. The second row compares it with
+midnight at the start of that day. The third compares calendar dates only.
+
+### Checking delivery against the exact deadline
+
+Use `<=` to include deliveries made exactly at the deadline. The order
+time and delivery window stay fixed as the delivery time changes.
+
+<ExampleTable table={data.tables.delivery} />
+
+### Comparing dates without the time component
+
+If the rule allows delivery at any time on the due date, compare
+`delivered.Date <= (placed + limit).Date`. The last delivery above
+would then qualify. Keep the time component for a strict 48-hour limit.

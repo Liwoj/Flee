@@ -1,110 +1,164 @@
 ---
-title: Arithmetic and precedence
-description: See which operation runs first, how to keep a fraction and when integer arithmetic can fail.
+title: Arithmetic
+description: Calculate powers and remainders, keep fractional results and handle division by zero and overflow.
 ---
 
 import Examples from '@components/Examples.astro';
-import arithmetic from '@examples/language/arithmetic.json';
+import data from '@examples/language/arithmetic.json';
 
 ## Arithmetic operators
 
-<Examples group={arithmetic.groups.operators} />
+<Examples group={data.groups.operators} />
 
-The percent sign gives the remainder after division. The caret raises a
-number to a power. If you know C#, watch out for `^` here. FleeNext uses
-the keyword `xor` for exclusive OR.
-
-## Operator precedence
-
-Read these groups from highest to lowest priority.
-
-| Priority | Operators | Meaning |
-| --- | --- | --- |
-| 1 | unary `-` | Negate a value |
-| 2 | `^` | Raise to a power |
-| 3 | `*`, `/`, `%` | Multiply, divide or take the remainder |
-| 4 | `+`, binary `-` | Add or subtract |
-
-### Grouping with parentheses
-
-Multiplication binds more tightly than addition. Operators on the same
-line of the table group from left to right. In the third row below,
-division comes before multiplication. Parentheses change the grouping.
-
-<Examples group={arithmetic.groups.precedence} />
-
-### Exponentiation and unary negation
-
-FleeNext groups successive powers from the left. To raise 2 to the power
-of 9, put parentheses around the exponent `3 ^ 2`. In this example,
-computing the exponent also changes the result type to `Double`.
-
-<Examples group={arithmetic.groups.powers} />
-
-The minus sign in `-2 ^ 2` belongs to the base, so the square is positive.
-To negate the square, write `-(2 ^ 2)`. Use explicit parentheses when
-transferring a formula from another system.
+:::caution[The caret means exponentiation]
+C# evaluates `2 ^ 3` as XOR and returns `1`. FleeNext raises 2 to the
+third power and returns `8`. Use [xor](../bits/#xor-versus-exponentiation)
+for exclusive OR.
+:::
 
 ## Integer division
 
-Division of two integers discards the fractional part toward zero.
-To keep the fraction, give at least one operand a fractional type.
-Use a decimal point for a `Double` with the default settings or the
-`m` suffix for a `Decimal`.
+As in C#, integer division truncates toward zero. For example, `-7 / 2` gives `-3`.
 
-<Examples group={arithmetic.groups.division} />
+### Keeping the fractional part
 
-### When the host changes the defaults
+Give at least one operand a fractional type **before** dividing.
+With the default settings, a decimal point gives you a `Double` and
+the `m` suffix gives you a `Decimal`.
 
-An application can enable `IntegersAsDoubles` before compilation.
-That changes how FleeNext reads integer literals, so even the unchanged
-formula below keeps the fraction.
+<Examples group={data.groups.division} />
 
-<Examples group={arithmetic.groups.fractions} />
+Compare the last two rows. Converting 7 to `Double` preserves the
+fraction. Converting the quotient changes its type after integer
+division has already discarded the fraction.
+
+### IntegersAsDoubles
+
+The application can enable [IntegersAsDoubles](../literals/#how-application-settings-affect-literals)
+before compilation. The same digits now represent `Double` values.
+This setting changes how the expression reads literals. Variables keep
+the types supplied by the application.
+
+<Examples group={data.groups.fractions} />
+
+## Remainder
+
+The percent sign (`%`) gives the remainder after division. For example,
+7 contains three complete groups of 2 with 1 left over. A nonzero
+remainder has the sign of the value on the left.
+
+<Examples group={data.groups.remainder} />
+
+The last row tests whether 12 is even. To check whether a quantity
+fills complete boxes of six, use `quantity % 6 = 0`.
+
+## Exponentiation
+
+The closest C# equivalent is `Math.Pow`, which returns a `Double`.
+FleeNext can also produce an integer result. See [operator precedence](../precedence/#exponentiation-and-unary-negation)
+for successive powers and negative bases.
+
+### Negative and fractional exponents
+
+A negative exponent takes the reciprocal. For example, `2 ^ -2`
+gives one divided by four. A power of one half gives the square root
+of a positive number.
+
+<Examples group={data.groups.powers} />
+
+The power operator does not accept a `Decimal` base. If exact decimal
+arithmetic matters, use multiplication for small positive whole powers,
+for example `2m * 2m * 2m`.
+
+### Result types
+
+With an `Int32` base, a nonnegative `Int32` literal exponent gives an
+`Int32` result. A variable or a calculated exponent such as `3 ^ 2`
+gives a `Double` result for the outer power.
+
+<Examples group={data.groups.exponents} />
+
+The first two powers have the same value. Dividing by 2 exposes the
+difference between the types. If you need the fraction in either case,
+divide by `2.0` under the default settings.
 
 ## Decimal arithmetic
+
+Use `Decimal` consistently for money, including the prices supplied by
+the application. An integer can participate in decimal division. Mixing
+a `Decimal` with a `Double` requires an [explicit conversion](../conversions/).
+
+<Examples group={data.groups.decimals} />
 
 In the [shipping example](../../getting-started/first-expression/), the
 carrier charges a flat fee of 3.00 plus 1.25 per kilogram. Only the weight
 should be multiplied by the rate. Both prices use the decimal suffix.
 
-<Examples group={arithmetic.groups.shipping} />
+<Examples group={data.groups.shipping} />
 
-The second formula adds the fee to the weight before multiplying.
+The second expression adds the fee to the weight before multiplying.
 It compiles, but it no longer describes the carrier's pricing rule.
 
 ## Division by zero
 
-<Examples group={arithmetic.groups.errors} />
+Integer and decimal division by zero throw `DivideByZeroException`.
+Floating-point arithmetic can produce a special value instead.
 
-The first expression is missing an operand, so compilation fails.
-The second compiles because the divisor has a known type. Integer division
-then fails when the divisor is zero.
+<Examples group={data.groups.zero} />
 
-The last expression evaluates only the selected branch of `if`. Use this
-fallback only if zero is a meaningful answer. Otherwise, report the invalid
-input to the caller.
+### Infinity and NaN
+
+- `Infinity` and `-Infinity` represent positive and negative infinity.
+  In these examples they come from dividing a nonzero `Double` by zero.
+- `NaN` means “not a number”. The floating-point quotient of zero
+  divided by zero and the floating-point remainder with a zero divisor
+  both produce `NaN`.
+
+### Guarding against zero
+
+<Examples group={data.groups.errors} />
+
+The first expression is incomplete. The second compiles because the divisor
+has a known type, then fails when its value is zero.
+
+The last expression evaluates only the selected branch of [if](../conditional/).
+Use this fallback only if zero is a meaningful answer. Otherwise, report
+the invalid input to the caller. For a Boolean test, you can also
+[use a short-circuit condition](../comparison/#short-circuit-evaluation).
 
 ## Arithmetic overflow
 
 Adding one to the largest `Int32` exceeds its range. With the default
 settings the result wraps to the smallest `Int32`.
 
-<Examples group={arithmetic.groups.unchecked} />
+<Examples group={data.groups.unchecked} />
 
-An application can set `Checked` before compiling the same formula.
-The addition then throws an exception during evaluation.
+### Checked arithmetic
 
-<Examples group={arithmetic.groups.checked} />
+With [Checked](../settings/#checked) enabled, the same addition throws
+an [OverflowException](../diagnostics/#overflowexception) during evaluation.
 
-### Unsigned 64-bit limit
+<Examples group={data.groups.checked} />
 
-The `UL` suffix selects `UInt64`. This is its largest value.
+Integer division has a special case even when overflow checking is off.
+Dividing the smallest `Int32` by −1 would give 2,147,483,648, which is
+one above the largest `Int32`.
 
-<Examples group={arithmetic.groups.limits} />
+<Examples group={data.groups.limit} />
+
+### Preventing overflow with wider types
+
+Use a wider type before the operation. Here `1L` supplies an `Int64`
+literal and `cast(count, long)` converts the input to `Int64`.
+
+<Examples group={data.groups.wider} />
+
+The last row converts the sum after it has already wrapped. Changing
+the type at that point preserves the incorrect value.
 
 ## Related topics
 
-See [Variables](../../developer-guide/variables/) for how an application
-supplies typed inputs and [Your first expression](../../getting-started/first-expression/)
-for the complete shipping calculation.
+- [Operator precedence](../precedence/) explains how operations group.
+- [Numeric types and conversions](../conversions/) covers mixed types.
+- [Variables](../../developer-guide/variables/) shows how an application supplies typed inputs.
+- [Your first expression](../../getting-started/first-expression/) includes the complete shipping calculation.

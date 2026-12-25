@@ -1,0 +1,107 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "why": {
+      "examples": [
+        { "expression": "7 / 2", "result": "3", "type": "Int32" },
+        { "expression": "7.0 / 2", "result": "3.5", "type": "Double" },
+        { "expression": "7m / 2", "result": "3.5", "type": "Decimal" },
+        { "expression": "2 + 3", "result": "5", "type": "Int32" },
+        { "expression": "\"2\" + 3", "result": "23", "type": "String" }
+      ]
+    },
+    "whole": {
+      "examples": [
+        { "expression": "-2147483648", "result": "-2147483648", "type": "Int32" },
+        { "expression": "2147483647", "result": "2147483647", "type": "Int32" },
+        { "expression": "2147483648", "result": "2147483648", "type": "UInt32" },
+        { "expression": "4294967296", "result": "4294967296", "type": "Int64" },
+        { "expression": "9223372036854775808", "result": "9223372036854775808", "type": "UInt64" },
+        { "expression": "18446744073709551615UL", "result": "18446744073709551615", "type": "UInt64" },
+        { "expression": "18446744073709551616UL", "compileError": "ConstantOverflow" }
+      ]
+    },
+    "integerSuffixes": {
+      "examples": [
+        { "expression": "42", "result": "42", "type": "Int32" },
+        { "expression": "42U", "result": "42", "type": "UInt32" },
+        { "expression": "42L", "result": "42", "type": "Int64" },
+        { "expression": "42UL", "result": "42", "type": "UInt64" },
+        { "expression": "42LU", "result": "42", "type": "UInt64" },
+        { "expression": "4294967296U", "result": "4294967296", "type": "UInt64" },
+        { "expression": "9223372036854775808L", "result": "9223372036854775808", "type": "UInt64" }
+      ]
+    },
+    "hex": {
+      "examples": [
+        { "expression": "0x2A", "result": "42", "type": "Int32" },
+        { "expression": "0xFF", "result": "255", "type": "Int32" },
+        { "expression": "0xFFu", "result": "255", "type": "UInt32" }
+      ]
+    },
+    "real": {
+      "examples": [
+        { "expression": "2.5", "result": "2.5", "type": "Double" },
+        { "expression": "2.5d", "result": "2.5", "type": "Double" },
+        { "expression": "2.5f", "result": "2.5", "type": "Single" },
+        { "expression": "2.50m", "result": "2.50", "type": "Decimal" },
+        { "expression": "2f", "result": "2", "type": "Single" },
+        { "expression": "2m", "result": "2", "type": "Decimal" },
+        { "expression": "2d", "compileError": "SyntaxError" },
+        { "expression": "2.0d", "result": "2", "type": "Double" }
+      ]
+    },
+    "precision": {
+      "examples": [
+        { "expression": "0.1 + 0.2 = 0.3", "result": "false", "type": "Boolean" },
+        { "expression": "0.1m + 0.2m = 0.3m", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "scientific": {
+      "examples": [
+        { "expression": "1.25e+2", "result": "125", "type": "Double" },
+        { "expression": "1.0e+3", "result": "1000", "type": "Double" },
+        { "expression": "1.0e-3", "result": "0.001", "type": "Double" },
+        { "expression": "1.0e3", "compileError": "SyntaxError" },
+        { "expression": "1e3", "compileError": "SyntaxError" }
+      ]
+    },
+    "truth": {
+      "examples": [
+        { "expression": "true", "result": "true", "type": "Boolean" },
+        { "expression": "false", "result": "false", "type": "Boolean" }
+      ]
+    },
+    "text": {
+      "examples": [
+        { "expression": "\"A\"", "result": "A", "type": "String" },
+        { "expression": "'A'", "result": "A", "type": "Char" }
+      ]
+    },
+    "missing": {
+      "examples": [
+        { "expression": "0", "result": "0", "type": "Int32" },
+        { "expression": "\"\"", "result": "", "type": "String" },
+        { "expression": "\"null\"", "result": "null", "type": "String" },
+        { "expression": "if(false, \"A\", null)", "result": null, "type": "String" }
+      ]
+    },
+    "time": {
+      "examples": [
+        { "expression": "#12/24/2026#", "result": "2026-12-24T00:00:00", "type": "DateTime" },
+        { "expression": "##01:30#", "result": "01:30:00", "type": "TimeSpan" }
+      ]
+    },
+    "suffixes": {
+      "context": {
+        "options": {
+          "integersAsDoubles": true
+        }
+      },
+      "examples": [
+        { "expression": "42", "result": "42", "type": "Double" },
+        { "expression": "42U", "result": "42", "type": "UInt32" }
+      ]
+    }
+  }
+}

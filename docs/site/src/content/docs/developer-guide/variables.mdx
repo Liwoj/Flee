@@ -93,13 +93,10 @@ explicitly assigned `null` are different cases.
   assigning `null` resets the value to zero.
 
 :::caution[Supply every input before evaluation]
-In FleeNext 2.0.1-preview.2, reading an unassigned `int` can throw
-`NullReferenceException`. Assigning an incompatible value can cause
-`InvalidCastException` later during evaluation.
-
-With [the fix for #78](https://github.com/Liwoj/Flee/issues/78), a declared
-`int` starts at zero and the indexer rejects incompatible values immediately
-with `ArgumentException`. In either case, set the actual inputs before evaluating.
+A declared `int` starts at zero. If zero is a valid quantity, the formula
+cannot tell whether the caller supplied it. Validate missing inputs before
+calling `Evaluate()`. Assigning an incompatible value through the indexer
+throws `ArgumentException` immediately.
 :::
 
 A shipping label can be absent, empty, or contain the word "null".
@@ -139,5 +136,5 @@ name during compilation. `ResolveVariableValue` supplies its value when the
 expression reads it. Use these callbacks when you want to look up inputs
 on demand.
 
-See [Arithmetic and precedence](../../language/arithmetic/) for how numeric
+See [Arithmetic](../../language/arithmetic/) for how numeric
 types affect results.

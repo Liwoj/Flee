@@ -1,0 +1,209 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "calendar": {
+      "examples": [
+        { "expression": "#12/24/2026#", "result": "2026-12-24T00:00:00", "type": "DateTime" },
+        { "expression": "#02/29/2024#", "result": "2024-02-29T00:00:00", "type": "DateTime" },
+        { "expression": "#02/29/2026#", "compileError": "InvalidFormat" },
+        { "expression": "#02/30/2026#", "compileError": "InvalidFormat" },
+        { "expression": "#2026-12-24#", "compileError": "InvalidFormat" },
+        { "expression": "#1/2/2026#", "compileError": "InvalidFormat" }
+      ]
+    },
+    "monthFirst": {
+      "context": {
+        "parserOptions": {
+          "dateTimeFormat": "MM/dd/yyyy"
+        }
+      },
+      "examples": [
+        { "expression": "#03/04/2026#", "result": "2026-03-04T00:00:00", "type": "DateTime" }
+      ]
+    },
+    "dayFirst": {
+      "context": {
+        "parserOptions": {
+          "dateTimeFormat": "dd/MM/yyyy"
+        }
+      },
+      "examples": [
+        { "expression": "#03/04/2026#", "result": "2026-04-03T00:00:00", "type": "DateTime" }
+      ]
+    },
+    "iso": {
+      "context": {
+        "parserOptions": {
+          "dateTimeFormat": "yyyy-MM-dd"
+        }
+      },
+      "examples": [
+        { "expression": "#2026-12-24#", "result": "2026-12-24T00:00:00", "type": "DateTime" }
+      ]
+    },
+    "clock": {
+      "context": {
+        "parserOptions": {
+          "dateTimeFormat": "yyyy-MM-dd HH:mm"
+        }
+      },
+      "examples": [
+        { "expression": "#2026-12-24 16:30#", "result": "2026-12-24T16:30:00", "type": "DateTime" }
+      ]
+    },
+    "spans": {
+      "examples": [
+        { "expression": "##01:30#", "result": "01:30:00", "type": "TimeSpan" },
+        { "expression": "##01:30:45#", "result": "01:30:45", "type": "TimeSpan" },
+        { "expression": "##00:00:00.500#", "result": "00:00:00.5000000", "type": "TimeSpan" },
+        { "expression": "##1.02:30#", "result": "1.02:30:00", "type": "TimeSpan" },
+        { "expression": "##1.02:30:00#", "result": "1.02:30:00", "type": "TimeSpan" },
+        { "expression": "##00:00:00.500#.TotalMilliseconds", "result": "500", "type": "Double" }
+      ]
+    },
+    "negative": {
+      "examples": [
+        { "expression": "-##01:30#", "result": "-01:30:00", "type": "TimeSpan" },
+        { "expression": "##-01:30#", "compileError": "SyntaxError" }
+      ]
+    },
+    "hours": {
+      "examples": [
+        { "expression": "##23:00:00#.TotalHours", "result": "23", "type": "Double" },
+        { "expression": "##24:00#", "compileError": "InvalidFormat" },
+        { "expression": "##24:00:00#.TotalHours", "compileError": "InvalidFormat" },
+        { "expression": "##25:00:00#.TotalHours", "compileError": "InvalidFormat" },
+        { "expression": "##1.00:00:00#.TotalHours", "result": "24", "type": "Double" },
+        { "expression": "##1.01:00:00#.TotalHours", "result": "25", "type": "Double" }
+      ]
+    },
+    "arithmetic": {
+      "examples": [
+        { "expression": "#12/24/2026# + ##01:30#", "result": "2026-12-24T01:30:00", "type": "DateTime" },
+        { "expression": "#12/24/2026# - ##01:30#", "result": "2026-12-23T22:30:00", "type": "DateTime" },
+        { "expression": "#12/25/2026# - #12/24/2026#", "result": "1.00:00:00", "type": "TimeSpan" },
+        { "expression": "##01:30# + ##00:45#", "result": "02:15:00", "type": "TimeSpan" },
+        { "expression": "##00:30# - ##01:00#", "result": "-00:30:00", "type": "TimeSpan" },
+        { "expression": "#12/24/2026# + #12/25/2026#", "compileError": "TypeMismatch" },
+        { "expression": "#12/24/2026# + 1", "compileError": "TypeMismatch" }
+      ]
+    },
+    "components": {
+      "context": {
+        "variables": {
+          "placed": {
+            "type": "DateTime",
+            "value": "2026-12-24T16:30:00"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "placed.Year", "result": "2026", "type": "Int32" },
+        { "expression": "placed.Month", "result": "12", "type": "Int32" },
+        { "expression": "placed.Day", "result": "24", "type": "Int32" },
+        { "expression": "placed.Hour", "result": "16", "type": "Int32" },
+        { "expression": "placed.Minute", "result": "30", "type": "Int32" },
+        { "expression": "placed.Date", "result": "2026-12-24T00:00:00", "type": "DateTime" },
+        { "expression": "placed.TimeOfDay", "result": "16:30:00", "type": "TimeSpan" }
+      ]
+    },
+    "totals": {
+      "context": {
+        "variables": {
+          "duration": {
+            "type": "TimeSpan",
+            "value": "1.02:30:00"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "duration.Days", "result": "1", "type": "Int32" },
+        { "expression": "duration.Hours", "result": "2", "type": "Int32" },
+        { "expression": "duration.Minutes", "result": "30", "type": "Int32" },
+        { "expression": "duration.TotalHours", "result": "26.5", "type": "Double" },
+        { "expression": "duration.TotalMinutes", "result": "1590", "type": "Double" },
+        { "expression": "duration.TotalSeconds", "result": "95400", "type": "Double" }
+      ]
+    },
+    "methods": {
+      "context": {
+        "variables": {
+          "placed": {
+            "type": "DateTime",
+            "value": "2026-12-24T16:30:00"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "placed.AddDays(2)", "result": "2026-12-26T16:30:00", "type": "DateTime" },
+        { "expression": "placed.AddHours(1.5)", "result": "2026-12-24T18:00:00", "type": "DateTime" },
+        { "expression": "placed.AddMinutes(30)", "result": "2026-12-24T17:00:00", "type": "DateTime" },
+        { "expression": "placed.AddMonths(1)", "result": "2027-01-24T16:30:00", "type": "DateTime" },
+        { "expression": "#01/31/2026#.AddMonths(1)", "result": "2026-02-28T00:00:00", "type": "DateTime" },
+        { "expression": "#01/31/2026#.AddDays(30)", "result": "2026-03-02T00:00:00", "type": "DateTime" }
+      ]
+    },
+    "compare": {
+      "examples": [
+        { "expression": "#12/24/2026# < #12/25/2026#", "result": "true", "type": "Boolean" },
+        { "expression": "##01:30# > ##01:00#", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "deadline": {
+      "context": {
+        "variables": {
+          "placed": {
+            "type": "DateTime",
+            "value": "2026-12-24T16:30:00"
+          },
+          "limit": {
+            "type": "TimeSpan",
+            "value": "2.00:00:00"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "placed + limit", "result": "2026-12-26T16:30:00", "type": "DateTime" },
+        { "expression": "placed + limit <= #12/26/2026#", "result": "false", "type": "Boolean" },
+        { "expression": "(placed + limit).Date <= #12/26/2026#", "result": "true", "type": "Boolean" }
+      ]
+    }
+  },
+  "tables": {
+    "delivery": {
+      "expression": "delivered <= placed + limit",
+      "inputs": {
+        "placed": "DateTime",
+        "limit": "TimeSpan",
+        "delivered": "DateTime"
+      },
+      "resultType": "Boolean",
+      "rows": [
+        {
+          "values": {
+            "placed": "2026-12-24T16:30:00",
+            "limit": "2.00:00:00",
+            "delivered": "2026-12-26T16:29:00"
+          },
+          "result": "true"
+        },
+        {
+          "values": {
+            "placed": "2026-12-24T16:30:00",
+            "limit": "2.00:00:00",
+            "delivered": "2026-12-26T16:30:00"
+          },
+          "result": "true"
+        },
+        {
+          "values": {
+            "placed": "2026-12-24T16:30:00",
+            "limit": "2.00:00:00",
+            "delivered": "2026-12-26T16:31:00"
+          },
+          "result": "false"
+        }
+      ]
+    }
+  }
+}

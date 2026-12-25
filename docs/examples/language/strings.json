@@ -1,0 +1,152 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "literals": {
+      "examples": [
+        { "expression": "\"Hello\"", "result": "Hello", "type": "String" },
+        { "expression": "\"\"", "result": "", "type": "String" },
+        { "expression": "\"A\"", "result": "A", "type": "String" },
+        { "expression": "'A'", "result": "A", "type": "Char" },
+        { "expression": "''", "compileError": "SyntaxError" },
+        { "expression": "'AB'", "compileError": "SyntaxError" }
+      ]
+    },
+    "join": {
+      "examples": [
+        { "expression": "\"Box \" + \"A\"", "result": "Box A", "type": "String" },
+        { "expression": "\"Box \" + 3", "result": "Box 3", "type": "String" },
+        { "expression": "\"Box \" + 1 + 2", "result": "Box 12", "type": "String" },
+        { "expression": "\"Box \" + (1 + 2)", "result": "Box 3", "type": "String" },
+        { "expression": "1 + 2 + \" boxes\"", "result": "3 boxes", "type": "String" },
+        { "expression": "\"A\" + 'B'", "result": "AB", "type": "String" },
+        { "expression": "'A' + 'B'", "result": "131", "type": "Int32" },
+        { "expression": "\"A\" + null", "result": "A", "type": "String" }
+      ]
+    },
+    "escapes": {
+      "examples": [
+        { "expression": "\"He said \\\"Hello\\\"\"", "result": "He said \"Hello\"", "type": "String" },
+        { "expression": "\"C:\\\\Temp\\\\file.txt\"", "result": "C:\\Temp\\file.txt", "type": "String" },
+        { "expression": "\"First line\\nSecond line\"", "result": "First line\nSecond line", "type": "String" },
+        { "expression": "\"Column A\\tColumn B\"", "result": "Column A\tColumn B", "type": "String" },
+        { "expression": "\"\\u0041\"", "result": "A", "type": "String" }
+      ]
+    },
+    "once": {
+      "examples": [
+        { "expression": "\"\\u0042\"", "result": "B", "type": "String" },
+        { "expression": "\"\\\\u0042\"", "result": "\\u0042", "type": "String" },
+        { "expression": "'\\''", "result": "'", "type": "Char" },
+        { "expression": "'\\\\'", "result": "\\", "type": "Char" },
+        { "expression": "'\\n'", "result": "\n", "type": "Char" }
+      ]
+    },
+    "invalid": {
+      "examples": [
+        { "expression": "\"a\\qb\"", "compileError": "SyntaxError" },
+        { "expression": "\"\\u004\"", "compileError": "SyntaxError" },
+        { "expression": "\"\\x41\"", "compileError": "SyntaxError" },
+        { "expression": "\"\\u0041\"", "result": "A", "type": "String" }
+      ]
+    },
+    "index": {
+      "context": {
+        "variables": {
+          "code": {
+            "type": "String",
+            "value": "AB123"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "code.Length", "result": "5", "type": "Int32" },
+        { "expression": "code[0]", "result": "A", "type": "Char" },
+        { "expression": "code[1]", "result": "B", "type": "Char" },
+        { "expression": "code[4]", "result": "3", "type": "Char" },
+        { "expression": "code[code.Length - 1]", "result": "3", "type": "Char" },
+        { "expression": "code[5]", "evaluationError": "IndexOutOfRangeException" },
+        { "expression": "code[-1]", "evaluationError": "IndexOutOfRangeException" }
+      ]
+    },
+    "methods": {
+      "context": {
+        "variables": {
+          "code": {
+            "type": "String",
+            "value": "AB123"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "code.Substring(2)", "result": "123", "type": "String" },
+        { "expression": "code.Substring(2, 2)", "result": "12", "type": "String" },
+        { "expression": "code.Contains(\"B1\")", "result": "true", "type": "Boolean" },
+        { "expression": "code.StartsWith(\"AB\")", "result": "true", "type": "Boolean" },
+        { "expression": "code.EndsWith(\"123\")", "result": "true", "type": "Boolean" },
+        { "expression": "code.Replace(\"AB\", \"CD\")", "result": "CD123", "type": "String" },
+        { "expression": "code.ToLowerInvariant()", "result": "ab123", "type": "String" },
+        { "expression": "\"  AB  \".Trim()", "result": "AB", "type": "String" },
+        { "expression": "\"  ab123  \".Trim().ToUpperInvariant()", "result": "AB123", "type": "String" }
+      ]
+    },
+    "compare": {
+      "examples": [
+        { "expression": "\"ABC\" = \"ABC\"", "result": "true", "type": "Boolean" },
+        { "expression": "\"ABC\" = \"abc\"", "result": "false", "type": "Boolean" },
+        { "expression": "\"ABC\" <> \"abc\"", "result": "true", "type": "Boolean" },
+        { "expression": "\"A\" = 'A'", "compileError": "TypeMismatch" },
+        { "expression": "\"A\" < \"B\"", "compileError": "TypeMismatch" }
+      ]
+    },
+    "unicode": {
+      "examples": [
+        { "expression": "\"A\".Length", "result": "1", "type": "Int32" },
+        { "expression": "\"é\".Length", "result": "1", "type": "Int32" },
+        { "expression": "\"e\\u0301\".Length", "result": "2", "type": "Int32" },
+        { "expression": "\"😀\".Length", "result": "2", "type": "Int32" },
+        { "expression": "\"😀\".Substring(0, 2)", "result": "😀", "type": "String" },
+        { "expression": "\"e\\u0301\" = \"\\u00e9\"", "result": "false", "type": "Boolean" }
+      ]
+    }
+  },
+  "tables": {
+    "empty": {
+      "expression": "name = null or name.Length = 0",
+      "inputs": {
+        "name": "String"
+      },
+      "resultType": "Boolean",
+      "rows": [
+        { "values": { "name": null }, "result": "true" },
+        { "values": { "name": "" }, "result": "true" },
+        { "values": { "name": "   " }, "result": "false" },
+        { "values": { "name": "Alice" }, "result": "false" }
+      ]
+    },
+    "blank": {
+      "expression": "name = null or name.Trim().Length = 0",
+      "inputs": {
+        "name": "String"
+      },
+      "resultType": "Boolean",
+      "rows": [
+        { "values": { "name": null }, "result": "true" },
+        { "values": { "name": "" }, "result": "true" },
+        { "values": { "name": "   " }, "result": "true" },
+        { "values": { "name": "Alice" }, "result": "false" }
+      ]
+    },
+    "length": {
+      "expression": "name.Length",
+      "inputs": {
+        "name": "String"
+      },
+      "resultType": "Int32",
+      "rows": [
+        { "values": { "name": "" }, "result": "0" },
+        { "values": { "name": "   " }, "result": "3" },
+        { "values": { "name": "null" }, "result": "4" }
+      ]
+    }
+  }
+}

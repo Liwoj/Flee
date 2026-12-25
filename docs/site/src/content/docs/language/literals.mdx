@@ -1,0 +1,177 @@
+---
+title: Data types and literals
+description: See how the spelling of a value affects calculations, choose numeric suffixes and distinguish text from missing values.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/literals.json';
+
+## Why types matter
+
+The spelling of a literal determines its .NET type. That type affects
+operator selection and overload resolution, even when two literals
+represent the same number.
+
+<Examples group={data.groups.why} />
+
+Dividing two integers drops the fraction. Writing `7.0` or `7m` keeps it.
+In the last row, the quotes turn `2` into text, so `+` joins the two
+values. See [integer division](../arithmetic/#integer-division) and
+[conversions](../conversions/) for ways to control the result.
+
+## Common data types
+
+| .NET type | C# | Meaning | Example |
+| --- | --- | --- | --- |
+| `Boolean` | `bool` | True or false | `true` |
+| `Int32` | `int` | Signed 32-bit integer | `42` |
+| `UInt32` | `uint` | Unsigned 32-bit integer | `42U` |
+| `Int64` | `long` | Signed 64-bit integer | `42L` |
+| `UInt64` | `ulong` | Unsigned 64-bit integer | `42UL` |
+| `Single` | `float` | Single-precision floating-point number | `2.5f` |
+| `Double` | `double` | Double-precision floating-point number | `2.5` |
+| `Decimal` | `decimal` | Base-ten decimal number | `2.50m` |
+| `Char` | `char` | One UTF-16 code unit | `'A'` |
+| `String` | `string` | Text | `"Hello"` |
+| `DateTime` | `DateTime` | Date and time | `#12/24/2026#` |
+| `TimeSpan` | `TimeSpan` | Duration | `##01:30#` |
+
+Use C# aliases when reading the result types. In a FleeNext
+[cast](../conversions/#built-in-type-names), use `boolean` for `bool`
+and `single` for `float`. The date and duration literals are specific to FleeNext.
+
+The application can also supply smaller integers such as `Byte` and
+`Int16`, [arrays](../collections/) and objects with their own
+[members](../functions/).
+
+## Whole numbers
+
+### Integer ranges
+
+Signed integers can be negative. Unsigned integers start at zero and
+have a larger positive range for the same number of bits. The commas
+in this table help you read the numbers. Omit them in expressions.
+
+| Type | Minimum | Maximum |
+| --- | ---: | ---: |
+| `Int32` | −2,147,483,648 | 2,147,483,647 |
+| `UInt32` | 0 | 4,294,967,295 |
+| `Int64` | −9,223,372,036,854,775,808 | 9,223,372,036,854,775,807 |
+| `UInt64` | 0 | 18,446,744,073,709,551,615 |
+
+### Automatic type selection
+
+By default, a positive integer without a suffix takes the first type that
+fits, in order from `Int32` to `UInt32`, `Int64` and `UInt64`. For example,
+`2147483647` fits in `Int32`, while `2147483648` needs `UInt32`. [Arithmetic overflow](../arithmetic/#arithmetic-overflow) follows
+different rules when a calculation goes beyond the range of its type.
+
+<Examples group={data.groups.whole} />
+
+The final two rows use `UL` to show the largest possible integer and
+what happens one step beyond it.
+
+### Integer suffixes
+
+As in C#, the suffixes `U`, `L` and their combinations narrow the
+choice of types. Suffixes are case-insensitive. Prefer uppercase `L`
+to distinguish it from the digit 1.
+
+| Suffix | First choice | If the value is too large |
+| --- | --- | --- |
+| `U` | `UInt32` | Try `UInt64` |
+| `L` | `Int64` | Try `UInt64` |
+| `UL` or `LU` | `UInt64` | Compilation fails |
+
+<Examples group={data.groups.integerSuffixes} />
+
+### Hexadecimal numbers
+
+Prefix hexadecimal integers with `0x`, as in `0x2A` for 42.
+The same integer suffixes apply.
+
+<Examples group={data.groups.hex} />
+
+## Fractional numbers
+
+### Numeric suffixes
+
+| Suffix | Type | Example |
+| --- | --- | --- |
+| None | `Double` by default | `2.5` |
+| `d` | `Double` | `2.5d` |
+| `f` | `Single` | `2.5f` |
+| `m` | `Decimal` | `2.50m` |
+
+<Examples group={data.groups.real} />
+
+With `f` and `m` you can omit the fractional part of a whole number.
+For an explicit `Double`, write `2.0d`. The shorter `2d` currently fails
+to compile.
+
+### Binary and decimal arithmetic
+
+`Single` and `Double` store numbers in binary. Some decimal fractions,
+including `0.1`, only have an approximate binary representation. This
+can affect an equality test.
+
+<Examples group={data.groups.precision} />
+
+`Decimal` represents these particular fractions exactly. For financial
+calculations, use decimal inputs and the `m` suffix consistently.
+The application still needs to define how to round amounts.
+
+### Scientific notation
+
+The exponent after `e` tells you how many places to move the decimal
+point. A positive exponent moves it right and a negative one moves it
+left. For example, `1.25e+2` means 1.25 times 100.
+
+<Examples group={data.groups.scientific} />
+
+The current parser expects a decimal separator in the number before `e`
+and a sign followed by one to three digits after it. Use `1.0e+3` for
+one thousand.
+
+## Boolean values
+
+<Examples group={data.groups.truth} />
+
+[Comparisons](../comparison/) produce these same two values. Use a
+Boolean as the condition in [if](../conditional/).
+
+## Strings and characters
+
+<Examples group={data.groups.text} />
+
+Double quotes enclose a string of any length. Single quotes enclose
+one character. The result column uses the same convention.
+See [strings and characters](../strings/) for escape sequences.
+
+## Null
+
+<Examples group={data.groups.missing} />
+
+Zero is a number. Empty text is a string with no characters. `"null"`
+is a string with four characters. Only the last row produces a missing
+value. The other branch of `if` gives the expression its `String` type
+even when the selected value is `null`.
+
+## Dates and durations
+
+<Examples group={data.groups.time} />
+
+The first value is midnight on December 24. The second is a duration
+of one hour and thirty minutes. See [dates and durations](../dates/)
+for date arithmetic and other ways to write a duration.
+
+## How application settings affect literals
+
+The application can use [IntegersAsDoubles](../settings/#integersasdoubles)
+to read plain whole numbers as `Double`. An explicit integer suffix
+still selects an integer.
+
+<Examples group={data.groups.suffixes} />
+
+The application can also change the [default fractional type](../culture/#numeric-defaults),
+[decimal separator](../culture/) and [date pattern](../culture/#dates).

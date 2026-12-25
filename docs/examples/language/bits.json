@@ -1,0 +1,136 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "permissions": {
+      "examples": [
+        { "expression": "1", "result": "1", "type": "Int32", "operation": "Read" },
+        { "expression": "2", "result": "2", "type": "Int32", "operation": "Write" },
+        { "expression": "4", "result": "4", "type": "Int32", "operation": "Delete" },
+        { "expression": "8", "result": "8", "type": "Int32", "operation": "Admin" }
+      ]
+    },
+    "binary": {
+      "examples": [
+        { "expression": "6 and 2", "result": "2", "type": "Int32" },
+        { "expression": "6 or 1", "result": "7", "type": "Int32" },
+        { "expression": "6 xor 2", "result": "4", "type": "Int32" }
+      ]
+    },
+    "flags": {
+      "context": {
+        "variables": {
+          "flags": {
+            "type": "Int32",
+            "value": "6"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "(flags and 2) <> 0", "result": "true", "type": "Boolean", "operation": "Check Write" },
+        { "expression": "flags or 1", "result": "7", "type": "Int32", "operation": "Enable Read" },
+        { "expression": "flags and (not 2)", "result": "4", "type": "Int32", "operation": "Disable Write" },
+        { "expression": "flags xor 2", "result": "4", "type": "Int32", "operation": "Toggle Write" },
+        { "expression": "flags xor 1", "result": "7", "type": "Int32", "operation": "Toggle Read" }
+      ]
+    },
+    "multiple": {
+      "context": {
+        "variables": {
+          "flags": {
+            "type": "Int32",
+            "value": "6"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "(flags and 3) <> 0", "result": "true", "type": "Boolean", "operation": "Read or Write" },
+        { "expression": "(flags and 3) = 3", "result": "false", "type": "Boolean", "operation": "Read and Write" },
+        { "expression": "(flags and 6) = 6", "result": "true", "type": "Boolean", "operation": "Write and Delete" }
+      ]
+    },
+    "precedence": {
+      "context": {
+        "variables": {
+          "flags": {
+            "type": "Int32",
+            "value": "6"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "(flags and 2) <> 0", "result": "true", "type": "Boolean" },
+        { "expression": "flags and 2 <> 0", "compileError": "TypeMismatch" }
+      ]
+    },
+    "invert": {
+      "context": {
+        "variables": {
+          "mask": {
+            "type": "Byte",
+            "value": "1"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "not mask", "result": "254", "type": "Byte" },
+        { "expression": "not 1", "result": "-2", "type": "Int32" },
+        { "expression": "not 1U", "result": "4294967294", "type": "UInt32" },
+        { "expression": "not 0", "result": "-1", "type": "Int32" },
+        { "expression": "not 0U", "result": "4294967295", "type": "UInt32" }
+      ]
+    },
+    "shifts": {
+      "examples": [
+        { "expression": "6 << 1", "result": "12", "type": "Int32" },
+        { "expression": "6 << 2", "result": "24", "type": "Int32" },
+        { "expression": "6 >> 1", "result": "3", "type": "Int32" },
+        { "expression": "1 << 2", "result": "4", "type": "Int32" },
+        { "expression": "1 << 31", "result": "-2147483648", "type": "Int32" },
+        { "expression": "1U << 31", "result": "2147483648", "type": "UInt32" }
+      ]
+    },
+    "signed": {
+      "examples": [
+        { "expression": "-8 >> 1", "result": "-4", "type": "Int32" },
+        { "expression": "-7 >> 1", "result": "-4", "type": "Int32" },
+        { "expression": "-7 / 2", "result": "-3", "type": "Int32" },
+        { "expression": "2147483648U >> 1", "result": "1073741824", "type": "UInt32" }
+      ]
+    },
+    "counts": {
+      "examples": [
+        { "expression": "1 << 32", "result": "1", "type": "Int32" },
+        { "expression": "1 << 33", "result": "2", "type": "Int32" },
+        { "expression": "1L << 32", "result": "4294967296", "type": "Int64" },
+        { "expression": "1L << 64", "result": "1", "type": "Int64" },
+        { "expression": "1 << -1", "result": "-2147483648", "type": "Int32" }
+      ]
+    },
+    "types": {
+      "context": {
+        "variables": {
+          "mask": {
+            "type": "Byte",
+            "value": "1"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "not mask", "result": "254", "type": "Byte" },
+        { "expression": "mask << 1", "result": "2", "type": "Int32" },
+        { "expression": "mask << 8", "result": "256", "type": "Int32" },
+        { "expression": "mask and 1", "result": "1", "type": "Int32" },
+        { "expression": "1.0 << 2", "compileError": "TypeMismatch" },
+        { "expression": "1 << 2.0", "compileError": "TypeMismatch" },
+        { "expression": "1 << 2L", "compileError": "TypeMismatch" },
+        { "expression": "1 and true", "compileError": "TypeMismatch" }
+      ]
+    },
+    "xor": {
+      "examples": [
+        { "expression": "2 ^ 3", "result": "8", "type": "Int32", "operation": "Exponentiation" },
+        { "expression": "2 xor 3", "result": "1", "type": "Int32", "operation": "Bitwise exclusive OR" }
+      ]
+    }
+  }
+}

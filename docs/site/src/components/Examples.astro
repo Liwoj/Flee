@@ -1,11 +1,19 @@
 ---
+import order from '@examples/csharp/DeveloperGuide/order.json';
+import { display } from './display';
+
 interface Props {
+  showText?: boolean;
+  corrections?: boolean;
   group: {
     context?: {
-      variables?: Record<string, { type: string; value: string }>;
+      variables?: Record<string, { type: string; value: string | null }>;
       options?: Record<string, boolean | string>;
       culture?: string;
       imports?: string[];
+      namedImports?: Record<string, string>;
+      sampleOrder?: boolean;
+      sampleOwner?: string;
       parserOptions?: Record<string, string>;
     };
     examples: {
@@ -20,27 +28,70 @@ interface Props {
   };
 }
 if (!Astro.props.group) throw Error('Missing expression group on ' + Astro.url.pathname);
+const { showText, corrections } = Astro.props;
 const { context, examples } = Astro.props.group;
+if (showText && examples.some(row => row.type !== 'String' || typeof row.result !== 'string'))
+  throw Error('Text output requires string results on ' + Astro.url.pathname);
 const showOperation = examples.some(row => row.operation);
 const hasErrors = examples.some(row => row.compileError || row.evaluationError);
-const display = (value: string | null, type?: string) =>
-  value === null || type === 'String' || type === 'Char' ? JSON.stringify(value) : value;
+const diagnostics = import.meta.env.BASE_URL.replace(/\/$/, '') + '/language/diagnostics/';
+const settingsUrl = import.meta.env.BASE_URL.replace(/\/$/, '') + '/language/settings/#';
+const pairs = [];
+if (corrections) {
+  for (let i = 0; i < examples.length; i += 2) {
+    const failed = examples[i];
+    const fixed = examples[i + 1];
+    const error = failed.compileError ?? failed.evaluationError;
+    if (!error || fixed?.result === undefined || !fixed.type)
+      throw Error('Expected an error and a successful correction for ' + failed.expression);
+    pairs.push({ failed, error, fixed });
+  }
+}
 const inputs = Object.entries(context?.variables ?? {});
 const settings = Object.entries({ ...context?.options, ...context?.parserOptions });
 ---
-{context?.culture && <p>Culture <code>{context.culture}</code></p>}
+{context?.culture && <p><a href={settingsUrl + "parseculture"}>Culture</a> <code>{context.culture}</code></p>}
 {context?.imports && <p>Imports <code>{context.imports.join(', ')}</code></p>}
-{settings.map(([key, value]) => <p>Setting <code>{key[0].toUpperCase() + key.slice(1)} = {String(value)}</code></p>)}
+{Object.entries(context?.namedImports ?? {}).map(([prefix, name]) =>
+  <p>Import <code>{name}</code> as <code>{prefix}</code></p>)}
+{context?.sampleOrder && <div>Input <code>order</code> (Order)
+  <ul>
+    <li><code>Amount = {order.amount}</code> (Decimal)</li>
+    <li><code>Weight = {order.weight}</code> (Decimal)</li>
+    <li><code>Customer.Name = {JSON.stringify(order.customer.name)}</code> (String)</li>
+    <li><code>Customer.IsMember = {String(order.customer.isMember)}</code> (Boolean)</li>
+    <li><code>Items = {JSON.stringify(order.items)}</code> (List of strings)</li>
+  </ul>
+</div>}
+{settings.map(([key, value]) => <p><a href={settingsUrl + key.toLowerCase()}><code>{key[0].toUpperCase() + key.slice(1)}</code></a> = <code>{String(value)}</code></p>)}
 {inputs.length > 0 && <div>Inputs
   <ul>{inputs.map(([name, input]) =>
     <li><code>{name} = {display(input.value, input.type)}</code> ({input.type})</li>)}</ul>
 </div>}
+{corrections ? (
+  <table>
+    <thead>
+      <tr><th>Failing expression</th><th>Error</th><th>One possible fix</th><th>Result</th></tr>
+    </thead>
+    <tbody>
+      {pairs.map(({ failed, error, fixed }) => (
+        <tr>
+          <td><code>{failed.expression}</code></td>
+          <td><a href={diagnostics + '#' + error.toLowerCase()}><code>{error}</code></a></td>
+          <td><code>{fixed.expression}</code></td>
+          <td><code>{display(fixed.result!, fixed.type)}</code></td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+) : (
 <table>
   <thead>
     <tr>
       {showOperation && <th>Operation</th>}
       <th>Expression</th>
       <th>{hasErrors ? 'Result or error' : 'Result'}</th>
+      {showText && <th>Text output</th>}
       <th>{hasErrors ? 'Type or stage' : 'Result type'}</th>
     </tr>
   </thead>
@@ -49,10 +100,27 @@ const settings = Object.entries({ ...context?.options, ...context?.parserOptions
       <tr>
         {showOperation && <td>{row.operation}</td>}
         <td><code>{row.expression}</code></td>
-        <td><code>{row.compileError ?? row.evaluationError ?? display(row.result!, row.type)}</code>
+        <td>{row.compileError || row.evaluationError
+          ? <a href={diagnostics + '#' + (row.compileError ?? row.evaluationError)!.toLowerCase()}>
+              <code>{row.compileError ?? row.evaluationError}</code>
+            </a>
+          : <code>{display(row.result!, row.type)}</code>}
           {row.tolerance && <span> ± {row.tolerance}</span>}</td>
+        {showText && <td><pre class="text-output">{row.result}</pre></td>}
         <td>{row.type ?? (row.compileError ? 'Compilation' : 'Evaluation')}</td>
       </tr>
     ))}
   </tbody>
 </table>
+)}
+<style>
+  .text-output {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    white-space: pre;
+    tab-size: 4;
+  }
+</style>

@@ -1,0 +1,99 @@
+---
+title: Language settings
+description: Compare how application settings affect names, strings, numbers, dates and separators.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/settings.json';
+
+import CompareExamples from '@components/CompareExamples.astro';
+import culture from '@examples/language/culture.json';
+
+The same expression, `7 / 2`, can return `3` or `3.5`. The host
+configures the `ExpressionContext` before compilation. An expression
+cannot change these settings.
+
+`ParseCulture` supplies the default separators and date pattern.
+Individual parser settings can override those defaults.
+
+| Property | Default | What it affects |
+| --- | --- | --- |
+| [`Options.CaseSensitive`](#casesensitive) | `false` | Matching names |
+| [`Options.StringComparison`](#stringcomparison) | `Ordinal` | Comparing string values |
+| [`Options.Checked`](#checked) | `false` | Integer overflow |
+| [`Options.IntegersAsDoubles`](#integersasdoubles) | `false` | Plain integer literals |
+| [`Options.RealLiteralDataType`](#realliteraldatatype) | `Double` | Unsuffixed fractional literals |
+| [`Options.ParseCulture`](#parseculture) | Current culture when the context is created | Parsing conventions |
+| [`ParserOptions.DecimalSeparator`](#decimalseparator) | From the culture | Decimal point or comma |
+| [`ParserOptions.FunctionArgumentSeparator`](#functionargumentseparator) | From the culture | Where one argument ends and the next begins |
+| [`ParserOptions.DateTimeFormat`](#datetimeformat) | From the culture | How date literals are read |
+
+## Names and text
+
+### CaseSensitive
+
+Suppose the application provides an `Int32` variable named `price` with
+the value `12`. With case-sensitive lookup, only the exact spelling works.
+
+<CompareExamples columns={{ 'false': data.groups.relaxed, 'true': data.groups.exact }} />
+
+### StringComparison
+
+Changing name lookup leaves string values alone. To see the difference,
+compare the same two strings with and without case folding.
+
+<CompareExamples columns={{ Ordinal: data.groups.ordinal, OrdinalIgnoreCase: data.groups.ignore }} />
+
+## Numbers
+
+### Checked
+
+With `count` set to the largest `Int32` (`2147483647`), adding one
+exceeds its range. A narrowing [cast](../conversions/) can lose data too.
+
+<CompareExamples columns={{ 'false': data.groups.unchecked, 'true': data.groups.checked }} />
+
+For a wider result, use `count + 1L`. See [arithmetic overflow](../arithmetic/#arithmetic-overflow).
+
+### IntegersAsDoubles
+
+This setting changes the type of plain integer literals. With two integer
+operands, division discards the fractional part. Writing `7.0` makes the
+first operand a `Double` under the default real literal setting.
+
+<CompareExamples columns={{ 'false': data.groups.integer, 'true': data.groups.floating }} />
+
+### RealLiteralDataType
+
+The columns show the type of each literal. An explicit [suffix](../literals/)
+takes precedence. Here `IntegersAsDoubles` is off.
+
+<CompareExamples mode="types" columns={{
+  Double: culture.groups.double, Single: culture.groups.single, Decimal: culture.groups.decimal
+}} />
+
+## Parsing
+
+### ParseCulture
+
+FleeNext starts with `CultureInfo.CurrentCulture` when the application creates
+the context. These examples use the invariant culture unless stated otherwise.
+The application can override individual conventions below.
+See [how the same text can change meaning](../culture/#the-same-expression-can-mean-different-things).
+
+### DecimalSeparator
+
+Write `1.5` with a decimal point or `1,5` with a decimal comma.
+Avoid [thousands separators](../culture/#decimal-separators).
+
+### FunctionArgumentSeparator
+
+Check this together with the decimal separator. A call written as
+`max(1.5, 2.5)` may need to be written as `max(1,5; 2,5)`.
+See [argument separators](../culture/#function-and-argument-separators).
+
+### DateTimeFormat
+
+Check the expected [date pattern](../culture/#dates). In particular,
+`#03/04/2026#` can mean March 4 or April 3. Use a typed date input
+when sharing formulas across applications.

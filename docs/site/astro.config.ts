@@ -25,7 +25,16 @@ export default defineConfig({
     customCss: ['./src/styles.css'],
     sidebar: [
       { label: 'Getting Started', items: ['getting-started/first-expression'] },
-      { label: 'Expression Language', items: ['language/arithmetic'] },
+      {
+        label: 'Expression Language',
+        items: [
+          'language/overview', 'language/csharp', 'language/literals', 'language/precedence',
+          'language/arithmetic', 'language/comparison', 'language/bits',
+          'language/conditional', 'language/conversions', 'language/strings',
+          'language/dates', 'language/functions', 'language/collections',
+          'language/culture', 'language/settings', 'language/diagnostics',
+        ],
+      },
       { label: 'Developer Guide', items: ['developer-guide/variables'] },
     ],
   })],

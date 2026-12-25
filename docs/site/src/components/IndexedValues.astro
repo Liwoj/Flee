@@ -1,0 +1,21 @@
+---
+import { display } from './display';
+
+interface Props {
+  value: string | number[];
+}
+// Index UTF-16 code units, just like String.Length and the Flee indexer.
+const { value } = Astro.props;
+const units = typeof value === 'string' ? value.split('').map(unit => display(unit, 'Char')) : value;
+---
+<table>
+  <thead>
+    <tr><th scope="col">Index</th>{units.map((_, index) => <th scope="col">{index}</th>)}</tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">{typeof value === 'string' ? 'Character' : 'Value'}</th>
+      {units.map(unit => <td><code>{unit}</code></td>)}
+    </tr>
+  </tbody>
+</table>

@@ -6,7 +6,7 @@ description: Compile a shipping formula once and evaluate it for two parcels.
 import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/GettingStarted/Program.cs?raw';
 import output from '@examples/csharp/GettingStarted/output.txt?raw';
-import release from '../../../release.json';
+import { packageVersion } from '../../../release';
 
 A carrier charges 3.00 per shipment plus 1.25 per kilogram. The rate can
 change independently of your application. With FleeNext you can store the
@@ -17,14 +17,18 @@ it once. Each parcel then supplies just its weight.
 
 Use the .NET 10 SDK and a runtime that supports dynamic code generation.
 
+{!packageVersion && <p>For this development build, start in the root of your FleeNext checkout.</p>}
+
 ```sh
 dotnet new console -n FleeExample
 cd FleeExample
 ```
 
-## Install FleeNext
+## Reference FleeNext
 
-<Code lang="sh" code={`dotnet add package FleeNext --version ${release.version}`} />
+<Code lang="sh" code={packageVersion
+  ? `dotnet add package FleeNext --version ${packageVersion}`
+  : 'dotnet add reference ../src/Flee/Flee.csproj'} />
 
 ## Compile once, evaluate twice
 
@@ -74,5 +78,5 @@ load the revised text and compile a new expression.
 
 ## What's next?
 
-Explore [arithmetic and precedence](../../language/arithmetic/) or learn
+Explore [arithmetic](../../language/arithmetic/) and [operator precedence](../../language/precedence/), or learn
 how to [bind multiple variables](../../developer-guide/variables/).

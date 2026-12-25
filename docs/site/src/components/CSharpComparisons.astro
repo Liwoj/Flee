@@ -1,0 +1,62 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/Language/Comparisons.cs?raw';
+import data from '@examples/language/csharp.json';
+import order from '@examples/csharp/DeveloperGuide/order.json';
+
+interface Props {
+  section: 'translation' | 'results' | 'guards';
+}
+const { section } = Astro.props;
+const expressions = new Map(Array.from(
+  source.matchAll(/^\s*"(\w+)" => (.+),\s*$/gm), match => [match[1], match[2]]
+));
+if (expressions.size !== Object.keys(data.groups).length)
+  throw Error('C# comparison source and example groups disagree');
+const rows = Object.entries(data.groups).map(([key, group]) => {
+  const expression = expressions.get(key);
+  if (!expression || group.examples.length !== 1) throw Error('Invalid comparison: ' + key);
+  return { key, expression, expected: group.csharp, flee: group.examples[0] };
+});
+const table = rows.filter(row => row.key !== 'discount' &&
+  (section === 'guards') === ('evaluationError' in row.expected || 'evaluationError' in row.flee));
+const discount = data.groups.discount;
+const mask = data.groups.complement.context.variables.mask;
+const divisor = data.groups.eager.context.variables.n;
+if (divisor.value !== data.groups.lateGuard.context.variables.n.value)
+  throw Error('Guard examples need the same divisor');
+---
+{section === 'translation' ? (
+  <>
+    <Code lang="csharp" title="C#" code={expressions.get('discount')!.replace(' ? ', '\n    ? ').replace(' : ', '\n    : ')} />
+    <Code lang="text" title="FleeNext" code={discount.examples[0].expression} />
+    <p>For the sample order, <code>Amount</code> is <code>{order.amount}</code>,
+    the customer is a member and the items include tea. Both expressions return <code>{discount.examples[0].result}</code> (<code>{discount.examples[0].type}</code>).</p>
+  </>
+) : (
+  <>
+    {section === 'guards'
+      ? <p>Here <code>n</code> is an <code>{divisor.type}</code> with value <code>{divisor.value}</code>.</p>
+      : <p>Here <code>mask</code> is a <code>{mask.type}</code> with value <code>{mask.value}</code>.</p>}
+    <table>
+      <thead>
+        <tr><th>C#</th><th>C# result</th><th>FleeNext</th><th>FleeNext result</th></tr>
+      </thead>
+      <tbody>
+        {table.map(({ expression, expected, flee }) => {
+          const error = 'compileError' in flee ? flee.compileError : 'evaluationError' in flee ? flee.evaluationError : null;
+          return (
+            <tr>
+              <td><code>{expression}</code></td>
+              <td>{'evaluationError' in expected ? <code>{expected.evaluationError}</code>
+                : <><code>{expected.result}</code> ({expected.type})</>}</td>
+              <td><code>{flee.expression}</code></td>
+              <td>{error ? <a href={'../diagnostics/#' + error.toLowerCase()}>{error}</a>
+                : 'result' in flee && <><code>{flee.result}</code> ({flee.type})</>}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </>
+)}

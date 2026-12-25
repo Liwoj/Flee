@@ -1,0 +1,6 @@
+{
+  "amount": 120,
+  "weight": 2,
+  "customer": { "name": "Ada", "isMember": true },
+  "items": ["Tea", "Coffee"]
+}

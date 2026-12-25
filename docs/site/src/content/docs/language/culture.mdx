@@ -1,0 +1,144 @@
+---
+title: Culture and separators
+description: Read numbers, arguments and dates correctly and keep saved formulas consistent across applications.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/culture.json';
+
+import CompareExamples from '@components/CompareExamples.astro';
+
+## What culture affects
+
+C# source uses a decimal point regardless of the current culture.
+FleeNext starts with the current culture when the host creates the
+expression context. For stored expressions with invariant syntax,
+use invariant culture consistently across environments. The host can
+[override individual conventions](../settings/#parsing).
+
+| Setting | Controls | Examples |
+| --- | --- | --- |
+| `ParseCulture` | Starting conventions for parsing | `en-US`, `cs-CZ` |
+| `DecimalSeparator` | The boundary between whole and fractional digits | `.` or `,` |
+| `FunctionArgumentSeparator` | The boundary between arguments | `,` or `;` |
+| `DateTimeFormat` | The pattern for date and time literals | `MM/dd/yyyy` |
+
+The examples in this guide use invariant culture unless they specify
+a different culture or override a setting.
+
+## Common culture conventions
+
+These are examples of regional settings. The actual patterns can vary
+with the operating system, user preferences and application configuration.
+
+| Culture | Decimal separator | Argument separator | Short date pattern |
+| --- | --- | --- | --- |
+| Invariant | `.` | `,` | `MM/dd/yyyy` |
+| `en-US` | `.` | `,` | `M/d/yyyy` |
+| `en-GB` | `.` | `,` | `dd/MM/yyyy` |
+| `cs-CZ` | `,` | `;` | `dd.MM.yyyy` |
+| `de-DE` | `,` | `;` | `dd.MM.yyyy` |
+
+The comparisons below use explicit separator and date settings so you
+can see exactly which convention each column uses.
+
+## Decimal separators
+
+The decimal separator changes the spelling of fractional numbers,
+including [decimal literals and scientific notation](../literals/#fractional-numbers).
+Each pair below produces the same value and type.
+
+<CompareExamples mode="expressions" columns={{
+  'Decimal point': data.groups.point,
+  'Decimal comma': data.groups.comma
+}} />
+
+### Thousands separators
+
+Write one thousand as `1000`. Grouping digits with punctuation or spaces
+can cause an error or change the value to one.
+
+<CompareExamples columns={{
+  'Decimal point': data.groups.thousandsPoint,
+  'Decimal comma': data.groups.thousandsComma
+}} />
+
+## Function and argument separators
+
+When the decimal separator is a comma, applications often use a semicolon
+between arguments. This also affects `if`, `cast` and lists after `in`.
+Both columns use [System.Math](../functions/#imported-functions-and-constants)
+for `max`.
+
+<CompareExamples mode="expressions" columns={{
+  'Point and comma': data.groups.argsPoint,
+  'Comma and semicolon': data.groups.argsComma
+}} />
+
+## The same expression can mean different things
+
+:::caution[Check the settings before moving a formula]
+`1 in (1,2)` compiles under both conventions. With a decimal point it
+tests whether 1 is in a list containing 1 and 2. With a decimal comma
+the list contains just one number, 1.2. The answer changes.
+:::
+
+<CompareExamples columns={{
+  'Point and comma': data.groups.samePoint,
+  'Comma and semicolon': data.groups.sameComma
+}} />
+
+With a decimal comma, `max(1,2)` passes a single number to `max`.
+The imported function expects two arguments, so no [overload](../functions/#overloads)
+matches. Use `max(1;2)` in that configuration.
+
+## Dates
+
+The meaning of `#03/04/2026#` depends on the date pattern. With the
+month first it means March 4. With the day first it means April 3.
+
+<CompareExamples columns={{
+  'M/d/yyyy': data.groups.month,
+  'dd/MM/yyyy': data.groups.day
+}} />
+
+An application can choose `yyyy-MM-dd` so that March 4 is written
+`#2026-03-04#`. Check the [expected date pattern](../dates/#date-formats-and-culture)
+before changing the formula.
+
+### Duration literals
+
+[Durations](../dates/#duration-literals) follow a fixed convention.
+Use a point before fractional seconds even when numeric literals use
+a decimal comma.
+
+<Examples group={data.groups.durations} />
+
+## Numeric defaults
+
+The decimal separator controls spelling. [RealLiteralDataType](../settings/#realliteraldatatype)
+controls the type of an unsuffixed fractional literal. Set
+[IntegersAsDoubles](../settings/#integersasdoubles) separately for integers.
+
+With `Decimal` as the default, the following sum uses base-ten arithmetic.
+
+<Examples group={data.groups.decimalSum} />
+
+## Parsing versus formatting
+
+A formula can use `1.25m + 2.50m`, return the decimal value 3.75 and
+appear to a Czech user as `3,75`. The parser reads the formula,
+the evaluator produces a typed value and the application formats that
+value for display. Result columns in this guide use a decimal point
+for consistency.
+
+## Writing portable formulas
+
+Use these checks for formulas stored in a database or shared between applications.
+
+- Agree on one parsing culture and the same overrides when writing and compiling formulas.
+- Write digits without thousands separators.
+- Use [explicit suffixes](../literals/) where the numeric type matters.
+- Agree on an unambiguous date pattern, or supply dates as typed inputs.
+- Pass changing values through [variables](../functions/#variables) instead of inserting formatted text.
+- Test saved formulas with the same settings, imports and input types used in production.

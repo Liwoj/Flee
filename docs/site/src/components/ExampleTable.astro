@@ -1,0 +1,37 @@
+---
+import { Code } from '@astrojs/starlight/components';
+import { display } from './display';
+
+interface Props {
+  table: {
+    expression: string;
+    inputs: Record<string, string>;
+    resultType: string;
+    rows: { values: Record<string, string | null>; result: string | null }[];
+  };
+}
+
+const { expression, inputs, resultType, rows } = Astro.props.table;
+const columns = Object.entries(inputs);
+for (const { values } of rows) {
+  if (Object.keys(values).length !== columns.length || columns.some(([key]) => !Object.hasOwn(values, key)))
+    throw Error('Input names do not match table columns for ' + expression);
+}
+---
+<Code lang="text" code={expression} />
+<table>
+  <thead>
+    <tr>
+      {columns.map(([key, type]) => <th><code>{key}</code> ({type})</th>)}
+      <th>Result ({resultType})</th>
+    </tr>
+  </thead>
+  <tbody>
+    {rows.map(({ values, result }) => (
+      <tr>
+        {columns.map(([key, type]) => <td><code>{display(values[key], type)}</code></td>)}
+        <td><code>{display(result, resultType)}</code></td>
+      </tr>
+    ))}
+  </tbody>
+</table>

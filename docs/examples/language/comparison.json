@@ -1,0 +1,195 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "tests": {
+      "context": {
+        "variables": {
+          "units": {
+            "type": "Int32",
+            "value": "6"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "units = 6", "result": "true", "type": "Boolean", "operation": "Equal to" },
+        { "expression": "units <> 6", "result": "false", "type": "Boolean", "operation": "Not equal to" },
+        { "expression": "units > 5", "result": "true", "type": "Boolean", "operation": "Greater than" },
+        { "expression": "units >= 6", "result": "true", "type": "Boolean", "operation": "Greater than or equal to" },
+        { "expression": "units < 6", "result": "false", "type": "Boolean", "operation": "Less than" },
+        { "expression": "units <= 6", "result": "true", "type": "Boolean", "operation": "Less than or equal to" }
+      ]
+    },
+    "types": {
+      "examples": [
+        { "expression": "6 = 6.0", "result": "true", "type": "Boolean" },
+        { "expression": "6 = 6m", "result": "true", "type": "Boolean" },
+        { "expression": "6.0 = 6m", "compileError": "TypeMismatch" },
+        { "expression": "\"6\" = 6", "compileError": "TypeMismatch" },
+        { "expression": "false = 0", "compileError": "TypeMismatch" },
+        { "expression": "true > false", "compileError": "TypeMismatch" }
+      ]
+    },
+    "strings": {
+      "context": {
+        "variables": {
+          "code": {
+            "type": "String",
+            "value": "ABC"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "code = \"ABC\"", "result": "true", "type": "Boolean" },
+        { "expression": "CODE = \"ABC\"", "result": "true", "type": "Boolean" },
+        { "expression": "code = \"abc\"", "result": "false", "type": "Boolean" },
+        { "expression": "\"A\" < \"B\"", "compileError": "TypeMismatch" }
+      ]
+    },
+    "ignoreCase": {
+      "context": {
+        "variables": {
+          "code": {
+            "type": "String",
+            "value": "ABC"
+          }
+        },
+        "options": {
+          "stringComparison": "OrdinalIgnoreCase"
+        }
+      },
+      "examples": [
+        { "expression": "code = \"abc\"", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "exactNames": {
+      "context": {
+        "variables": {
+          "code": {
+            "type": "String",
+            "value": "ABC"
+          }
+        },
+        "options": {
+          "caseSensitive": true
+        }
+      },
+      "examples": [
+        { "expression": "code = \"ABC\"", "result": "true", "type": "Boolean" },
+        { "expression": "CODE = \"ABC\"", "compileError": "UndefinedName" }
+      ]
+    },
+    "missing": {
+      "context": {
+        "variables": {
+          "name": {
+            "type": "String",
+            "value": null
+          }
+        }
+      },
+      "examples": [
+        { "expression": "name = null", "result": "true", "type": "Boolean" },
+        { "expression": "name <> null", "result": "false", "type": "Boolean" },
+        { "expression": "name = \"\"", "result": "false", "type": "Boolean" },
+        { "expression": "\"\" = null", "result": "false", "type": "Boolean" },
+        { "expression": "null = null", "result": "true", "type": "Boolean" },
+        { "expression": "0 = null", "compileError": "TypeMismatch" },
+        { "expression": "missing = null", "compileError": "UndefinedName" }
+      ]
+    },
+    "truth": {
+      "examples": [
+        { "expression": "false and false", "result": "false", "type": "Boolean" },
+        { "expression": "false or false", "result": "false", "type": "Boolean" },
+        { "expression": "false xor false", "result": "false", "type": "Boolean" },
+        { "expression": "false and true", "result": "false", "type": "Boolean" },
+        { "expression": "false or true", "result": "true", "type": "Boolean" },
+        { "expression": "false xor true", "result": "true", "type": "Boolean" },
+        { "expression": "true and false", "result": "false", "type": "Boolean" },
+        { "expression": "true or false", "result": "true", "type": "Boolean" },
+        { "expression": "true xor false", "result": "true", "type": "Boolean" },
+        { "expression": "true and true", "result": "true", "type": "Boolean" },
+        { "expression": "true or true", "result": "true", "type": "Boolean" },
+        { "expression": "true xor true", "result": "false", "type": "Boolean" },
+        { "expression": "not false", "result": "true", "type": "Boolean" },
+        { "expression": "not true", "result": "false", "type": "Boolean" }
+      ]
+    },
+    "discount": {
+      "context": {
+        "variables": {
+          "amount": {
+            "type": "Decimal",
+            "value": "120"
+          },
+          "isMember": {
+            "type": "Boolean",
+            "value": "false"
+          },
+          "isBlocked": {
+            "type": "Boolean",
+            "value": "false"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "amount >= 100m", "result": "true", "type": "Boolean" },
+        { "expression": "amount >= 100m and isMember", "result": "false", "type": "Boolean" },
+        { "expression": "amount >= 100m or isMember", "result": "true", "type": "Boolean" },
+        { "expression": "not isBlocked", "result": "true", "type": "Boolean" },
+        { "expression": "(amount >= 100m or isMember) and not isBlocked", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "range": {
+      "context": {
+        "variables": {
+          "units": {
+            "type": "Int32",
+            "value": "6"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "units >= 1 and units <= 10", "result": "true", "type": "Boolean" },
+        { "expression": "1 <= units <= 10", "compileError": "TypeMismatch" }
+      ]
+    },
+    "guard": {
+      "context": {
+        "variables": {
+          "n": {
+            "type": "Int32",
+            "value": "0"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "n <> 0 and 12 / n > 1", "result": "false", "type": "Boolean" },
+        { "expression": "12 / n > 1 and n <> 0", "evaluationError": "DivideByZeroException" },
+        { "expression": "n = 0 or 12 / n > 1", "result": "true", "type": "Boolean" },
+        { "expression": "12 / n > 1 or n = 0", "evaluationError": "DivideByZeroException" },
+        { "expression": "n = 0 xor 12 / n > 1", "evaluationError": "DivideByZeroException" }
+      ]
+    },
+    "references": {
+      "context": {
+        "variables": {
+          "name": {
+            "type": "String",
+            "value": null
+          }
+        }
+      },
+      "examples": [
+        { "expression": "name <> null and name.Length > 0", "result": "false", "type": "Boolean" },
+        { "expression": "name.Length > 0 and name <> null", "evaluationError": "NullReferenceException" }
+      ]
+    },
+    "compile": {
+      "examples": [
+        { "expression": "false and missing", "compileError": "UndefinedName" },
+        { "expression": "true or missing", "compileError": "UndefinedName" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,67 @@
+---
+import { groups } from '@examples/language/bits.json';
+
+interface Props {
+  variant: 'permissions' | 'operations' | 'inversion';
+}
+const { variant } = Astro.props;
+const permissions = groups.permissions.examples;
+const flags = groups.flags.context.variables.flags.value;
+const mask = groups.invert.context.variables.mask.value;
+const inverted = groups.invert.examples.find(row => row.expression === 'not mask')!;
+
+function binary(value: string, width = permissions.length) {
+  const bits = BigInt(value).toString(2);
+  if (bits.length > width || bits.startsWith('-')) throw Error('Value outside diagram width: ' + value);
+  return bits.padStart(width, '0');
+}
+
+function calculation(expression: string, result: string) {
+  const match = /^(\d+) (and|or|xor) (\d+)$/.exec(expression);
+  if (!match) throw Error('Expected two integer literals in ' + expression);
+  const [, left, operator, right] = match;
+  return [binary(left), operator, binary(right), '→', binary(result)].join(' ');
+}
+---
+{variant === 'permissions' && (
+  <table>
+    <thead><tr><th>Permission</th><th>Value</th><th>Binary</th></tr></thead>
+    <tbody>
+      {permissions.map(row => (
+        <tr><td>{row.operation}</td><td>{row.result}</td><td><code>{binary(row.result)}</code></td></tr>
+      ))}
+    </tbody>
+  </table>
+)}
+{variant === 'permissions' && (
+  <table>
+    <caption><code>flags = {flags}</code></caption>
+    <thead><tr>{permissions.toReversed().map(row => <th>{row.operation}</th>)}</tr></thead>
+    <tbody><tr>{permissions.toReversed().map(row => (
+      <td><code>{Number(flags) & Number(row.result) ? 1 : 0}</code></td>
+    ))}</tr></tbody>
+  </table>
+)}
+{variant === 'operations' && (
+  <table>
+    <thead><tr><th>Expression</th><th>Binary calculation</th><th>Result</th></tr></thead>
+    <tbody>
+      {groups.binary.examples.map(row => (
+        <tr>
+          <td><code>{row.expression}</code></td>
+          <td><code>{calculation(row.expression, row.result)}</code></td>
+          <td>{row.result}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)}
+{variant === 'inversion' && (
+  <table>
+    <thead><tr><th>Expression</th><th>Eight bits</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td><code>mask</code></td><td><code>{binary(mask, 8)}</code></td><td>{mask}</td></tr>
+      <tr><td><code>{inverted.expression}</code></td><td><code>{binary(inverted.result, 8)}</code></td><td>{inverted.result}</td></tr>
+    </tbody>
+  </table>
+)}

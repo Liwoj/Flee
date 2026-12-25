@@ -1,0 +1,184 @@
+---
+title: Errors and troubleshooting
+description: Identify when an expression fails, fix common errors and investigate unexpected results.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/diagnostics.json';
+
+If compilation fails, catch `ExpressionCompileException` and inspect
+its `Reason` property. The headings under [compilation errors](#compilation-errors)
+match the `CompileExceptionReason` enum. Use that value when handling
+errors in C# instead of matching message text.
+
+If `Evaluate()` fails, check the .NET exception and the inputs for that
+call. The host may display its own message to the person editing the expression.
+
+| Stage | What happens | What to check |
+| --- | --- | --- |
+| [Compilation](#compilation-errors) | FleeNext reads the expression and resolves names and types. | Syntax, available functions and input types |
+| [Evaluation](#evaluation-errors) | The compiled expression runs with the current values. | Zero, missing values, ranges and keys |
+
+## Find the symptom
+
+| Symptom | Start here |
+| --- | --- |
+| A function exists but the call is rejected | [Name and argument matching](#undefinedname) |
+| The expression works in another application | [Language settings](../settings/) and [imports](../functions/) |
+| An error occurs only for some inputs | [Evaluation errors](#evaluation-errors) |
+| An array lookup fails | [Index bounds](#indexoutofrangeexception) |
+| Adding one gives a negative number | [Unchecked overflow](../settings/#checked) |
+| Division drops the fraction | [Integer division](../settings/#integersasdoubles) |
+| The result looks wrong but there is no error | [Unexpected results](#unexpected-results) |
+
+## Compilation errors
+
+Even a branch that will never run must compile. Each example below
+shows one possible change. Choose the one that matches your intended calculation.
+
+### SyntaxError
+
+Look for an unfinished operation, an unmatched parenthesis or the wrong
+[argument separator](../settings/#functionargumentseparator). Here the
+operator needs a second operand.
+
+<Examples group={data.groups.syntax} corrections />
+
+### UndefinedName
+
+Check spelling, [capitalization](../settings/#casesensitive) and the
+[variables and functions](../functions/) the application provides.
+A familiar name can fail when no overload accepts the argument types or count.
+Here `sqrt` needs a number and `max` needs two arguments.
+
+<Examples group={data.groups.undefined} corrections />
+
+### TypeMismatch
+
+Check the types on both sides of an operator. Use [compatible numeric types](../conversions/),
+compare text with text, split a [chained comparison](../precedence/#chained-comparisons)
+into two tests, and give [if](../conditional/) a Boolean condition.
+
+<Examples group={data.groups.types} corrections />
+
+### InvalidExplicitCast
+
+A [cast](../conversions/) cannot parse digits in a string. Write a numeric
+literal for a constant. For text input, ask the application for a number
+or a parsing function.
+
+<Examples group={data.groups.cast} corrections />
+
+### InvalidFormat
+
+Check the [date pattern](../culture/#dates), calendar date and
+[duration components](../dates/#duration-literals). Write 24 hours as one day.
+
+<Examples group={data.groups.format} corrections />
+
+### ConstantOverflow
+
+The literal itself exceeds its type's [range](../literals/#whole-numbers).
+Check the digits and suffix. The second value is the largest `UInt64`.
+If you need the original value, changing its digits would change the calculation.
+
+<Examples group={data.groups.constant} corrections />
+
+### AmbiguousMatch
+
+Several [overloads](../functions/#overloads) match equally well.
+Specify an argument type to select the intended one.
+
+<Examples group={data.groups.ambiguous} corrections />
+
+### FunctionHasNoReturnValue
+
+An expression needs a value. `Clear()` would empty the list and returns
+nothing, so the call is rejected before it runs. If you want the
+[number of items](../collections/#lists), read `Count` instead.
+
+<Examples group={data.groups.voidCall} corrections />
+
+### AccessDenied
+
+The application can restrict which [methods](../functions/) an expression
+can call. Here the application exposes its pricing object both as the
+expression owner and as `pricing`. It allows `ListPrice()` and hides
+`InternalCost()`. Direct lookup skips the hidden method, while lookup
+through `pricing` finds it and denies access.
+
+<Examples group={data.groups.access} corrections />
+
+List price and internal cost are different quantities. If you need the
+cost, ask the application provider which input you can use.
+
+## Evaluation errors
+
+The same compiled expression may work for one input and fail for another.
+The examples use [if](../conditional/) to skip unsafe operations.
+Use a fallback such as zero only when it makes sense for your calculation.
+Methods provided by the application can also throw other exceptions.
+
+### DivideByZeroException
+
+Check the divisor before [integer division](../arithmetic/#division-by-zero).
+
+<Examples group={data.groups.divide} corrections />
+
+### OverflowException
+
+With [overflow checks](../settings/#checked) enabled, the sum exceeds
+the `Int32` range. Widen an operand **before** adding. Converting the
+result afterwards would be too late.
+
+<Examples group={data.groups.overflow} corrections />
+
+### NullReferenceException
+
+[Check for null](../comparison/#null-references) before reading a
+property or calling a method on a missing object.
+
+<Examples group={data.groups.nullValue} corrections />
+
+### IndexOutOfRangeException
+
+An [array index](../collections/#array-indexing) starts at zero and must
+be smaller than `Length`. The third score is at index `2`.
+
+<Examples group={data.groups.array} corrections />
+
+### ArgumentOutOfRangeException
+
+Check the range accepted by the method or indexer. A [list](../collections/#lists)
+uses `Count` for its upper bound, which is excluded.
+
+<Examples group={data.groups.list} corrections />
+
+### KeyNotFoundException
+
+Check whether the [dictionary contains the key](../collections/#safe-dictionary-lookup)
+before reading its value.
+
+<Examples group={data.groups.key} corrections />
+
+## Unexpected results
+
+These expressions all succeed with the default numeric settings.
+
+<Examples group={data.groups.unexpected} />
+
+- `7 / 2` uses [integer division](../settings/#integersasdoubles).
+- `2 ^ 3 ^ 2` groups [from the left](../precedence/), giving `(2 ^ 3) ^ 2`.
+- `-2 ^ 2` squares [the negative base](../precedence/#exponentiation-and-unary-negation).
+- `'A' + 'B'` adds [character codes](../strings/). Use double quotes to join strings.
+- `0.1 + 0.2 = 0.3` compares [floating-point values](../comparison/) that differ slightly after rounding.
+- `1 << 32` uses an effective [shift count](../bits/#shift-counts) of zero for an `Int32`.
+
+## Troubleshooting checklist
+
+1. Reduce the expression to the smallest part that still fails.
+2. Check spelling, case, available inputs and imports.
+3. Check operand types, argument counts and literal suffixes.
+4. Verify separators and date formats in the target application.
+5. Add parentheses to make the intended grouping explicit.
+6. Retry with the failing values, including zero, null, missing keys and boundary indices.

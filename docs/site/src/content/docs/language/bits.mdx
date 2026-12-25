@@ -1,0 +1,146 @@
+---
+title: Bitwise operations and shifts
+description: Read permissions stored in a number, change individual bits and predict the result of a shift.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/bits.json';
+
+import BitDiagram from '@components/BitDiagram.astro';
+
+## Understanding bits
+
+An application can store several independent permissions in one integer.
+Each permission has a **flag**, a single bit that is either on (1) or off (0).
+Starting from the right, the first four bits have values 1, 2, 4 and 8.
+
+<BitDiagram variant="permissions" />
+
+In this example, `flags` is 6. Write and Delete are on because 2 + 4 = 6.
+Read and Admin are off. The application decides what each bit means.
+
+The binary columns show how the bits line up. Use the decimal values
+in your expression. For example, enter `6` for the pattern `0110`.
+
+## Bitwise operators
+
+With [Boolean values](../comparison/#logical-operators), each operator
+combines or reverses conditions. With integers, it works on individual
+bits at matching positions.
+
+- `and` keeps a bit on only when both inputs have it on.
+- `or` keeps a bit on when either or both inputs have it on.
+- `xor` keeps a bit on when exactly one input has it on.
+- `not` flips every bit of a single input.
+
+<BitDiagram variant="operations" />
+
+## Working with flags
+
+### Checking, setting, clearing and toggling flags
+
+A **mask** selects the bits you want to work with. For example, the
+mask 2 selects Write. Use `and` to isolate that bit, then compare the
+result with zero to see whether it is on.
+
+<Examples group={data.groups.flags} />
+
+To clear Write, `not 2` makes a mask with every bit on except Write.
+Combining that mask with `flags` using `and` keeps the other permissions.
+Toggling with `xor` turns an enabled permission off and a disabled one on.
+
+Each row starts with the same input. The expression `flags or 1` returns
+7 and leaves `flags` at 6. The application decides whether to store the
+new value.
+
+### Checking multiple flags
+
+Combine Read and Write into the mask 3. Compare the masked value with
+zero to check for **any** selected permission. Compare it with the
+entire mask to require **all** selected permissions.
+
+<Examples group={data.groups.multiple} />
+
+### Operator precedence
+
+<Examples group={data.groups.precedence} />
+
+[Comparison binds more tightly than and](../precedence/). Without
+parentheses the second row means `flags and (2 <> 0)`. That combines
+an integer with a Boolean, which causes a type mismatch.
+
+## Bitwise NOT
+
+:::caution[The width of the operand matters]
+For a `byte` named `mask` with value `1`, C# promotes the operand to
+`int` before applying `~mask`, giving `-2`. FleeNext keeps the eight-bit
+width for `not mask`, giving `254`. See [both results](../csharp/#results-and-types).
+:::
+
+A `Byte` has eight bits. Flipping the bits in 1 turns the lowest bit
+off and the other seven on.
+
+<BitDiagram variant="inversion" />
+
+<Examples group={data.groups.invert} />
+
+An `Int32` and a `UInt32` both have 32 bits. Flipping every bit also
+flips the sign bit of a signed integer. The same pattern of 32 ones
+represents −1 as `Int32` and 4,294,967,295 as `UInt32`.
+
+## Left and right shifts
+
+`<<` shifts left and fills the low bits with zeros. `>>` shifts right.
+Both discard bits that move past the edge.
+
+<Examples group={data.groups.shifts} />
+
+Shifting 6 left by one doubles it. Shifting it by two multiplies it by
+four. This works while the product fits in the result type. Shifting 1
+left by 31 puts a bit in the sign position of an `Int32`. In a `UInt32`
+the same position contributes a positive value.
+
+### Signed and unsigned shifts
+
+A right shift fills the high positions with copies of the sign bit for
+signed integers and zeros for unsigned integers.
+
+<Examples group={data.groups.signed} />
+
+For a negative odd number, shifting right by one rounds down.
+[Integer division](../arithmetic/#integer-division) by two rounds toward
+zero. That explains the difference between −4 and −3.
+
+## Shift counts
+
+Only the lowest five or six bits of the shift count are used. The width
+depends on the type after any promotion.
+
+| Type | Effective count | Range |
+| --- | --- | --- |
+| `Int32`, `UInt32` | `count and 31` | 0 to 31 |
+| `Int64`, `UInt64` | `count and 63` | 0 to 63 |
+
+<Examples group={data.groups.counts} />
+
+A shift by the full width leaves the value unchanged. For 32-bit values,
+33 acts like 1 and −1 acts like 31. A negative count does not reverse
+the direction.
+
+## Operand and result types
+
+Use an integer on the left of a shift. The shift count must be
+[implicitly convertible](../conversions/) to `Int32`. The value 2 fits
+in that range, but `2L` has type `Int64` and requires an explicit conversion.
+
+<Examples group={data.groups.types} />
+
+A shift promotes `Byte`, `SByte`, `Int16` and `UInt16` to `Int32`.
+That is why shifting the byte value 1 left by eight can produce 256.
+In contrast, `not mask` flips just the eight bits of the original byte.
+
+## XOR versus exponentiation
+
+Use `xor` to toggle bits and `^` to [raise a number to a power](../arithmetic/#exponentiation).
+
+<Examples group={data.groups.xor} />

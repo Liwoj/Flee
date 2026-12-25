@@ -1,0 +1,158 @@
+---
+title: Strings and characters
+description: Write quoted text, join values, escape special characters and read positions in a string.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/strings.json';
+
+import ExampleTable from '@components/ExampleTable.astro';
+import IndexedValues from '@components/IndexedValues.astro';
+
+import { Code } from '@astrojs/starlight/components';
+import quoting from '@examples/csharp/Language/Quoting.cs?raw';
+
+## String and character literals
+
+Use double quotes for a `String`, which can be empty or contain many
+characters. Single quotes enclose a `Char`, exactly one UTF-16 code unit.
+The result column uses the same quotes to distinguish the two types.
+
+<Examples group={data.groups.literals} />
+
+## String concatenation
+
+Use `+` to join values when at least one side is a string. The operation
+groups [from left to right](../precedence/). Put parentheses around
+arithmetic you want to finish before joining the result.
+
+<Examples group={data.groups.join} />
+
+In `"Box " + 1 + 2`, the first addition produces the text `"Box 1"`.
+The second appends the digit 2. In `1 + 2 + " boxes"` the first
+addition is numeric.
+
+Two `Char` values also use [numeric addition](../conversions/#promotion-matrix).
+The codes for A and B are 65 and 66, so `'A' + 'B'` gives 131.
+Use double quotes to join letters as text. A missing value contributes
+no text when appended to a string.
+
+## Expressions inside C# strings
+
+The expression text is `name = "Alice"`. A C# string literal must preserve
+the quotes around `Alice`. Escape them in an ordinary literal, or use a
+raw string literal in C# 11 or later. Both calls compile the same expression.
+
+<Code code={quoting} lang="csharp" title="Quoting.cs" />
+
+When the expression comes from a database, pass the stored text directly.
+C# escaping only applies to the C# source. FleeNext still processes its
+own escape sequences inside the expression.
+
+## Escape sequences
+
+Inside quotes, a backslash introduces an escape sequence. These examples
+show exactly what to enter in the expression.
+
+| Sequence | Meaning |
+| --- | --- |
+| `\"` | Double quote |
+| `\'` | Single quote |
+| `\\` | Backslash |
+| `\t` | Horizontal tab |
+| `\r` | Carriage return |
+| `\n` | Line feed |
+| `\uXXXX` | One UTF-16 code unit written as four hexadecimal digits |
+
+The result column shows the quoted value with escapes. The text output
+column shows the same value as it would appear when printed.
+
+<Examples group={data.groups.escapes} showText />
+
+### Escapes are decoded once
+
+<Examples group={data.groups.once} />
+
+In the second row, `\\` produces one literal backslash. The following
+`u0042` stays text. The last three rows show how to write an apostrophe,
+a backslash and a line feed as single characters.
+
+### Invalid escape sequences
+
+C# accepts `"\x41"`. FleeNext requires the four-digit Unicode escape
+`"\u0041"` for the same letter. The escape table above lists the supported forms.
+
+<Examples group={data.groups.invalid} />
+
+The first escape is unknown. The second has only three hexadecimal
+digits. To include a literal backslash, double it.
+
+## String length and indexing
+
+The application supplies the product code `"AB123"`. Positions start
+at zero, so the first letter is at position 0 and the final digit is
+at position 4.
+
+<IndexedValues value={data.groups.index.context.variables.code.value} />
+
+<Examples group={data.groups.index} />
+
+For a nonempty string, the last valid index is `Length - 1`.
+Check the length before reading a position that might be missing.
+
+## Common string methods
+
+A dot selects a property or method on the string. Read `Length` without
+parentheses. Call a method with parentheses, even when it needs no arguments.
+
+<Examples group={data.groups.methods} />
+
+`Substring(2)` skips the first two positions and takes the rest.
+In `Substring(2, 2)` the second argument is the number of positions
+to take. `Contains` searches anywhere, while `StartsWith` and `EndsWith`
+check the beginning and end.
+
+`Replace`, `Trim` and `ToLowerInvariant` return a string and leave the
+input unchanged. You can chain calls. The last row removes surrounding
+whitespace and then converts the result to uppercase.
+
+## Comparing strings
+
+<Examples group={data.groups.compare} />
+
+By default, text equality is case-sensitive. The application's
+[StringComparison setting](../comparison/#comparing-strings) controls
+how `=` and `<>` compare strings. For a single letter, use matching
+types on both sides. For alphabetical ordering, ask the application
+provider for a comparison function.
+
+## Null, empty and whitespace
+
+A missing string (`null`) has no length to read. An empty string, a
+string of three spaces and the word `"null"` all have a length.
+
+<ExampleTable table={data.tables.length} />
+
+To accept either a missing or an empty name, check for `null` first.
+[Short-circuit evaluation](../comparison/#null-references) skips the
+length check when the name is missing.
+
+<ExampleTable table={data.tables.empty} />
+
+To count whitespace-only names as blank too, trim the string before
+checking its length. Compare the third row of each table.
+
+<ExampleTable table={data.tables.blank} />
+
+## Unicode and UTF-16
+
+`Length`, indexing and `Substring` count UTF-16 code units. A single
+displayed symbol can occupy more than one position. For example, the
+emoji below needs two units. Reading only its first unit would split it.
+
+<Examples group={data.groups.unicode} />
+
+The accented letter can be written as one unit (`\u00e9`) or as `e`
+followed by a combining accent (`\u0301`). The two spellings can look
+identical. The default ordinal comparison checks the underlying units,
+so the final comparison returns `false`.

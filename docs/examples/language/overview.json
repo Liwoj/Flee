@@ -1,0 +1,86 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "order": {
+      "context": {
+        "variables": {
+          "items": {
+            "type": "Int32",
+            "value": "3"
+          },
+          "unitPrice": {
+            "type": "Int32",
+            "value": "12"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "2 + 3", "result": "5", "type": "Int32" },
+        { "expression": "items", "result": "3", "type": "Int32" },
+        { "expression": "items * unitPrice", "result": "36", "type": "Int32" },
+        { "expression": "items >= 3", "result": "true", "type": "Boolean" },
+        { "expression": "if(items >= 3, \"free\", \"standard\")", "result": "free", "type": "String" }
+      ]
+    },
+    "names": {
+      "context": {
+        "variables": {
+          "_zone2": {
+            "type": "Int32",
+            "value": "4"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "_zone2 + 1", "result": "5", "type": "Int32" },
+        { "expression": "_ZONE2 + 1", "result": "5", "type": "Int32" }
+      ]
+    },
+    "punctuation": {
+      "context": {
+        "variables": {
+          "items": {
+            "type": "Int32",
+            "value": "3"
+          },
+          "prices": {
+            "type": "Int32[]",
+            "value": "[12,18,30]"
+          },
+          "name": {
+            "type": "String",
+            "value": "Ada"
+          }
+        },
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "items = 3", "operation": "Equality", "result": "true", "type": "Boolean" },
+        { "expression": "items <> 0", "operation": "Inequality", "result": "true", "type": "Boolean" },
+        { "expression": "(2 + 3) * 4", "operation": "Grouping", "result": "20", "type": "Int32" },
+        { "expression": "max(2, 3)", "operation": "Function arguments", "result": "3", "type": "Int32" },
+        { "expression": "prices[0]", "operation": "Indexing", "result": "12", "type": "Int32" },
+        { "expression": "name.Length", "operation": "Member access", "result": "3", "type": "Int32" },
+        { "expression": "\"Hello\"", "operation": "Text", "result": "Hello", "type": "String" },
+        { "expression": "'A'", "operation": "Character", "result": "A", "type": "Char" }
+      ]
+    },
+    "errors": {
+      "context": {
+        "variables": {
+          "divisor": {
+            "type": "Int32",
+            "value": "0"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "1 +", "compileError": "SyntaxError" },
+        { "expression": "missing + 1", "compileError": "UndefinedName" },
+        { "expression": "12 / divisor", "evaluationError": "DivideByZeroException" }
+      ]
+    }
+  }
+}

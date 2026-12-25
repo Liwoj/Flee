@@ -11,23 +11,49 @@ pnpm --dir docs/site preview
 ```
 
 Open the printed address under `/Flee/`. Use the built preview to check
-Pagefind. Try searching for `UInt64` and following the result to Arithmetic
-and precedence. For live editing run `pnpm --dir docs/site dev`.
+Pagefind. Try searching for `UInt64` and following the result to Data types
+and literals. For live editing run `pnpm --dir docs/site dev`.
+
+## Which version to document
+
+Write for the code in the same branch. Update the explanations and checked
+examples together with changes to the library. A local build uses the source
+project in the getting-started instructions and shows “Development build”.
+Leave `PUBLIC_FLEE_VERSION` unset for everyday work.
+
+The [publication plan](https://github.com/Liwoj/Flee/issues/72) calls for one
+public site. Use the latest public prerelease until the first stable release,
+then use the latest stable release. Keep earlier sources in Git tags.
+For a documentation-only correction, start from the revision for the published
+version, apply the correction and verify it against the same package.
+Preserve the release tag. Carry the correction forward where applicable.
 
 ## Verify examples
 
 Use the .NET 10 SDK or a compatible later SDK and the .NET 10 runtime.
-Run the first command for local sources. The PowerShell block below verifies
-the package named by the guide. Check the resolved reference in the build log.
+Test the current branch from the repository root.
 
 ```sh
 dotnet test test/Flee.Documentation.Tests -c Release
 ```
 
+For a release, check out the matching documentation revision first. Enter
+the exact published NuGet version without a leading `v`. Check the resolved
+reference in the test log. Setting the version only changes the label and
+installation command on the site. It does not select a source revision.
+
 ```powershell
-$version = (Get-Content docs/site/src/release.json -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop).version
-if ([string]::IsNullOrWhiteSpace($version)) { throw 'Missing documentation release version.' }
+$version = (Read-Host 'Published FleeNext version').Trim()
+if (!$version) { throw 'Missing documentation release version.' }
 dotnet test test/Flee.Documentation.Tests -c Release "-p:FleeDocumentationVersion=$version"
+if ($LASTEXITCODE) { throw 'Package verification failed.' }
+try {
+    $env:PUBLIC_FLEE_VERSION = $version
+    pnpm --dir docs/site build
+    if ($LASTEXITCODE) { throw 'Documentation build failed.' }
+} finally {
+    Remove-Item Env:PUBLIC_FLEE_VERSION -ErrorAction SilentlyContinue
+}
 ```
 
 ## Add a chapter
@@ -40,6 +66,77 @@ Use invariant strings for expected values, including large integers. Set
 the culture of the expression separately. For errors specify the compilation
 reason or the exception thrown during evaluation. Investigate discrepancies
 before changing an expectation.
+
+For one expression with several input sets, use a named entry in `tables`
+as in [the tier example](../examples/language/conditional.json). Declare
+the input names and types once in `inputs`. Each row supplies exactly those
+names in `values` and an expected `result`. NUnit checks each row separately
+against the shared `expression` and `resultType`. Render the formula and
+rows together with [ExampleTable](../site/src/components/ExampleTable.astro).
+
+The [promotion matrix](../examples/numeric-promotions.json) lists the
+right operand types in column order. Each row gives the result types for
+one left operand. Use JSON null for a compilation failure with TypeMismatch.
+[NumericPromotions](../../test/Flee.Documentation.Tests/NumericPromotions.cs)
+checks both operand orders for addition, subtraction, multiplication,
+division and remainder. If an operator starts to differ, split the table
+or narrow its stated scope before publishing.
+
+For application-specific examples, set `context.sampleOrder` to `true`
+to expose [the shared order](../examples/csharp/DeveloperGuide/order.json)
+as `order`. The tests and site read the same fixture. Import `OrderFunctions`
+or `OrderExtensions` from [Orders.cs](../examples/csharp/DeveloperGuide/Orders.cs)
+in `context.imports`. For qualified calls use `context.namedImports`, for
+example `{ "math": "System.Math" }`. See [functions.json](../examples/language/functions.json).
+Keep the schema's import list and the test type mapping in sync.
+
+For [collection inputs](../examples/language/collections.json), store the
+array, list or dictionary as JSON text in the input's `value`. The test
+runner deserializes it using the declared collection type. Keep the
+`CollectionType` mapping and the schema's input types in sync. Use
+[IndexedValues](../site/src/components/IndexedValues.astro) to render
+positions from a string or a parsed integer array.
+
+Use [CompareExamples](../site/src/components/CompareExamples.astro) to
+compare checked groups side by side. Columns must use the same variable
+names, types, values and sample objects. Settings and imports may differ.
+The default matches rows by expression.
+Use `mode="types"` to show result types, or `mode="expressions"` to pair
+different spellings by position and verify that their results and types
+agree. See [culture.mdx](../site/src/content/docs/language/culture.mdx).
+Pin separators and date patterns in the example context when regional
+settings could vary between build machines.
+
+For [troubleshooting](../site/src/content/docs/language/diagnostics.mdx),
+use `<Examples group={data.groups.syntax} corrections />`. Put each failing
+expression immediately before its successful alternative in the same
+group. Both run against the same input definitions and settings. The site
+rejects incomplete or reversed pairs.
+
+Keep the error names as level-three headings. NUnit checks the compilation
+reasons against these headings. The site checks rendered anchors for all
+errors and settings in the expression schema, including the culture setting
+under `ParseCulture`. Link to the lowercase name from other pages.
+
+Write the language guide for .NET developers who know C# and are new
+to FleeNext. Use *expression* for the language construct and *formula*
+for practical rules such as a shipping calculation. Call out differences
+that can change a result or type even when both expressions compile.
+
+For [C# comparisons](../examples/language/csharp.json), add one FleeNext
+expression per group and record the expected C# value and type under
+`csharp`. Use the group key for a single-line switch arm in
+[Comparisons.cs](../examples/csharp/Language/Comparisons.cs). The site reads
+that line from the compiled sample's source. NUnit checks both languages
+against their own expected results. Use `evaluationError` in place of
+`result` and `type` for a runtime exception on either side. Read C# inputs
+through the typed properties in `Comparisons` so both languages use the
+same group settings. The discount example uses the shared order fixture
+and tests all combinations of membership and product presence.
+
+Keep C# examples in Expression Language focused on expression semantics.
+Explain the effect of host settings and imports there. Put context setup,
+compilation API choices and variable registration in the Developer Guide.
 
 The first-expression test runs the linked Program.cs as a console application and
 compares its invariant output with the same output.txt shown in the guide.
