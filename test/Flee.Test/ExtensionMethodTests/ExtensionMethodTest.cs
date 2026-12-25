@@ -4,11 +4,10 @@ namespace Flee.ExtensionMethodTests
 {
     using Flee.ExtensionMethodTests.ExtensionMethodTestData;
     using global::Flee.PublicTypes;
-    using global::Flee.Test.Infrastructure;
 
     /// <summary>The extension method test.</summary>
     [TestFixture]
-    public class ExtensionMethodTest : ExpressionTests
+    public class ExtensionMethodTest
     {
         [Test]
         public void TestExtensionMethodCallOnOwner()

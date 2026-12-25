@@ -232,6 +232,68 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<bool>("b1 in (b2)").Evaluate(), Is.False);
             }
         }
+
+        [Test]
+        public void InListModeSupportsImplicitNumericConversionsAndEnums()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(DayOfWeek), "DayOfWeek");
+            context.Variables["b"] = (byte)50;
+            context.Variables["sb"] = (sbyte)-10;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<bool>("100 in (100.0, 200.0, 300.0)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("100 in (110.0, 200.0, 300.0)").Evaluate(), Is.False);
+                Assert.That(context.CompileGeneric<bool>("100.0 in (100)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("b in (50, 100)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("sb in (1, 2, -10)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("DayOfWeek.Friday in (DayOfWeek.Sunday, DayOfWeek.Wednesday, DayOfWeek.Friday)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("DayOfWeek.Monday in (DayOfWeek.Sunday, DayOfWeek.Friday)").Evaluate(), Is.False);
+            }
+        }
+
+        [Test]
+        public void MultiArgumentAndParamsIndexersWorkOnClassesAndStructs()
+        {
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Variables["cls"] = new MultiArgIndexerClass();
+            context.Variables["str"] = new MultiArgIndexerStruct();
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(context.CompileGeneric<int>("cls[0, \"s\"].Year").Evaluate(), Is.EqualTo(2007));
+                Assert.That(context.CompileGeneric<int>("str[0, \"s\"].Year").Evaluate(), Is.EqualTo(2007));
+                Assert.That(context.CompileGeneric<int>("str[\"s\", 100]").Evaluate(), Is.EqualTo(200));
+                Assert.That(context.CompileGeneric<int>("cls[\"s\", 100, 200, 300]").Evaluate(), Is.EqualTo(600));
+            }
+        }
+    }
+
+    public sealed class MultiArgIndexerClass
+    {
+        public DateTime this[int index, string key] => new DateTime(2007 + index, 1, key.Length);
+
+        public int this[string key, params int[] values]
+        {
+            get
+            {
+                int sum = 0;
+                foreach (var value in values)
+                {
+                    sum += value;
+                }
+                return sum;
+            }
+        }
+    }
+
+    public readonly struct MultiArgIndexerStruct
+    {
+        public DateTime this[int index, string key] => new DateTime(2007 + index, 1, key.Length);
+        public int this[string key, int value] => value * 2;
     }
 
     public readonly struct TriStateResult

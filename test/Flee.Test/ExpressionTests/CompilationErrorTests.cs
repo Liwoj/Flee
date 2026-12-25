@@ -20,7 +20,14 @@ namespace Flee.Test.ExpressionTests
         [TestCase("cast(true, int)", CompileExceptionReason.InvalidExplicitCast)]
         [TestCase("cast(\"text\", int)", CompileExceptionReason.InvalidExplicitCast)]
         [TestCase("cast(42, string)", CompileExceptionReason.InvalidExplicitCast)]
+        [TestCase("null + 1", CompileExceptionReason.TypeMismatch)]
+        [TestCase("cast(null, int)", CompileExceptionReason.InvalidExplicitCast)]
+        [TestCase("100 in (1, 2, \"abc\")", CompileExceptionReason.TypeMismatch)]
+        [TestCase("'a' in ()", CompileExceptionReason.SyntaxError)]
+        [TestCase("##1.44:30#", CompileExceptionReason.InvalidFormat)]
         [TestCase("##0.24:00#", CompileExceptionReason.InvalidFormat)]
+        [TestCase("##0.00:60#", CompileExceptionReason.InvalidFormat)]
+        [TestCase("##0.00:44.12345678#", CompileExceptionReason.SyntaxError)]
         [TestCase("##24:00#", CompileExceptionReason.InvalidFormat)]
         [TestCase("##24:00:00#", CompileExceptionReason.InvalidFormat)]
         [TestCase("##25:00:00#", CompileExceptionReason.InvalidFormat)]
@@ -39,6 +46,28 @@ namespace Flee.Test.ExpressionTests
             Assert.That(error!.Reason, Is.EqualTo(reason));
             Assert.That(error.Message, Is.Not.Empty);
             Assert.That(context.CompileDynamic("1 + 2").Evaluate(), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void VoidMethodAndNullForValueTypeArgumentFailAtCompilation()
+        {
+            var context = new ExpressionContext(new ErrorOwner());
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(System.Math), "Math");
+
+            using (Assert.EnterMultipleScope())
+            {
+                var voidError = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("DoNothing()"));
+                Assert.That(voidError?.Reason, Is.EqualTo(CompileExceptionReason.FunctionHasNoReturnValue));
+
+                var nullArgError = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("Math.Cos(null)"));
+                Assert.That(nullArgError?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+            }
+        }
+
+        private sealed class ErrorOwner
+        {
+            public void DoNothing() { }
         }
     }
 }

@@ -102,6 +102,74 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(holder.WritableField.Value, Is.EqualTo(2));
             }
         }
+
+        [Test]
+        public void OverloadResolutionPrefersExactAndSpecificParamsOverloadsWithoutImplicitEnumConversion()
+        {
+            var context = new ExpressionContext(new OverloadResolutionOwner());
+            context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(Math));
+            context.Variables["arr"] = new[] { 1, 2, 3 };
+
+            using (Assert.EnterMultipleScope())
+            {
+                // Math.Round(double, int) must be chosen over Math.Round(double, MidpointRounding).
+                Assert.That(context.CompileGeneric<double>("Round(12.75, 1)").Evaluate(), Is.EqualTo(12.8));
+
+                // Fixed overload vs params overload, 0 args, explicit array, and nested params calls.
+                Assert.That(context.CompileGeneric<int>("Pick(1)").Evaluate(), Is.EqualTo(1));
+                Assert.That(context.CompileGeneric<int>("Pick(1, 2)").Evaluate(), Is.EqualTo(2));
+                Assert.That(context.CompileGeneric<int>("Pick(1, 1.2)").Evaluate(), Is.EqualTo(3));
+                Assert.That(context.CompileGeneric<int>("Pick(1, 2, 3, 4)").Evaluate(), Is.EqualTo(4));
+                Assert.That(context.CompileGeneric<int>("Pick(arr)").Evaluate(), Is.EqualTo(4));
+                Assert.That(context.CompileGeneric<int>("Pick()").Evaluate(), Is.EqualTo(4));
+
+                // Exact params int[] beats widening (int, double) when no exact fixed overload exists.
+                Assert.That(context.CompileGeneric<int>("PickOverWidening(100, 200)").Evaluate(), Is.EqualTo(4));
+                Assert.That(context.CompileGeneric<int>("PickOverWidening(100, 2.2)").Evaluate(), Is.EqualTo(3));
+
+                // Parameterless overload beats 0-arg params overload.
+                Assert.That(context.CompileGeneric<int>("ZeroOrParams()").Evaluate(), Is.EqualTo(2));
+
+                // Params argument values are passed accurately, including nested calls.
+                Assert.That(context.CompileGeneric<int>("SumAll()").Evaluate(), Is.Zero);
+                Assert.That(context.CompileGeneric<int>("SumAll(1, 2, 3, 4)").Evaluate(), Is.EqualTo(10));
+                Assert.That(context.CompileGeneric<int>("SumAll(SumAll(1, 2), 3, 4)").Evaluate(), Is.EqualTo(10));
+                Assert.That(context.CompileGeneric<int>("ParamsOverload(ParamsOverload(1, 2), 3, 4)").Evaluate(), Is.EqualTo(1));
+                Assert.That(context.CompileGeneric<int>("ParamsOverload(\"a\", \"b\")").Evaluate(), Is.EqualTo(2));
+
+                // Calling with 0 args when two params overloads exist is ambiguous.
+                var ex = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("ParamsOverload()"));
+                Assert.That(ex?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+            }
+        }
+    }
+
+    public sealed class OverloadResolutionOwner
+    {
+        public int Pick(int a) => 1;
+        public int Pick(int a, int b) => 2;
+        public int Pick(int a, double b) => 3;
+        public int Pick(params int[] values) => 4;
+
+        public int PickOverWidening(int a, double b) => 3;
+        public int PickOverWidening(params int[] values) => 4;
+
+        public int ZeroOrParams() => 2;
+        public int ZeroOrParams(params int[] values) => 1;
+
+        public int SumAll(params int[] values)
+        {
+            int total = 0;
+            foreach (var v in values)
+            {
+                total += v;
+            }
+            return total;
+        }
+
+        public int ParamsOverload(params int[] values) => 1;
+        public int ParamsOverload(params object[] values) => 2;
     }
 
     public struct MutableCounter

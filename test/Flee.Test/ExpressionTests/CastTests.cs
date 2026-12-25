@@ -8,7 +8,7 @@ namespace Flee.Test.ExpressionTests
     [TestFixture]
     public class CastTests
     {
-        // Representative conversions from ValidCasts.txt.
+        // Representative numeric, char, and boxing/unboxing conversions.
         [TestCase("cast(100, int)", 100)]
         [TestCase("cast(100, long)", 100L)]
         [TestCase("cast(255U, byte)", byte.MaxValue)]

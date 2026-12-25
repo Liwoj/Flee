@@ -28,7 +28,7 @@ namespace Flee.Test.ExpressionTests
             Assert.That(result, Is.EqualTo(expected));
         }
 
-        // Boundary cases from CheckedTests.txt with the exact unchecked CLR result.
+        // Boundary cases with the exact unchecked CLR result.
         [TestCase("2147483647 + 1", int.MinValue)]
         [TestCase("(-2147483647 - 1) - 1", int.MaxValue)]
         [TestCase("50000 * 50000", -1794967296)]
