@@ -10,6 +10,93 @@ namespace Flee.Test.ExpressionTests
     public class CloneTests
     {
         [Test]
+        public void CloneSharesExpressionVariablesUntilReassigned(
+            [Values] bool cloneContext, [Values] bool dynamicSubtotal, [Values] bool dynamicTotal)
+        {
+            IExpression CompileSubtotal(ExpressionContext context) => dynamicSubtotal
+                ? context.CompileDynamic("units * 12")
+                : context.CompileGeneric<int>("units * 12");
+
+            IExpression CompileTotal(ExpressionContext context) => dynamicTotal
+                ? context.CompileDynamic("subtotal + 5")
+                : context.CompileGeneric<int>("subtotal + 5");
+
+            int Evaluate(IExpression total) => dynamicTotal
+                ? (int)((IDynamicExpression)total).Evaluate()
+                : ((IGenericExpression<int>)total).Evaluate();
+
+            var context = new ExpressionContext();
+            context.Variables["units"] = 2;
+            var subtotal = CompileSubtotal(context);
+            context.Variables["subtotal"] = subtotal;
+            var original = CompileTotal(context);
+            var clone = cloneContext ? CompileTotal(context.Clone()) : original.Clone();
+
+            clone.Context.Variables["units"] = 3;
+            Assert.That(clone.Context.Variables["subtotal"], Is.SameAs(subtotal));
+            Assert.That(Evaluate(clone), Is.EqualTo(29));
+
+            context.Variables["units"] = 4;
+            Assert.That(Evaluate(clone), Is.EqualTo(53));
+
+            clone.Context.Variables["subtotal"] = CompileSubtotal(clone.Context);
+            Assert.That(Evaluate(clone), Is.EqualTo(41));
+            Assert.That(Evaluate(original), Is.EqualTo(53));
+        }
+
+        [Test]
+        public void CloneSharesStoredObjectsButIsolatesAssignments([Values] bool cloneContext)
+        {
+            var context = new ExpressionContext();
+            var items = new[] { 1 };
+            context.Variables["items"] = items;
+            context.Variables["units"] = 2;
+            var original = context.CompileGeneric<int>("items[0] + units");
+            var clone = cloneContext
+                ? context.Clone().CompileGeneric<int>(original.Text)
+                : (IGenericExpression<int>)original.Clone();
+
+            items[0] = 10;
+            clone.Context.Variables["units"] = 3;
+            Assert.That(clone.Evaluate(), Is.EqualTo(13));
+            Assert.That(original.Evaluate(), Is.EqualTo(12));
+
+            clone.Context.Variables["items"] = new[] { 20 };
+            Assert.That(clone.Evaluate(), Is.EqualTo(23));
+            Assert.That(original.Evaluate(), Is.EqualTo(12));
+        }
+
+        [Test]
+        public void ClonedSimpleCalcEngineExpressionReadsCurrentDependencyInputs()
+        {
+            var engine = new SimpleCalcEngine();
+            engine.Context.Variables["units"] = 2;
+            engine.AddGeneric<int>("subtotal", "units * 12");
+            engine.AddDynamic("total", "subtotal + 5");
+            var clone = (IDynamicExpression)engine["total"].Clone();
+
+            Assert.That(clone.Evaluate(), Is.EqualTo(29));
+            engine["subtotal"].Context.Variables["units"] = 4;
+            Assert.That(clone.Evaluate(), Is.EqualTo(53));
+        }
+
+        [Test]
+        public void ClonedCalculationEngineExpressionReadsUpdatedResultsAfterRecalculation()
+        {
+            var context = new ExpressionContext();
+            context.Variables["units"] = 2;
+            var engine = new CalculationEngine();
+            engine.Add("subtotal", "units * 12", context);
+            engine.Add("total", "subtotal + 5", context);
+            var clone = (IDynamicExpression)engine.GetExpression("total").Clone();
+
+            context.Variables["units"] = 4;
+            Assert.That(clone.Evaluate(), Is.EqualTo(29));
+            engine.Recalculate("subtotal");
+            Assert.That(clone.Evaluate(), Is.EqualTo(53));
+        }
+
+        [Test]
         public void ChangingCaseSensitivityOnlyResetsTheClonesVariables()
         {
             var original = new ExpressionContext();
