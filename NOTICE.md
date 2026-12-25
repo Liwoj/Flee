@@ -9,6 +9,8 @@ The original terms for individual components remain available to their recipient
 ## Flee
 
 - Copyright © Eugene Ciloci 2007. Original Visual Basic library and grammar.
+- The C# API comments adapt Eugene Ciloci's original Flee XML documentation
+  to the current implementation under the same library terms.
 - Copyright © 2022 Flee Contributors. C# port by mparlak and contributors.
 - Liwoj/Flee contributors modified the [upstream C# port](https://github.com/mparlak/Flee/tree/f3b4fe20653f8ab13657e136755c1885cf8fde7e)
   on 2026-12-22. Changes cover context cloning and lifetime, member binding,

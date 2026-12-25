@@ -25,6 +25,15 @@ using Flee.Resources;
 
 namespace Flee.PublicTypes
 {
+    /// <summary>Makes static members available to expressions, optionally under a namespace.</summary>
+    /// <example>
+    /// <code>
+    /// var context = new ExpressionContext();
+    /// context.Imports.AddType(typeof(Math), "math");
+    /// var length = context.CompileGeneric&lt;double&gt;("math.Sqrt(25)");
+    /// double result = length.Evaluate(); // 5
+    /// </code>
+    /// </example>
     public sealed class ExpressionImports
     {
 
@@ -153,6 +162,11 @@ namespace Flee.PublicTypes
         #endregion
 
         #region "Methods - Public"
+
+        /// <summary>Imports the public static members of a type under the specified namespace.</summary>
+        /// <param name="t">The type to import.</param>
+        /// <param name="ns">The qualifier to use in expressions, or an empty string for unqualified access.</param>
+        /// <exception cref="ArgumentException">The type is inaccessible to this context.</exception>
         public void AddType(Type t, string ns)
         {
             Utility.AssertNotNull(t, "t");
@@ -164,11 +178,23 @@ namespace Flee.PublicTypes
             import.Add(new TypeImport(t, BindingFlags.Public | BindingFlags.Static, false));
         }
 
+        /// <summary>
+        /// Imports public static members for use without a qualifier, such as <c>Sqrt(25)</c> after
+        /// importing <see cref="Math"/>.
+        /// </summary>
+        /// <param name="t">The type to import.</param>
+        /// <exception cref="ArgumentException">The type is inaccessible to this context.</exception>
         public void AddType(Type t)
         {
             this.AddType(t, string.Empty);
         }
 
+        /// <summary>Imports a public static method by name using a case-insensitive lookup.</summary>
+        /// <param name="methodName">The method name.</param>
+        /// <param name="t">The type to search.</param>
+        /// <param name="ns">The qualifier to use, or an empty string for unqualified access.</param>
+        /// <exception cref="ArgumentException">No public static method matches or the type is inaccessible.</exception>
+        /// <exception cref="AmbiguousMatchException">Multiple methods match. Use <see cref="AddMethod(MethodInfo, string)"/> to select an overload.</exception>
         public void AddMethod(string methodName, Type t, string ns)
         {
             Utility.AssertNotNull(methodName, "methodName");
@@ -186,6 +212,10 @@ namespace Flee.PublicTypes
             this.AddMethod(mi, ns);
         }
 
+        /// <summary>Imports a specific public static method or overload.</summary>
+        /// <param name="mi">The method to import.</param>
+        /// <param name="ns">The qualifier to use, or an empty string for unqualified access.</param>
+        /// <exception cref="ArgumentException">The method is not public and static or lacks an accessible reflected type.</exception>
         public void AddMethod(MethodInfo mi, string ns)
         {
             Utility.AssertNotNull(mi, "mi");
@@ -197,6 +227,10 @@ namespace Flee.PublicTypes
             import.Add(new MethodImport(mi));
         }
 
+        /// <summary>
+        /// Imports the public static members of built-in types under their expression names, such as
+        /// <c>int.MaxValue</c>.
+        /// </summary>
         public void ImportBuiltinTypes()
         {
             foreach (KeyValuePair<string, Type> pair in OurBuiltinTypeMap)
@@ -207,6 +241,10 @@ namespace Flee.PublicTypes
         #endregion
 
         #region "Properties - Public"
+
+        /// <summary>
+        /// Gets the root of the import tree. Add or remove entries here to customize name resolution.
+        /// </summary>
         public NamespaceImport RootImport => MyRootImport;
 
         #endregion

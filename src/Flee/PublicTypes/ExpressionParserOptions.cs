@@ -24,6 +24,11 @@ using Flee.InternalTypes;
 
 namespace Flee.PublicTypes
 {
+    /// <summary>Controls the syntax of literals and function calls.</summary>
+    /// <remarks>
+    /// Set <see cref="ExpressionOptions.ParseCulture"/> first, then customize these settings and call
+    /// <see cref="RecreateParser"/>.
+    /// </remarks>
     public class ExpressionParserOptions
     {
         private readonly PropertyDictionary _myProperties;
@@ -48,6 +53,10 @@ namespace Flee.PublicTypes
 
         #region "Methods - Public"
 
+        /// <summary>
+        /// Rebuilds the expression parser and resets identifier analysis to use the current syntax
+        /// settings.
+        /// </summary>
         public void RecreateParser()
         {
             _myOwner.RecreateParser();
@@ -87,18 +96,33 @@ namespace Flee.PublicTypes
 
         #region "Properties - Public"
 
+        /// <summary>
+        /// Gets or sets the exact format for date literals enclosed in <c>#</c>. Flee parses the text
+        /// using the invariant culture.
+        /// </summary>
         public string DateTimeFormat
         {
             get { return _myProperties.GetValue<string>("DateTimeFormat"); }
             set { _myProperties.SetValue("DateTimeFormat", value); }
         }
 
+        /// <summary>
+        /// Gets or sets whether a real literal must have a digit before its decimal separator. Defaults
+        /// to false.
+        /// </summary>
+        /// <remarks>
+        /// For example, when enabled with a period as the separator, write <c>0.5</c> instead of
+        /// <c>.5</c>.
+        /// </remarks>
         public bool RequireDigitsBeforeDecimalPoint
         {
             get { return _myProperties.GetValue<bool>("RequireDigitsBeforeDecimalPoint"); }
             set { _myProperties.SetValue("RequireDigitsBeforeDecimalPoint", value); }
         }
 
+        /// <summary>
+        /// Gets or sets the character separating the integer and fractional parts of a real literal.
+        /// </summary>
         public char DecimalSeparator
         {
             get { return _myProperties.GetValue<char>("DecimalSeparator"); }
@@ -109,6 +133,10 @@ namespace Flee.PublicTypes
             }
         }
 
+        /// <summary>
+        /// Gets or sets the character that separates arguments in function calls and indexers.
+        /// It also separates the arguments of <c>if</c> and <c>cast</c> and the items in an <c>in</c> list.
+        /// </summary>
         public char FunctionArgumentSeparator
         {
             get { return _myProperties.GetValue<char>("FunctionArgumentSeparator"); }

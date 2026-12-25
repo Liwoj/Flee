@@ -30,58 +30,32 @@ using System.Text;
 
 namespace Flee.Parsing
 {
-    /**
-     * A parse exception.
-     */
+    /// <summary>Describes a tokenizer, parser or analysis error and its location in the input.</summary>
     public class ParseException : Exception
     {
+        /// <summary>Classifies a parsing error.</summary>
         public enum ErrorType
         {
 
-            /**
-             * The internal error type is only used to signal an error
-             * that is a result of a bug in the parser or tokenizer
-             * code.
-             */
+            /// <summary>The tokenizer or parser encountered an internal error.</summary>
             INTERNAL,
 
-            /**
-             * The I/O error type is used for stream I/O errors.
-             */
+            /// <summary>Reading the input failed.</summary>
             IO,
 
-            /**
-             * The unexpected end of file error type is used when end
-             * of file is encountered instead of a valid token.
-             */
+            /// <summary>The input ended where a token was required.</summary>
             UNEXPECTED_EOF,
 
-            /**
-             * The unexpected character error type is used when a
-             * character is read that isn't handled by one of the
-             * token patterns.
-             */
+            /// <summary>No token pattern matched the input character.</summary>
             UNEXPECTED_CHAR,
 
-            /**
-             * The unexpected token error type is used when another
-             * token than the expected one is encountered.
-             */
+            /// <summary>The token was unexpected at this position in the grammar.</summary>
             UNEXPECTED_TOKEN,
 
-            /**
-             * The invalid token error type is used when a token
-             * pattern with an error message is matched. The
-             * additional information provided should contain the
-             * error message.
-             */
+            /// <summary>The tokenizer matched a pattern designated as an error.</summary>
             INVALID_TOKEN,
 
-            /**
-             * The analysis error type is used when an error is
-             * encountered in the analysis. The additional information
-             * provided should contain the error message.
-             */
+            /// <summary>Analysis of a parse tree node failed.</summary>
             ANALYSIS
         }
 
@@ -92,13 +66,11 @@ namespace Flee.Parsing
         private readonly int _column;
 
 
-        /// <summary>
-        /// Creates a new parse exception.
-        /// </summary>
-        /// <param name="type"></param>
-        /// <param name="info"></param>
-        /// <param name="line"></param>
-        /// <param name="column"></param>
+        /// <summary>Creates a parse error at the specified input position.</summary>
+        /// <param name="type">The error category.</param>
+        /// <param name="info">Additional information, such as the unexpected token.</param>
+        /// <param name="line">The input line, or a nonpositive value if unknown.</param>
+        /// <param name="column">The input column, or a nonpositive value if unknown.</param>
         public ParseException(ErrorType type,
                               string info,
                               int line,
@@ -107,17 +79,12 @@ namespace Flee.Parsing
         {
         }
 
-        /// <summary>
-        /// Creates a new parse exception. This constructor is only
-        /// used to supply the detailed information array, which is
-        /// only used for expected token errors. The list then contains
-        /// descriptions of the expected tokens.
-        /// </summary>
-        /// <param name="type"></param>
-        /// <param name="info"></param>
-        /// <param name="details"></param>
-        /// <param name="line"></param>
-        /// <param name="column"></param>
+        /// <summary>Creates a parse error with additional diagnostic details.</summary>
+        /// <param name="type">The error category.</param>
+        /// <param name="info">Additional information about the error.</param>
+        /// <param name="details">Descriptions of expected tokens for an unexpected token error, or null.</param>
+        /// <param name="line">The input line, or a nonpositive value if unknown.</param>
+        /// <param name="column">The input column, or a nonpositive value if unknown.</param>
         public ParseException(ErrorType type,
                               string info,
                               ArrayList details,
@@ -133,41 +100,54 @@ namespace Flee.Parsing
         }
 
         
+        /// <summary>Gets the category of the parsing error.</summary>
         public ErrorType Type => _type;
 
+        /// <summary>Returns the error category exposed by <see cref="Type"/>.</summary>
         public ErrorType GetErrorType()
         {
             return Type;
         }
 
+        /// <summary>Gets the additional information supplied for this error.</summary>
         public string Info => _info;
 
+        /// <summary>Returns the additional information exposed by <see cref="Info"/>.</summary>
         public string GetInfo()
         {
             return Info;
         }
 
+        /// <summary>Gets a copy of the diagnostic details, or an empty list if none were supplied.</summary>
         public ArrayList Details => _details == null ? new ArrayList() : new ArrayList(_details);
 
+        /// <summary>Returns a copy of the diagnostic details exposed by <see cref="Details"/>.</summary>
         public ArrayList GetDetails()
         {
             return Details;
         }
 
+        /// <summary>Gets the input line where the error occurred.</summary>
         public int Line => _line;
 
+        /// <summary>Returns the input line exposed by <see cref="Line"/>.</summary>
         public int GetLine()
         {
             return Line;
         }
 
+        /// <summary>Gets the input column where the error occurred.</summary>
         public int Column => _column;
 
+        /// <summary>Returns the input column exposed by <see cref="Column"/>.</summary>
         public int GetColumn()
         {
             return _column;
         }
 
+        /// <summary>
+        /// Gets the error description, including the location when both line and column are positive.
+        /// </summary>
         public override string Message
         {
             get
@@ -190,11 +170,13 @@ namespace Flee.Parsing
             }
         }
 
+        /// <summary>Returns the formatted description exposed by <see cref="Message"/>.</summary>
         public string GetMessage()
         {
             return Message;
         }
 
+        /// <summary>Gets the error description without the line and column.</summary>
         public string ErrorMessage
         {
             get
@@ -249,6 +231,9 @@ namespace Flee.Parsing
             }
         }
 
+        /// <summary>
+        /// Returns the description without location information exposed by <see cref="ErrorMessage"/>.
+        /// </summary>
         public string GetErrorMessage()
         {
             return ErrorMessage;

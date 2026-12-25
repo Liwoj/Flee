@@ -26,6 +26,7 @@ using Flee.InternalTypes;
 
 namespace Flee.PublicTypes
 {
+    /// <summary>Controls how an <see cref="ExpressionContext"/> compiles subsequent expressions.</summary>
     public sealed class ExpressionOptions
     {
 
@@ -100,6 +101,15 @@ namespace Flee.PublicTypes
         #endregion
 
         #region "Properties - Public"
+
+        /// <summary>
+        /// Gets or sets the target type for dynamic compilation. By default, Flee infers the type from
+        /// the expression.
+        /// </summary>
+        /// <remarks>
+        /// The result must be implicitly convertible to this type. Generic compilation uses its type
+        /// argument instead.
+        /// </remarks>
         public Type ResultType
         {
             get { return _myProperties.GetValue<Type>("ResultType"); }
@@ -110,30 +120,62 @@ namespace Flee.PublicTypes
             }
         }
 
+        /// <summary>
+        /// Gets or sets whether to check for overflow in supported integer arithmetic and numeric
+        /// conversions. Defaults to false.
+        /// </summary>
+        /// <remarks>A failed overflow check throws <see cref="OverflowException"/> during evaluation.</remarks>
         public bool Checked
         {
             get { return _myProperties.GetValue<bool>("Checked"); }
             set { _myProperties.SetValue("Checked", value); }
         }
 
+        /// <summary>
+        /// Gets or sets how expressions compare string values. Defaults to
+        /// <see cref="System.StringComparison.Ordinal"/>.
+        /// </summary>
+        /// <remarks>Use <see cref="CaseSensitive"/> to control how Flee matches names.</remarks>
         public StringComparison StringComparison
         {
             get { return _myProperties.GetValue<StringComparison>("StringComparison"); }
             set { _myProperties.SetValue("StringComparison", value); }
         }
 
+        /// <summary>
+        /// Gets or sets whether compilation also emits the expression into a dynamic assembly in
+        /// memory. Defaults to false.
+        /// </summary>
+        /// <remarks>This option does not write a DLL to disk.</remarks>
         public bool EmitToAssembly
         {
             get { return _myProperties.GetValue<bool>("EmitToAssembly"); }
             set { _myProperties.SetValue("EmitToAssembly", value); }
         }
 
+        /// <summary>
+        /// Gets or sets which members of the expression owner are accessible. Defaults to
+        /// <see cref="BindingFlags.Public"/>.
+        /// </summary>
+        /// <remarks>
+        /// Combine <see cref="BindingFlags.Public"/> and <see cref="BindingFlags.NonPublic"/> to allow
+        /// both. <see cref="ExpressionOwnerMemberAccessAttribute"/> overrides this setting for an
+        /// individual member.
+        /// </remarks>
         public BindingFlags OwnerMemberAccess
         {
             get { return _myProperties.GetValue<BindingFlags>("OwnerMemberAccess"); }
             set { _myProperties.SetValue("OwnerMemberAccess", value); }
         }
 
+        /// <summary>
+        /// Gets or sets whether case matters when matching variable and member names. Defaults to
+        /// false.
+        /// </summary>
+        /// <remarks>
+        /// Set this before defining variables. Changing it on the context that owns a variable
+        /// collection clears that collection.
+        /// </remarks>
         public bool CaseSensitive
         {
             get { return _myProperties.GetValue<bool>("CaseSensitive"); }
@@ -150,12 +192,24 @@ namespace Flee.PublicTypes
             }
         }
 
+        /// <summary>
+        /// Gets or sets whether to treat unsuffixed base-10 integer literals as <see cref="double"/>.
+        /// Defaults to false.
+        /// </summary>
         public bool IntegersAsDoubles
         {
             get { return _myProperties.GetValue<bool>("IntegersAsDoubles"); }
             set { _myProperties.SetValue("IntegersAsDoubles", value); }
         }
 
+        /// <summary>
+        /// Gets or sets the culture used to configure the parser. Defaults to the current culture.
+        /// </summary>
+        /// <remarks>
+        /// Assigning a culture resets the decimal separator, argument separator and date format from
+        /// the culture and rebuilds the parser. Apply custom parser settings afterwards.
+        /// </remarks>
+        /// <exception cref="FormatException">The decimal or list separator is not a single character.</exception>
         public CultureInfo ParseCulture
         {
             get { return _myProperties.GetValue<CultureInfo>("ParseCulture"); }
@@ -176,6 +230,10 @@ namespace Flee.PublicTypes
             }
         }
 
+        /// <summary>
+        /// Gets or sets the type of real literals without an explicit type suffix. Defaults to
+        /// <see cref="RealLiteralDataType.Double"/>.
+        /// </summary>
         public RealLiteralDataType RealLiteralDataType
         {
             get { return _myProperties.GetValue<RealLiteralDataType>("RealLiteralDataType"); }

@@ -317,8 +317,6 @@ namespace Flee.InternalTypes
         /// <summary>
         /// Is the given MethodInfo usable as an overload?
         /// </summary>
-        /// <param name="argTypes"></param>
-        /// <returns></returns>
         public bool IsMatch(Type[] argTypes, MemberElement previous, ExpressionContext context, bool allowExtensionMethod = true)
         {
             if (_myTarget.ContainsGenericParameters)

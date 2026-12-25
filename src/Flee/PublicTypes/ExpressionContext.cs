@@ -28,6 +28,22 @@ using Flee.Resources;
 
 namespace Flee.PublicTypes
 {
+    /// <summary>Provides the variables, imports and settings used to compile expressions.</summary>
+    /// <remarks>
+    /// Compiling an expression copies the options and imports but shares the variable collection. Set
+    /// up the context before compiling and synchronize changes to shared state when using it from
+    /// multiple threads.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// var context = new ExpressionContext();
+    /// context.Variables["price"] = 10;
+    /// var total = context.CompileGeneric&lt;int&gt;("price * 2");
+    /// int first = total.Evaluate(); // 20
+    /// context.Variables["price"] = 15;
+    /// int second = total.Evaluate(); // 30
+    /// </code>
+    /// </example>
     public sealed class ExpressionContext
     {
 
@@ -42,10 +58,19 @@ namespace Flee.PublicTypes
 
         #region "Constructor"
 
+        /// <summary>
+        /// Creates a context with the default expression owner and no user-defined variables or
+        /// imports.
+        /// </summary>
         public ExpressionContext() : this(DefaultExpressionOwner.Instance)
         {
         }
 
+        /// <summary>
+        /// Creates a context whose expressions can reference members of the supplied owner by name.
+        /// </summary>
+        /// <param name="expressionOwner">The instance that supplies fields, properties and methods.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="expressionOwner"/> is null.</exception>
         public ExpressionContext(object expressionOwner)
         {
             Utility.AssertNotNull(expressionOwner, "expressionOwner");
@@ -234,16 +259,36 @@ namespace Flee.PublicTypes
 
         #region "Methods - Public"
 
+        /// <summary>
+        /// Copies the context, including its settings, imports, variables and event subscriptions.
+        /// </summary>
+        /// <returns>A context with its own variable collection and no calculation engine.</returns>
+        /// <remarks>
+        /// The copy retains the same owner and references to objects stored in variables. Assigning a
+        /// new value in the copy leaves the original variable unchanged.
+        /// </remarks>
         public ExpressionContext Clone()
         {
             return this.CloneInternal(true);
         }
 
+        /// <summary>Compiles an expression for evaluation as an <see cref="object"/>.</summary>
+        /// <param name="expression">The expression text.</param>
+        /// <returns>A compiled expression that reads the current values in <see cref="Variables"/>.</returns>
+        /// <remarks>
+        /// Flee infers the result type unless you set <see cref="ExpressionOptions.ResultType"/>.
+        /// </remarks>
+        /// <exception cref="ExpressionCompileException">The expression is invalid or its result cannot be converted to the requested type.</exception>
         public IDynamicExpression CompileDynamic(string expression)
         {
             return new Flee.InternalTypes.Expression<object>(expression, this, false);
         }
 
+        /// <summary>Compiles an expression for evaluation as <typeparamref name="TResultType"/>.</summary>
+        /// <typeparam name="TResultType">The required result type, overriding <see cref="ExpressionOptions.ResultType"/>.</typeparam>
+        /// <param name="expression">The expression text.</param>
+        /// <returns>A compiled expression that reads the current values in <see cref="Variables"/>.</returns>
+        /// <exception cref="ExpressionCompileException">The expression is invalid or its result cannot be implicitly converted to <typeparamref name="TResultType"/>.</exception>
         public IGenericExpression<TResultType> CompileGeneric<TResultType>(string expression)
         {
             return new Flee.InternalTypes.Expression<TResultType>(expression, this, true);
@@ -290,14 +335,25 @@ namespace Flee.PublicTypes
         #endregion
 
         #region "Properties - Public"
+
+        /// <summary>Gets the settings for name resolution, literal types and code generation.</summary>
         public ExpressionOptions Options => _myProperties.GetValue<ExpressionOptions>("Options");
 
+        /// <summary>Gets the types, methods and namespaces available to expressions.</summary>
         public ExpressionImports Imports => _myProperties.GetValue<ExpressionImports>("Imports");
 
+        /// <summary>
+        /// Gets the variables and event handlers shared by expressions compiled from this context.
+        /// </summary>
         public VariableCollection Variables => _myVariables;
 
+        /// <summary>
+        /// Gets the engine used to resolve references to other expressions, or null for a standalone
+        /// context.
+        /// </summary>
         public CalculationEngine CalculationEngine => _myProperties.GetValue<CalculationEngine>("CalculationEngine");
 
+        /// <summary>Gets the syntax settings for numeric literals, dates and argument lists.</summary>
         public ExpressionParserOptions ParserOptions => _myProperties.GetValue<ExpressionParserOptions>("ParserOptions");
 
         #endregion

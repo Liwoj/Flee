@@ -27,6 +27,7 @@ using Flee.PublicTypes;
 
 namespace Flee.CalcEngine.PublicTypes
 {
+    /// <summary>Collects expressions in any order for <see cref="CalculationEngine.BatchLoad"/>.</summary>
     public sealed class BatchLoader
     {
 
@@ -39,6 +40,12 @@ namespace Flee.CalcEngine.PublicTypes
             _myDependencies = new DependencyManager<string>(StringComparer.OrdinalIgnoreCase);
         }
 
+        /// <summary>Parses an expression to discover dependencies and queues it for later compilation.</summary>
+        /// <param name="atomName">A unique, case-insensitive name for the expression.</param>
+        /// <param name="expression">The expression text, which may reference names added later.</param>
+        /// <param name="context">The context used for dependency discovery and subsequent compilation.</param>
+        /// <exception cref="ArgumentException">The batch already contains this name.</exception>
+        /// <exception cref="ExpressionCompileException">The expression could not be parsed.</exception>
         public void Add(string atomName, string expression, ExpressionContext context)
         {
             Utility.AssertNotNull(atomName, "atomName");
@@ -63,6 +70,9 @@ namespace Flee.CalcEngine.PublicTypes
             }
         }
 
+        /// <summary>Checks whether the batch includes an expression with the given name.</summary>
+        /// <param name="atomName">The name to look up, ignoring case.</param>
+        /// <returns>True if an expression was added under that name.</returns>
         public bool Contains(string atomName)
         {
             return _myNameInfoMap.ContainsKey(atomName);

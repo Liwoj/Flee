@@ -27,6 +27,24 @@ using Flee.PublicTypes;
 
 namespace Flee.CalcEngine.PublicTypes
 {
+    /// <summary>Compiles named expressions, tracks dependencies and caches evaluation results.</summary>
+    /// <remarks>
+    /// Expressions can refer to previously added expressions by name. After changing inputs, call
+    /// <see cref="Recalculate"/> to refresh affected results.
+    /// </remarks>
+    /// <example>
+    /// <code>
+    /// var context = new ExpressionContext();
+    /// context.Variables["quantity"] = 2;
+    /// var engine = new CalculationEngine();
+    /// engine.Add("subtotal", "quantity * 10", context);
+    /// engine.Add("total", "subtotal + 5", context);
+    /// int first = engine.GetResult&lt;int&gt;("total"); // 25
+    /// context.Variables["quantity"] = 3;
+    /// engine.Recalculate("subtotal");
+    /// int second = engine.GetResult&lt;int&gt;("total"); // 35
+    /// </code>
+    /// </example>
     public class CalculationEngine
     {
         #region "Fields"
@@ -38,10 +56,15 @@ namespace Flee.CalcEngine.PublicTypes
         #endregion
 
         #region "Events"
+
+        /// <summary>Occurs after <see cref="Recalculate"/> updates each expression's cached result.</summary>
+        /// <remarks>The event data is reused. Copy any values you need before the handler returns.</remarks>
         public event EventHandler<NodeEventArgs> NodeRecalculated;
         #endregion
 
         #region "Constructor"
+
+        /// <summary>Creates an empty calculation engine with case-insensitive expression names.</summary>
         public CalculationEngine()
         {
             _myDependencies = new DependencyManager<ExpressionResultPair>(new PairEqualityComparer());
@@ -222,6 +245,18 @@ namespace Flee.CalcEngine.PublicTypes
         #endregion
 
         #region "Methods - Public"
+
+        /// <summary>
+        /// Compiles and immediately evaluates an expression, caching its result under the given name.
+        /// </summary>
+        /// <param name="atomName">A unique name that other expressions can reference.</param>
+        /// <param name="expression">The expression text. Add its dependencies first or use <see cref="BatchLoad"/>.</param>
+        /// <param name="context">The context supplying settings, imports and shared variables.</param>
+        /// <exception cref="ArgumentException">The name already exists.</exception>
+        /// <exception cref="ExpressionCompileException">The expression could not be compiled.</exception>
+        /// <exception cref="CircularReferenceException">
+        /// The expression references itself and its result type is not <see cref="int"/>.
+        /// </exception>
         public void Add(string atomName, string expression, ExpressionContext context)
         {
             Utility.AssertNotNull(atomName, "atomName");
@@ -247,6 +282,9 @@ namespace Flee.CalcEngine.PublicTypes
             }
         }
 
+        /// <summary>Removes an expression and all expressions that depend on it, directly or indirectly.</summary>
+        /// <param name="name">The expression to remove.</param>
+        /// <returns>True if the named expression existed.</returns>
         public bool Remove(string name)
         {
             ExpressionResultPair tail = this.GetTail(name);
@@ -267,12 +305,22 @@ namespace Flee.CalcEngine.PublicTypes
             return true;
         }
 
+        /// <summary>Creates an empty batch for loading expressions in dependency order.</summary>
+        /// <returns>A loader to populate and pass to <see cref="BatchLoad"/>.</returns>
         public BatchLoader CreateBatchLoader()
         {
             BatchLoader loader = new BatchLoader();
             return loader;
         }
 
+        /// <summary>Replaces the engine's contents with the supplied expressions in dependency order.</summary>
+        /// <param name="loader">The populated batch.</param>
+        /// <remarks>
+        /// The engine checks dependency order before clearing its previous contents. If adding a batch
+        /// entry fails, the engine is left empty.
+        /// </remarks>
+        /// <exception cref="CircularReferenceException">The batch contains a dependency cycle.</exception>
+        /// <exception cref="BatchLoadCompileException">An expression failed to compile. Inspect the inner exception for details.</exception>
         public void BatchLoad(BatchLoader loader)
         {
             Utility.AssertNotNull(loader, "loader");
@@ -286,6 +334,11 @@ namespace Flee.CalcEngine.PublicTypes
             }
         }
 
+        /// <summary>Reads the cached result of a named expression without reevaluating it.</summary>
+        /// <typeparam name="T">The exact result type. For a null literal, use a reference type or nullable value type.</typeparam>
+        /// <param name="name">The expression name.</param>
+        /// <returns>The most recently computed result.</returns>
+        /// <exception cref="ArgumentException">The name is unknown or the requested type does not match.</exception>
         public T GetResult<T>(string name)
         {
             ExpressionResultPair tail = this.GetTailWithValidate(name);
@@ -306,18 +359,29 @@ namespace Flee.CalcEngine.PublicTypes
             return actualTail.Result;
         }
 
+        /// <summary>Reads the cached result as an object without reevaluating the expression.</summary>
+        /// <param name="name">The expression name.</param>
+        /// <returns>The most recently computed result.</returns>
+        /// <exception cref="ArgumentException">The name is unknown.</exception>
         public object GetResult(string name)
         {
             ExpressionResultPair tail = this.GetTailWithValidate(name);
             return tail.ResultAsObject;
         }
 
+        /// <summary>Gets a compiled expression by name.</summary>
+        /// <param name="name">The expression name.</param>
+        /// <returns>The expression held by the engine.</returns>
+        /// <exception cref="ArgumentException">The name is unknown.</exception>
         public IExpression GetExpression(string name)
         {
             ExpressionResultPair tail = this.GetTailWithValidate(name);
             return tail.Expression;
         }
 
+        /// <summary>Gets the expressions that directly reference the named expression.</summary>
+        /// <param name="name">The expression name.</param>
+        /// <returns>The dependent names, or an empty array if none exist or the name is unknown.</returns>
         public string[] GetDependents(string name)
         {
             ExpressionResultPair pair = this.GetTail(name);
@@ -331,6 +395,9 @@ namespace Flee.CalcEngine.PublicTypes
             return this.GetNames(dependents);
         }
 
+        /// <summary>Gets the expressions directly referenced by the named expression.</summary>
+        /// <param name="name">The expression name.</param>
+        /// <returns>The referenced names, or an empty array if none exist or the name is unknown.</returns>
         public string[] GetPrecedents(string name)
         {
             ExpressionResultPair pair = this.GetTail(name);
@@ -344,24 +411,41 @@ namespace Flee.CalcEngine.PublicTypes
             return this.GetNames(dependents);
         }
 
+        /// <summary>Checks whether any expression directly references the named expression.</summary>
+        /// <param name="name">The expression name.</param>
+        /// <returns>True if the expression exists and has dependents.</returns>
         public bool HasDependents(string name)
         {
             ExpressionResultPair pair = this.GetTail(name);
             return (pair != null) && _myDependencies.HasDependents(pair);
         }
 
+        /// <summary>Checks whether the named expression directly references another expression.</summary>
+        /// <param name="name">The expression name.</param>
+        /// <returns>True if the expression exists and has precedents.</returns>
         public bool HasPrecedents(string name)
         {
             ExpressionResultPair pair = this.GetTail(name);
             return (pair != null) && _myDependencies.HasPrecedents(pair);
         }
 
+        /// <summary>Checks whether the engine contains a named expression.</summary>
+        /// <param name="name">The expression name, ignoring case.</param>
+        /// <returns>True if the name is registered.</returns>
         public bool Contains(string name)
         {
             Utility.AssertNotNull(name, "name");
             return _myNameNodeMap.ContainsKey(name);
         }
 
+        /// <summary>
+        /// Updates the specified expressions and their direct and indirect dependents in dependency
+        /// order.
+        /// </summary>
+        /// <param name="roots">The expression names to start from. Omit all arguments to recalculate the entire engine.</param>
+        /// <remarks>Dependencies outside the selected set retain their cached values.</remarks>
+        /// <exception cref="ArgumentException">A starting name is unknown.</exception>
+        /// <exception cref="CircularReferenceException">The selected expressions contain a dependency cycle.</exception>
         public void Recalculate(params string[] roots)
         {
             // Get the tails corresponding to the names
@@ -387,6 +471,7 @@ namespace Flee.CalcEngine.PublicTypes
             }
         }
 
+        /// <summary>Removes all expressions, cached results and dependencies.</summary>
         public void Clear()
         {
             _myDependencies.Clear();
@@ -396,11 +481,16 @@ namespace Flee.CalcEngine.PublicTypes
         #endregion
 
         #region "Properties - Public"
+
+        /// <summary>Gets the number of expressions in the engine.</summary>
         public int Count
         {
             get { return _myDependencies.Count; }
         }
 
+        /// <summary>
+        /// Gets a text representation with one line per expression listing its direct dependents.
+        /// </summary>
         public string DependencyGraph
         {
             get { return _myDependencies.DependencyGraph; }

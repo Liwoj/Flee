@@ -24,6 +24,7 @@ using Flee.PublicTypes;
 namespace Flee.CalcEngine.PublicTypes
 {
 
+    /// <summary>Reports a cycle in the dependencies between expressions.</summary>
     public class CircularReferenceException : System.Exception
     {
         private readonly string _myCircularReferenceSource;
@@ -37,6 +38,7 @@ namespace Flee.CalcEngine.PublicTypes
             _myCircularReferenceSource = circularReferenceSource;
         }
 
+        /// <summary>Gets the cycle description, including the expression name when available.</summary>
         public override string Message
         {
             get
@@ -53,6 +55,11 @@ namespace Flee.CalcEngine.PublicTypes
         }
     }
 
+    /// <summary>
+    /// Identifies the expression that failed to compile during
+    /// <see cref="CalculationEngine.BatchLoad"/>.
+    /// </summary>
+    /// <remarks>The inner exception is the original <see cref="ExpressionCompileException"/>.</remarks>
     public class BatchLoadCompileException : Exception
     {
 
@@ -66,8 +73,10 @@ namespace Flee.CalcEngine.PublicTypes
             _myExpressionText = expressionText;
         }
 
+        /// <summary>Gets the name assigned to the failing expression.</summary>
         public string AtomName => _myAtomName;
 
+        /// <summary>Gets the source text that failed to compile.</summary>
         public string ExpressionText => _myExpressionText;
     }
 

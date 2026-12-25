@@ -83,6 +83,12 @@ try {
         $entry = $packageZip.GetEntry($binary)
         if (!$entry.Length) { throw "Missing or empty entry $binary" }
         Assert-ReleaseAssembly $entry $ExpectedVersion $revision
+
+        $documentation = [xml](Read-ArchiveText $packageZip "lib/$framework/Flee.xml")
+        $summary = $documentation.SelectSingleNode('/doc/members/member[@name="T:Flee.PublicTypes.ExpressionContext"]/summary')
+        if ($documentation.doc.assembly.name -cne 'Flee' -or [string]::IsNullOrWhiteSpace($summary.InnerText)) {
+            throw "Missing Flee API documentation for $framework."
+        }
     }
 
     $sourceZip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $SourceArchive).Path)

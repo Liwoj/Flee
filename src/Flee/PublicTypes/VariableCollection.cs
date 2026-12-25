@@ -26,21 +26,49 @@ using System.Reflection;
 
 namespace Flee.PublicTypes
 {
-    /// <summary>
-    ///
-    /// </summary>
+    /// <summary>Stores named, typed variables and resolves variables and functions on demand.</summary>
+    /// <remarks>
+    /// Define variables before compilation. Subsequent evaluations read their current values.
+    /// Creating a variable from a compiled expression makes other expressions evaluate it on demand.
+    /// To store the expression object itself, first call <see cref="DefineVariable"/> with
+    /// <c>typeof(object)</c>, then assign the expression through the indexer.
+    /// </remarks>
     public sealed class VariableCollection : IDictionary<string, object>
     {
         private IDictionary<string, IVariable> _myVariables;
         private readonly ExpressionContext _myContext;
         private Dictionary<string, Type>? _myPreResolvedVariableTypes;
 
+        /// <summary>Occurs when Flee needs the type of an undefined variable during name resolution.</summary>
+        /// <remarks>
+        /// Set <see cref="ResolveVariableTypeEventArgs.VariableType"/> and handle
+        /// <see cref="ResolveVariableValue"/> to supply its value.
+        /// </remarks>
         public event EventHandler<ResolveVariableTypeEventArgs> ResolveVariableType;
 
+        /// <summary>Occurs when evaluation needs a variable that is absent from the collection.</summary>
+        /// <remarks>
+        /// Set <see cref="ResolveVariableValueEventArgs.VariableValue"/> to a value compatible with the
+        /// type used at compilation.
+        /// </remarks>
         public event EventHandler<ResolveVariableValueEventArgs> ResolveVariableValue;
 
+        /// <summary>
+        /// Occurs when compilation needs the return type of an unresolved, unqualified function call.
+        /// </summary>
+        /// <remarks>
+        /// Set <see cref="ResolveFunctionEventArgs.ReturnType"/> and handle
+        /// <see cref="InvokeFunction"/> to supply the result.
+        /// </remarks>
         public event EventHandler<ResolveFunctionEventArgs> ResolveFunction;
 
+        /// <summary>
+        /// Occurs when an expression evaluates a function bound through <see cref="ResolveFunction"/>.
+        /// </summary>
+        /// <remarks>
+        /// Set <see cref="InvokeFunctionEventArgs.Result"/> to a value compatible with the declared
+        /// return type.
+        /// </remarks>
         public event EventHandler<InvokeFunctionEventArgs> InvokeFunction;
 
         internal VariableCollection(ExpressionContext context)
@@ -295,17 +323,32 @@ namespace Flee.PublicTypes
 
         #region "Methods - Public"
 
+        /// <summary>Gets the declared type of a stored variable without invoking resolution events.</summary>
+        /// <param name="name">The variable name.</param>
+        /// <returns>
+        /// The type established when the variable was defined. For an expression variable, this is
+        /// the original expression's compiled result type, even after a compatible replacement.
+        /// </returns>
+        /// <exception cref="ArgumentException">The variable is undefined.</exception>
         public Type GetVariableType(string name)
         {
             IVariable v = this.GetVariable(name, true);
             return v.VariableType;
         }
 
+        /// <summary>Defines a variable with an explicit type and its default value.</summary>
+        /// <param name="name">A new variable name.</param>
+        /// <param name="variableType">The type to use when compiling references to the variable.</param>
+        /// <exception cref="ArgumentException">The name is already defined or the type is inaccessible.</exception>
         public void DefineVariable(string name, Type variableType)
         {
             this.DefineVariableInternal(name, variableType, null);
         }
 
+        /// <summary>Reads or resolves a variable for generated expression code.</summary>
+        /// <typeparam name="T">The type expected by the compiled expression.</typeparam>
+        /// <param name="name">The variable name.</param>
+        /// <returns>The evaluated value, or the default for <typeparamref name="T"/> if the resolved value is null.</returns>
         public T GetVariableValueInternal<T>(string name)
         {
             if (_myVariables.TryGetValue(name, out IVariable variable))
@@ -328,6 +371,12 @@ namespace Flee.PublicTypes
             return ReturnGenericValue<T>(args.VariableValue);
         }
 
+        /// <summary>Reads a property through <see cref="TypeDescriptor"/> for expression evaluation.</summary>
+        /// <typeparam name="T">The expected property type.</typeparam>
+        /// <param name="name">The property name.</param>
+        /// <param name="component">The object supplying the property.</param>
+        /// <returns>The property value, or the default for <typeparamref name="T"/> if the value is null.</returns>
+        /// <exception cref="ArgumentException">The property is missing or its value has an incompatible type.</exception>
         public T GetVirtualPropertyValueInternal<T>(string name, object component)
         {
             return GetVirtualPropertyValueInternal<T>(name, component, !_myContext.Options.CaseSensitive);
@@ -353,6 +402,11 @@ namespace Flee.PublicTypes
             return ReturnGenericValue<T>(value);
         }
 
+        /// <summary>Invokes an on-demand function for generated expression code.</summary>
+        /// <typeparam name="T">The expected return type.</typeparam>
+        /// <param name="name">The function name.</param>
+        /// <param name="arguments">The evaluated arguments in call order.</param>
+        /// <returns>The supplied result, or the default for <typeparamref name="T"/> if the result is null.</returns>
         public T GetFunctionResultInternal<T>(string name, object[] arguments)
         {
             InvokeFunctionEventArgs args = new InvokeFunctionEventArgs(name, arguments);
@@ -381,6 +435,7 @@ namespace Flee.PublicTypes
             Add1(item);
         }
 
+        /// <summary>Removes all stored variables. Event subscriptions remain in place.</summary>
         public void Clear()
         {
             _myVariables.Clear();
@@ -408,22 +463,37 @@ namespace Flee.PublicTypes
             return ContainsPair(item) && Remove(item.Key);
         }
 
+        /// <summary>Defines a variable using the supplied value to determine its type.</summary>
+        /// <param name="name">A new variable name.</param>
+        /// <param name="value">The initial value or a compiled expression to evaluate on demand.</param>
+        /// <exception cref="ArgumentNullException">The name or value is null.</exception>
+        /// <exception cref="ArgumentException">The name is already defined or the value type is inaccessible.</exception>
         public void Add(string name, object value)
         {
             Utility.AssertNotNull(value, "value");
             this.DefineVariableInternal(name, value.GetType(), value);
         }
 
+        /// <summary>Checks whether the collection stores a variable with the specified name.</summary>
+        /// <param name="name">The variable name.</param>
+        /// <returns>True if the name is present, without consulting resolution events.</returns>
         public bool ContainsKey(string name)
         {
             return _myVariables.ContainsKey(name);
         }
 
+        /// <summary>Removes a stored variable.</summary>
+        /// <param name="name">The variable name.</param>
+        /// <returns>True if the collection contained the variable.</returns>
         public bool Remove(string name)
         {
             return _myVariables.Remove(name);
         }
 
+        /// <summary>Looks up a stored value without evaluating expressions or raising resolution events.</summary>
+        /// <param name="key">The variable name.</param>
+        /// <param name="value">The stored value if found, otherwise null.</param>
+        /// <returns>True if the variable is defined, even when its value is null.</returns>
         public bool TryGetValue(string key, out object value)
         {
             IVariable v = this.GetVariable(key, false);
@@ -431,6 +501,7 @@ namespace Flee.PublicTypes
             return v != null;
         }
 
+        /// <summary>Enumerates a snapshot of the variable names and their stored values.</summary>
         public System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string, object>> GetEnumerator()
         {
             Dictionary<string, object> dict = this.GetNameValueDictionary();
@@ -447,10 +518,21 @@ namespace Flee.PublicTypes
             return GetEnumerator1();
         }
 
+        /// <summary>Gets the number of stored variables.</summary>
         public int Count => _myVariables.Count;
 
+        /// <summary>Gets whether the collection is read-only. Always false.</summary>
         public bool IsReadOnly => false;
 
+        /// <summary>Gets or sets a stored value, defining the variable if necessary on assignment.</summary>
+        /// <param name="name">The variable name.</param>
+        /// <remarks>
+        /// Reading an expression variable returns the expression itself. Assigning null to an ordinary
+        /// variable resets it to the default for its declared type. New variables and expression
+        /// variables require a non-null value.
+        /// </remarks>
+        /// <exception cref="ArgumentException">The getter cannot find the variable or the new value is incompatible with its definition.</exception>
+        /// <exception cref="ArgumentNullException">A new variable or an expression variable is assigned null.</exception>
         public object this[string name]
         {
             get
@@ -473,8 +555,10 @@ namespace Flee.PublicTypes
             }
         }
 
+        /// <summary>Gets the names of the stored variables.</summary>
         public System.Collections.Generic.ICollection<string> Keys => _myVariables.Keys;
 
+        /// <summary>Gets a snapshot of the stored values without evaluating expression variables.</summary>
         public System.Collections.Generic.ICollection<object> Values
         {
             get

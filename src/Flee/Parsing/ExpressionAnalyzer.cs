@@ -309,7 +309,7 @@ namespace Flee.Parsing
         }
 
         /// <summary>
-        /// Called when exiting a parse tree node.the node being exited the node to add to the parse tree, or null if no parse tree should be created<
+        /// Called when exiting a parse tree node.
         /// </summary>
         /// <param name="node"></param>
         /// <returns></returns>

@@ -21,25 +21,57 @@
 
 namespace Flee.PublicTypes
 {
+    /// <summary>Exposes the text, context and binding information of a compiled expression.</summary>
     public interface IExpression
     {
+        /// <summary>Copies the expression without recompiling it.</summary>
+        /// <returns>An expression with its own context and variable collection.</returns>
+        /// <remarks>
+        /// The copy retains the same owner, objects held by variables and any associated calculation
+        /// engine. It also copies the current variable and function event subscriptions.
+        /// </remarks>
         IExpression Clone();
+
+        /// <summary>Gets the source text used to compile this expression.</summary>
         string Text { get; }
+
+        /// <summary>Gets information collected while binding names in the expression.</summary>
         ExpressionInfo Info { get; }
+
+        /// <summary>
+        /// Gets the context used by this expression. Changes to its variables affect subsequent
+        /// evaluations.
+        /// </summary>
         ExpressionContext Context { get; }
+
+        /// <summary>Gets or sets the instance on which this expression evaluates owner members.</summary>
+        /// <remarks>
+        /// Replacing the owner affects this expression only. Its type must be assignable to the
+        /// original owner type.
+        /// </remarks>
+        /// <exception cref="ArgumentNullException">The new owner is null.</exception>
+        /// <exception cref="ArgumentException">The new owner has an incompatible type.</exception>
         object Owner { get; set; }
     }
 
+    /// <summary>Represents a compiled expression that returns its result as an object.</summary>
     public interface IDynamicExpression : IExpression
     {
+        /// <summary>Evaluates the expression with its current owner and variable values.</summary>
+        /// <returns>The result, boxed if it is a value type.</returns>
         object Evaluate();
     }
 
+    /// <summary>Represents a compiled expression with a specified result type.</summary>
+    /// <typeparam name="T">The type returned by <see cref="Evaluate"/>.</typeparam>
     public interface IGenericExpression<T> : IExpression
     {
+        /// <summary>Evaluates the expression with its current owner and variable values.</summary>
+        /// <returns>The result as <typeparamref name="T"/>.</returns>
         T Evaluate();
     }
 
+    /// <summary>Describes the names bound during expression compilation.</summary>
     public sealed class ExpressionInfo
     {
 
@@ -59,6 +91,11 @@ namespace Flee.PublicTypes
             dict[name] = name;
         }
 
+        /// <summary>
+        /// Returns the distinct variable and owner field or property names referenced at the start of
+        /// member chains.
+        /// </summary>
+        /// <returns>A new array of names, including variables resolved on demand.</returns>
         public string[] GetReferencedVariables()
         {
             IDictionary<string, string> dict = (IDictionary<string, string>)_myData["ReferencedVariables"];
@@ -68,12 +105,19 @@ namespace Flee.PublicTypes
         }
     }
 
+    /// <summary>
+    /// Overrides <see cref="ExpressionOptions.OwnerMemberAccess"/> for an individual field, property or
+    /// method on the expression owner.
+    /// </summary>
     [AttributeUsage(AttributeTargets.Field | AttributeTargets.Method | AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
     public sealed class ExpressionOwnerMemberAccessAttribute : Attribute
     {
 
 
         private readonly bool _myAllowAccess;
+
+        /// <summary>Specifies whether expressions can access this member.</summary>
+        /// <param name="allowAccess">True to allow access, or false to deny it.</param>
         public ExpressionOwnerMemberAccessAttribute(bool allowAccess)
         {
             _myAllowAccess = allowAccess;
@@ -82,6 +126,10 @@ namespace Flee.PublicTypes
         internal bool AllowAccess => _myAllowAccess;
     }
 
+    /// <summary>
+    /// Supplies the name and requested type binding for
+    /// <see cref="VariableCollection.ResolveVariableType"/>.
+    /// </summary>
     public class ResolveVariableTypeEventArgs : EventArgs
     {
         private readonly string _myName;
@@ -91,8 +139,13 @@ namespace Flee.PublicTypes
             this._myName = name;
         }
 
+        /// <summary>Gets the variable name used in the expression.</summary>
         public string VariableName => _myName;
 
+        /// <summary>
+        /// Gets or sets the type to use when compiling this variable. Leave it null if the name is
+        /// unknown.
+        /// </summary>
         public Type VariableType
         {
             get { return _myType; }
@@ -100,6 +153,10 @@ namespace Flee.PublicTypes
         }
     }
 
+    /// <summary>
+    /// Supplies the name, expected type and value for
+    /// <see cref="VariableCollection.ResolveVariableValue"/>.
+    /// </summary>
     public class ResolveVariableValueEventArgs : EventArgs
     {
         private readonly string _myName;
@@ -112,16 +169,22 @@ namespace Flee.PublicTypes
             _myType = t;
         }
 
+        /// <summary>Gets the variable name used in the expression.</summary>
         public string VariableName
         {
             get { return _myName; }
         }
 
+        /// <summary>Gets the type bound to the variable at compilation.</summary>
         public Type VariableType
         {
             get { return _myType; }
         }
 
+        /// <summary>
+        /// Gets or sets the value to use for this evaluation. A null value yields the default for
+        /// <see cref="VariableType"/>.
+        /// </summary>
         public object VariableValue
         {
             get { return MyValue; }
@@ -129,6 +192,7 @@ namespace Flee.PublicTypes
         }
     }
 
+    /// <summary>Describes a function call for <see cref="VariableCollection.ResolveFunction"/>.</summary>
     public class ResolveFunctionEventArgs : EventArgs
     {
 
@@ -142,16 +206,21 @@ namespace Flee.PublicTypes
             MyArgumentTypes = argumentTypes;
         }
 
+        /// <summary>Gets the function name used in the expression.</summary>
         public string FunctionName
         {
             get { return MyName; }
         }
 
+        /// <summary>Gets the compile-time types of the arguments in call order.</summary>
         public Type[] ArgumentTypes
         {
             get { return MyArgumentTypes; }
         }
 
+        /// <summary>
+        /// Gets or sets the return type to bind to this call. Leave it null if the function is unknown.
+        /// </summary>
         public Type ReturnType
         {
             get { return _myReturnType; }
@@ -159,6 +228,7 @@ namespace Flee.PublicTypes
         }
     }
 
+    /// <summary>Supplies the arguments and result for <see cref="VariableCollection.InvokeFunction"/>.</summary>
     public class InvokeFunctionEventArgs : EventArgs
     {
 
@@ -172,16 +242,21 @@ namespace Flee.PublicTypes
             _myArguments = arguments;
         }
 
+        /// <summary>Gets the name of the function being evaluated.</summary>
         public string FunctionName
         {
             get { return _myName; }
         }
 
+        /// <summary>Gets the evaluated arguments in call order.</summary>
         public object[] Arguments
         {
             get { return _myArguments; }
         }
 
+        /// <summary>
+        /// Gets or sets the function result. A null value yields the default for the bound return type.
+        /// </summary>
         public object Result
         {
             get { return _myFunctionResult; }
@@ -189,10 +264,14 @@ namespace Flee.PublicTypes
         }
     }
 
+    /// <summary>Specifies how to interpret real literals without an explicit type suffix.</summary>
     public enum RealLiteralDataType
     {
+        /// <summary>Use single-precision floating point (<see cref="float"/>).</summary>
         Single,
+        /// <summary>Use double-precision floating point (<see cref="double"/>).</summary>
         Double,
+        /// <summary>Use decimal arithmetic (<see cref="decimal"/>).</summary>
         Decimal
     }
 }

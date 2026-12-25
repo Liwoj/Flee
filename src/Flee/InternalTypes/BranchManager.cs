@@ -298,8 +298,6 @@ namespace Flee.InternalTypes
         /// brach from the exact address, so if label doesn't match we have
         /// bigger problems.
         /// </summary>
-        /// <param name="other"></param>
-        /// <returns></returns>
         public bool Equals(ILLocation start)
         {
             return _myStart.Equals1(start);

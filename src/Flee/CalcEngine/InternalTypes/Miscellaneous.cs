@@ -109,6 +109,11 @@ namespace Flee.CalcEngine.InternalTypes
         }
     }
 
+    /// <summary>Reports the result of one expression during recalculation.</summary>
+    /// <remarks>
+    /// The engine reuses this instance during a recalculation. Copy the name and result in the handler
+    /// if you need them later.
+    /// </remarks>
     public sealed class NodeEventArgs : EventArgs
     {
 
@@ -126,8 +131,10 @@ namespace Flee.CalcEngine.InternalTypes
             _myResult = result;
         }
 
+        /// <summary>Gets the name of the expression just evaluated.</summary>
         public string Name => _myName;
 
+        /// <summary>Gets its newly cached result.</summary>
         public object Result => _myResult;
     }
 

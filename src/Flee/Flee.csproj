@@ -12,6 +12,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
         <PackageId>FleeNext</PackageId>
         <Title>FleeNext</Title>
@@ -33,8 +34,8 @@
         <None Include="../../README.md" Pack="true" PackagePath="/" />
 
         <!-- Keep the buildable source separate from NuGet's consumer assets. -->
-        <None Remove="Parsing/Expression.grammar;Resources/DocComments.xml" />
-        <None Include="Flee.csproj;PackageValidation.targets;**/*.cs;**/*.resx;**/*.grammar;**/DocComments.xml"
+        <None Remove="Parsing/Expression.grammar" />
+        <None Include="Flee.csproj;PackageValidation.targets;**/*.cs;**/*.resx;**/*.grammar"
               Exclude="bin/**;obj/**;$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)"
               Pack="true" PackagePath="source/src/Flee/" />
     </ItemGroup>
