@@ -163,27 +163,37 @@ namespace Flee.Test.ExpressionTests
         }
 
         [Test]
-        public void LargeConstantPowerExponentsFallBackToMathPow()
+        public void IntegerLiteralPowerExponentsAboveSixteenUseRepeatedMultiplication()
         {
-            var context = new ExpressionContext();
+            var uncheckedContext = new ExpressionContext();
+            uncheckedContext.Options.Checked = false;
+
+            var checkedContext = new ExpressionContext();
+            checkedContext.Options.Checked = true;
 
             using (Assert.EnterMultipleScope())
             {
-                var atCap = context.CompileDynamic("2 ^ 16").Evaluate();
-                Assert.That(atCap, Is.TypeOf<int>());
-                Assert.That(atCap, Is.EqualTo(65536));
+                var sixteen = uncheckedContext.CompileDynamic("2 ^ 16").Evaluate();
+                Assert.That(sixteen, Is.TypeOf<int>());
+                Assert.That(sixteen, Is.EqualTo(65536));
 
-                var aboveCap = context.CompileDynamic("2 ^ 17").Evaluate();
-                Assert.That(aboveCap, Is.TypeOf<double>());
-                Assert.That(aboveCap, Is.EqualTo(131072.0));
+                var seventeen = uncheckedContext.CompileDynamic("2 ^ 17").Evaluate();
+                Assert.That(seventeen, Is.TypeOf<int>());
+                Assert.That(seventeen, Is.EqualTo(131072));
 
-                var ones = context.CompileDynamic("1 ^ 100000").Evaluate();
-                Assert.That(ones, Is.TypeOf<double>());
-                Assert.That(ones, Is.EqualTo(1.0));
+                var division = uncheckedContext.CompileDynamic("2 ^ 17 / 3").Evaluate();
+                Assert.That(division, Is.TypeOf<int>());
+                Assert.That(division, Is.EqualTo(43690));
 
-                var inf = context.CompileDynamic("2 ^ 100000").Evaluate();
-                Assert.That(inf, Is.TypeOf<double>());
-                Assert.That(inf, Is.EqualTo(double.PositiveInfinity));
+                var generic = uncheckedContext.CompileGeneric<int>("2 ^ 17");
+                Assert.That(generic.Evaluate(), Is.EqualTo(131072));
+
+                var uncheckedOverflow = uncheckedContext.CompileDynamic("2 ^ 31").Evaluate();
+                Assert.That(uncheckedOverflow, Is.TypeOf<int>());
+                Assert.That(uncheckedOverflow, Is.EqualTo(int.MinValue));
+
+                var checkedOverflow = checkedContext.CompileDynamic("2 ^ 31");
+                Assert.Throws<OverflowException>(() => checkedOverflow.Evaluate());
             }
         }
 

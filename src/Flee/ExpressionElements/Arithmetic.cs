@@ -84,8 +84,6 @@ namespace Flee.ExpressionElements
             }
         }
 
-        private const int MaxOptimizedPowerExponent = 16;
-
         private Type GetPowerResultType(Type leftType, Type rightType, Type binaryResultType)
         {
             if (this.IsOptimizablePower == true)
@@ -356,7 +354,7 @@ namespace Flee.ExpressionElements
                     return false;
                 }
 
-                return right.Value >= 0 && right.Value <= MaxOptimizedPowerExponent;
+                return right.Value >= 0;
             }
         }
     }
