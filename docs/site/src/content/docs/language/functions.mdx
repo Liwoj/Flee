@@ -1,0 +1,164 @@
+---
+title: Variables, members and functions
+description: Find out which names the application provides, how to call a function and why its argument types matter.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/functions.json';
+
+import CompareExamples from '@components/CompareExamples.astro';
+
+## Where names come from
+
+The compiler resolves names against `ExpressionContext`. C# local
+variables and `using` directives in the calling code are outside that
+scope. Two contexts can compile the same expression differently.
+
+| Source | Example | Where to look |
+| --- | --- | --- |
+| Variable | `price` | Inputs supplied by the application |
+| Property | `order.Customer.Name` | A value on an object |
+| Field | `PI` | A constant on an imported type |
+| Instance method | `name.Trim()` | An operation on a particular value |
+| Imported function | `sqrt(81)` | A function made available by the application |
+| Function in a namespace | `math.sqrt(81)` | A function under a prefix chosen by the application |
+| Built-in construct | `if`, `cast` | The expression language itself |
+
+Applications can also expose members of a host object directly or
+look up names on demand. Check the names available in your application
+before copying an expression from another environment.
+
+## Variables
+
+The compiler uses each input's type to resolve members and operators.
+The [value can change](../../developer-guide/variables/) between evaluations.
+
+<Examples group={data.groups.variables} />
+
+A variable alone is a complete expression. For example, `items` returns
+the current item count.
+
+## Properties, fields and methods
+
+Use C# member syntax. A property or field yields a value directly.
+A method call requires parentheses, even with no arguments.
+
+<Examples group={data.groups.members} />
+
+A method can have side effects. For example, a method that returns a
+new order number might also increment a counter. Evaluating the same
+expression twice would then change application state twice.
+
+### Chaining member access
+
+In `name.Trim().ToUpperInvariant().Length`, the first two calls return
+strings. The final property produces an `Int32`.
+
+Each step needs a value to work on. In `order.Customer.Name`, both
+`order` and `order.Customer` must be available. [Check for null](../comparison/#null-references)
+before continuing a chain if an intermediate value can be missing.
+
+## Imported functions and constants
+
+### Without imports
+
+A new context can use [if](../conditional/) and [cast](../conversions/)
+immediately. It needs an import to use the math functions below.
+
+<Examples group={data.groups.plain} />
+
+### With System.Math imported
+
+Here the application imports functions and constants from `System.Math`
+directly. `PI` is a field, so it needs no parentheses. In the nested
+call, `min(9, 6)` returns 6, and the outer call selects the larger of
+2 and 6.
+
+<Examples group={data.groups.calls} />
+
+## Namespaces
+
+A direct import makes `Sqrt` and `PI` available much like C#
+`using static System.Math`. It does not introduce a `Math` prefix.
+A named import uses a prefix chosen by the host, such as `math`.
+This prefix can differ from the CLR namespace.
+
+<CompareExamples
+  columns={{
+    'No imports': data.groups.plain,
+    'System.Math': data.groups.calls,
+    'System.Math as math': data.groups.prefix
+  }}
+  expressions={data.groups.prefix.examples.map(row => row.expression)}
+/>
+
+Use the prefix for both functions and constants in that namespace.
+The last column shows why adding or removing a prefix can change
+whether an expression compiles.
+
+## Overloads
+
+FleeNext ranks compatible overloads using the argument types known at
+compilation. When porting C#, check the selected return type, especially
+for [mixed numeric arguments](../conversions/#numeric-promotion).
+
+<Examples group={data.groups.overloads} />
+
+An integer and a `Decimal` can use the decimal version of `max`.
+A `Decimal` and a `Double` need an explicit choice. In the last row,
+[cast](../conversions/) makes both arguments `Double`. A cast can
+also help when more than one candidate is [equally suitable](../diagnostics/#ambiguousmatch).
+
+### Why overload selection matters
+
+<Examples group={data.groups.division} />
+
+Both calls return a value of 5. The first call returns an integer, so
+[integer division](../arithmetic/#integer-division) drops the fraction.
+The second returns a `Double` and the division keeps it.
+
+### Variable-length argument lists
+
+Some functions accept a variable number of arguments. This application
+provides `sum`, which adds all the integer arguments it receives.
+
+<Examples group={data.groups.params} />
+
+Other functions can require some fixed arguments before the variable
+part. Check the function's description for the required inputs.
+
+## Application-defined functions and objects
+
+The example store provides an order with two products. Its `discount`
+function calculates 10% of an amount. The `shippingCost` function
+uses the [shipping formula](../../getting-started/first-expression/)
+with a flat fee of 3.00 and a rate of 1.25 per kilogram.
+
+<Examples group={data.groups.order} />
+
+The conditional formula checks membership before applying the discount.
+It returns the **discount amount**. The final row returns the **price
+after the discount**. Neither expression changes the original order.
+
+### Extension methods
+
+The application imports `OrderExtensions` to make `DiscountedAmount()`
+available on an order. This is an extension method. You call it with
+a dot just like an ordinary method. If the object already has an
+applicable instance method, that method takes priority.
+
+## Common mistakes
+
+<Examples group={data.groups.mistakes} />
+
+[UndefinedName](../diagnostics/#undefinedname) can mean that the name
+exists but no version accepts the supplied arguments.
+
+- `sqrt` needs one numeric argument. The text `"81"` is a string.
+- The imported `max` takes two arguments. For three values, nest two
+  calls, for example `max(2, max(3, 4))`.
+- Read `PI` and `name.Length` without parentheses.
+- Include parentheses when calling `sqrt(81)` and `name.Trim()`.
+
+If a call still fails, check the spelling, namespace and member visibility
+with the application provider.

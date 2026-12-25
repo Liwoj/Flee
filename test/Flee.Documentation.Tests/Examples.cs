@@ -2,23 +2,52 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Flee.PublicTypes;
+using FormulaExamples;
 using NUnit.Framework;
 
 namespace Flee.Documentation.Tests;
 
-public record Input(string Type, string Value);
+public record Input(string Type, [property: JsonRequired] string? Value);
 public record Options(bool Checked = false, bool IntegersAsDoubles = false,
-    RealLiteralDataType RealLiteralDataType = RealLiteralDataType.Double);
-public record Separators(char? DecimalSeparator, char? FunctionArgumentSeparator);
+    RealLiteralDataType RealLiteralDataType = RealLiteralDataType.Double,
+    bool? CaseSensitive = null, StringComparison? StringComparison = null);
+public record ParserSettings(char? DecimalSeparator, char? FunctionArgumentSeparator, string? DateTimeFormat);
 public record Settings(string? Culture = null, string[]? Imports = null,
-    Dictionary<string, Input>? Variables = null, Options? Options = null, Separators? ParserOptions = null)
+    Dictionary<string, Input>? Variables = null, Options? Options = null, ParserSettings? ParserOptions = null,
+    Dictionary<string, string>? NamedImports = null, bool SampleOrder = false, string? SampleOwner = null)
 {
+    private static Type ImportType(string name) => name switch
+    {
+        "System.Math" => typeof(Math),
+        "OrderFunctions" => typeof(OrderFunctions),
+        "OrderExtensions" => typeof(OrderExtensions),
+        _ => throw new InvalidDataException(name)
+    };
+
+    private static Type? CollectionType(string name) => name switch
+    {
+        "Int32[]" => typeof(int[]),
+        "Int32[][]" => typeof(int[][]),
+        "List<string>" => typeof(List<string>),
+        "Dictionary<string, int>" => typeof(Dictionary<string, int>),
+        _ => null
+    };
+
     public ExpressionContext Create()
     {
-        var context = new ExpressionContext();
+        var pricing = SampleOwner switch
+        {
+            null => null,
+            "Pricing" => new Pricing(),
+            _ => throw new InvalidDataException(SampleOwner)
+        };
+        var context = pricing == null ? new ExpressionContext() : new ExpressionContext(pricing);
+        if (pricing != null) context.Variables["pricing"] = pricing;
         context.Options.ParseCulture = CultureInfo.GetCultureInfo(Culture ?? "");
         if (Options != null)
         {
+            if (Options.CaseSensitive is bool sensitive) context.Options.CaseSensitive = sensitive;
+            if (Options.StringComparison is StringComparison comparison) context.Options.StringComparison = comparison;
             context.Options.Checked = Options.Checked;
             context.Options.IntegersAsDoubles = Options.IntegersAsDoubles;
             context.Options.RealLiteralDataType = Options.RealLiteralDataType;
@@ -28,20 +57,45 @@ public record Settings(string? Culture = null, string[]? Imports = null,
             var parser = context.ParserOptions;
             if (ParserOptions.DecimalSeparator is char point) parser.DecimalSeparator = point;
             if (ParserOptions.FunctionArgumentSeparator is char comma) parser.FunctionArgumentSeparator = comma;
+            if (ParserOptions.DateTimeFormat is string format) parser.DateTimeFormat = format;
             parser.RecreateParser();
         }
         foreach (var name in Imports ?? [])
-            context.Imports.AddType(name == "System.Math" ? typeof(Math) : throw new InvalidDataException(name));
+            context.Imports.AddType(ImportType(name));
+        foreach (var (prefix, name) in NamedImports ?? [])
+            context.Imports.AddType(ImportType(name), prefix);
+        if (SampleOrder)
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "order.json");
+            var order = JsonSerializer.Deserialize<Order>(File.ReadAllText(path), JsonSerializerOptions.Web);
+            context.Variables.Add("order", order ?? throw new InvalidDataException(path));
+        }
         foreach (var (name, input) in Variables ?? [])
-            context.Variables.Add(name, Examples.Parse(input.Value, Examples.Resolve(input.Type)));
+        {
+            var collection = CollectionType(input.Type);
+            if (input.Value == null)
+            {
+                var type = collection ?? Examples.Resolve(input.Type);
+                if (type.IsValueType) throw new InvalidDataException(name);
+                context.Variables.DefineVariable(name, type);
+                continue;
+            }
+            context.Variables.Add(name, collection != null
+                ? JsonSerializer.Deserialize(input.Value, collection) ?? throw new InvalidDataException(name)
+                : Examples.Parse(input.Value, Examples.Resolve(input.Type)));
+        }
         return context;
     }
 }
 
 public record Example(string Expression, JsonElement Result, string? Type,
     string? CompileError, string? EvaluationError, string? Tolerance, string? Operation);
-public record Group(Settings? Context, Example[] Examples);
-public record Document([property: JsonPropertyName("$schema")] string? Schema, Dictionary<string, Group> Groups);
+public record CSharpResult(string? Type, string? Result, string? EvaluationError);
+public record Group(Settings? Context, Example[] Examples, CSharpResult? Csharp);
+public record TableRow(Dictionary<string, string?> Values, JsonElement Result);
+public record ExampleTable(string Expression, Dictionary<string, string> Inputs, string ResultType, TableRow[] Rows);
+public record Document([property: JsonPropertyName("$schema")] string? Schema,
+    Dictionary<string, Group>? Groups, Dictionary<string, ExampleTable>? Tables);
 
 public class Examples
 {
@@ -49,7 +103,11 @@ public class Examples
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        Converters = { new JsonStringEnumConverter<RealLiteralDataType>(allowIntegerValues: false) }
+        Converters =
+        {
+            new JsonStringEnumConverter<RealLiteralDataType>(allowIntegerValues: false),
+            new JsonStringEnumConverter<StringComparison>(allowIntegerValues: false)
+        }
     };
 
     internal static Type Resolve(string name) =>
@@ -88,6 +146,79 @@ public class Examples
         return Convert.ChangeType(value, type, culture)!;
     }
 
+    [Test]
+    public void EveryCompilationErrorHasAnEntry()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "diagnostics.mdx");
+        var headings = File.ReadLines(path).Where(line => line.StartsWith("### ", StringComparison.Ordinal))
+            .Select(line => line[4..]).ToArray();
+        Assert.That(headings, Is.SupersetOf(Enum.GetNames<CompileExceptionReason>()));
+    }
+
+    [TestCase("Alice", true)]
+    [TestCase("alice", false)]
+    public void BothCSharpStringLiteralsCompileTheSameComparison(string name, bool expected)
+    {
+        Assert.That(Quoting.Compare(name), Is.EqualTo((expected, expected)));
+    }
+
+    private static Type ExceptionType(string name) => name switch
+    {
+        "DivideByZeroException" => typeof(DivideByZeroException),
+        "ArgumentOutOfRangeException" => typeof(ArgumentOutOfRangeException),
+        "KeyNotFoundException" => typeof(KeyNotFoundException),
+        "IndexOutOfRangeException" => typeof(IndexOutOfRangeException),
+        "NullReferenceException" => typeof(NullReferenceException),
+        "OverflowException" => typeof(OverflowException),
+        _ => throw new InvalidDataException(name)
+    };
+
+    private static Dictionary<string, Group> ComparisonsByName()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Examples", "csharp.json");
+        return JsonSerializer.Deserialize<Document>(File.ReadAllText(path), Json)!.Groups!;
+    }
+
+    private static IEnumerable<TestCaseData> CSharpCases() =>
+        ComparisonsByName().Select(pair => new TestCaseData(pair.Key, pair.Value).SetName($"C# / {pair.Key}"));
+
+    [TestCaseSource(nameof(CSharpCases))]
+    public void CSharpComparisonResults(string key, Group group)
+    {
+        var expected = group.Csharp ?? throw new InvalidDataException(key);
+        var context = (group.Context ?? new Settings()).Create();
+        var sample = new Comparisons(name => context.Variables[name]!);
+        if (expected.EvaluationError != null)
+        {
+            Assert.Throws(ExceptionType(expected.EvaluationError), () => sample.Evaluate(key));
+            return;
+        }
+        var result = sample.Evaluate(key);
+        var type = Resolve(expected.Type!);
+        Assert.That(result, Is.TypeOf(type));
+        Assert.That(result, Is.EqualTo(Parse(expected.Result!, type)));
+    }
+
+    [TestCase(true, true, 108)]
+    [TestCase(true, false, 120)]
+    [TestCase(false, true, 120)]
+    [TestCase(false, false, 120)]
+    public void DiscountTranslation(bool member, bool tea, int expected)
+    {
+        var group = ComparisonsByName()["discount"];
+        var context = group.Context!.Create();
+        var order = (Order)context.Variables["order"]!;
+        context.Variables["order"] = order with
+        {
+            Customer = order.Customer with { IsMember = member },
+            Items = tea ? ["Tea", "Coffee"] : ["Coffee"]
+        };
+        var sample = new Comparisons(name => context.Variables[name]!);
+        var expression = context.CompileGeneric<decimal>(group.Examples.Single().Expression);
+        Assert.That(sample.Evaluate("discount"), Is.EqualTo((decimal)expected));
+        Assert.That(expression.Evaluate(), Is.EqualTo((decimal)expected));
+    }
+
     private static IEnumerable<TestCaseData> Cases()
     {
         var root = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -96,13 +227,29 @@ public class Examples
         foreach (var file in files)
         {
             var doc = JsonSerializer.Deserialize<Document>(File.ReadAllText(file), Json)!;
-            if (doc.Groups.Count == 0) throw new InvalidDataException(file);
-            foreach (var (key, group) in doc.Groups)
+            var path = Path.GetRelativePath(root, file);
+            if (doc.Groups == null && doc.Tables == null || doc.Groups?.Count == 0 || doc.Tables?.Count == 0)
+                throw new InvalidDataException(file);
+            foreach (var (key, table) in doc.Tables ?? [])
+            {
+                if (table.Inputs.Count == 0 || table.Rows.Length == 0) throw new InvalidDataException(key);
+                foreach (var (index, row) in table.Rows.Index())
+                {
+                    if (!table.Inputs.Keys.ToHashSet().SetEquals(row.Values.Keys))
+                        throw new InvalidDataException($"{path} / {key} / row {index + 1} has unexpected inputs");
+                    var inputs = table.Inputs.ToDictionary(pair => pair.Key,
+                        pair => new Input(pair.Value, row.Values[pair.Key]));
+                    var item = new Example(table.Expression, row.Result, table.ResultType, null, null, null, null);
+                    yield return new TestCaseData(item, new Settings(Variables: inputs))
+                        .SetName($"{path} / {key} / row {index + 1} / {table.Expression}");
+                }
+            }
+            foreach (var (key, group) in doc.Groups ?? [])
             {
                 if (group.Examples.Length == 0) throw new InvalidDataException(key);
                 foreach (var item in group.Examples)
                     yield return new TestCaseData(item, group.Context)
-                        .SetName($"{Path.GetRelativePath(root, file)} / {key} / {item.Expression}");
+                        .SetName($"{path} / {key} / {item.Expression}");
             }
         }
     }
@@ -127,13 +274,7 @@ public class Examples
         var compiled = context.CompileDynamic(item.Expression);
         if (item.EvaluationError != null)
         {
-            var exception = item.EvaluationError switch
-            {
-                "DivideByZeroException" => typeof(DivideByZeroException),
-                "OverflowException" => typeof(OverflowException),
-                _ => throw new InvalidDataException(item.EvaluationError)
-            };
-            Assert.Throws(exception, () => compiled.Evaluate());
+            Assert.Throws(ExceptionType(item.EvaluationError), () => compiled.Evaluate());
             return;
         }
 

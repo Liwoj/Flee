@@ -1,0 +1,169 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "variables": {
+      "context": {
+        "variables": {
+          "price": {
+            "type": "Decimal",
+            "value": "12"
+          },
+          "items": {
+            "type": "Int32",
+            "value": "3"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "price", "result": "12", "type": "Decimal" },
+        { "expression": "items", "result": "3", "type": "Int32" },
+        { "expression": "price * items", "result": "36", "type": "Decimal" },
+        { "expression": "items >= 3", "result": "true", "type": "Boolean" },
+        { "expression": "items = 3", "result": "true", "type": "Boolean" },
+        { "expression": "missing", "compileError": "UndefinedName" }
+      ]
+    },
+    "members": {
+      "context": {
+        "variables": {
+          "name": {
+            "type": "String",
+            "value": "  Ada  "
+          }
+        }
+      },
+      "examples": [
+        { "expression": "name", "result": "  Ada  ", "type": "String" },
+        { "expression": "name.Length", "result": "7", "type": "Int32" },
+        { "expression": "name.Trim()", "result": "Ada", "type": "String" },
+        { "expression": "name.Trim().Length", "result": "3", "type": "Int32" },
+        { "expression": "name.Trim().ToUpperInvariant()", "result": "ADA", "type": "String" },
+        { "expression": "name.Trim().ToUpperInvariant().Length", "result": "3", "type": "Int32" },
+        { "expression": "name.Length()", "compileError": "UndefinedName" },
+        { "expression": "name.Trim", "compileError": "UndefinedName" },
+        { "expression": "name.Missing", "compileError": "UndefinedName" }
+      ]
+    },
+    "plain": {
+      "examples": [
+        { "expression": "sqrt(81)", "compileError": "UndefinedName" },
+        { "expression": "PI", "compileError": "UndefinedName" },
+        { "expression": "PI > 3", "compileError": "UndefinedName" },
+        { "expression": "math.sqrt(81)", "compileError": "UndefinedName" },
+        { "expression": "math.PI > 3", "compileError": "UndefinedName" },
+        { "expression": "if(true, 1, 0)", "result": "1", "type": "Int32" },
+        { "expression": "cast(7, double)", "result": "7", "type": "Double" }
+      ]
+    },
+    "calls": {
+      "context": {
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "sqrt(81)", "result": "9", "type": "Double" },
+        { "expression": "abs(-4)", "result": "4", "type": "Int32" },
+        { "expression": "max(2, 5)", "result": "5", "type": "Int32" },
+        { "expression": "min(9, 6)", "result": "6", "type": "Int32" },
+        { "expression": "PI > 3", "result": "true", "type": "Boolean" },
+        { "expression": "max(2, min(9, 6))", "result": "6", "type": "Int32" },
+        { "expression": "math.sqrt(81)", "compileError": "UndefinedName" },
+        { "expression": "math.PI > 3", "compileError": "UndefinedName" }
+      ]
+    },
+    "prefix": {
+      "context": {
+        "namedImports": {
+          "math": "System.Math"
+        }
+      },
+      "examples": [
+        { "expression": "sqrt(81)", "compileError": "UndefinedName" },
+        { "expression": "math.sqrt(81)", "result": "9", "type": "Double" },
+        { "expression": "PI > 3", "compileError": "UndefinedName" },
+        { "expression": "math.PI > 3", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "overloads": {
+      "context": {
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "max(2, 5)", "result": "5", "type": "Int32" },
+        { "expression": "max(2.5, 5.0)", "result": "5", "type": "Double" },
+        { "expression": "max(2, 5.5)", "result": "5.5", "type": "Double" },
+        { "expression": "max(2m, 5m)", "result": "5", "type": "Decimal" },
+        { "expression": "max(2, 5m)", "result": "5", "type": "Decimal" },
+        { "expression": "max(2m, 5.0)", "compileError": "UndefinedName" },
+        { "expression": "max(cast(2m, double), 5.0)", "result": "5", "type": "Double" }
+      ]
+    },
+    "division": {
+      "context": {
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "max(2, 5) / 2", "result": "2", "type": "Int32" },
+        { "expression": "max(2.0, 5) / 2", "result": "2.5", "type": "Double" }
+      ]
+    },
+    "params": {
+      "context": {
+        "imports": [
+          "OrderFunctions"
+        ]
+      },
+      "examples": [
+        { "expression": "sum(1, 2, 3, 4)", "result": "10", "type": "Int32" },
+        { "expression": "sum(10, 20, 30)", "result": "60", "type": "Int32" }
+      ]
+    },
+    "order": {
+      "context": {
+        "sampleOrder": true,
+        "imports": [
+          "OrderFunctions",
+          "OrderExtensions"
+        ]
+      },
+      "examples": [
+        { "expression": "order.Amount", "result": "120", "type": "Decimal" },
+        { "expression": "order.Customer.Name", "result": "Ada", "type": "String" },
+        { "expression": "order.Customer.IsMember", "result": "true", "type": "Boolean" },
+        { "expression": "order.Items.Count", "result": "2", "type": "Int32" },
+        { "expression": "discount(order.Amount)", "result": "12.00", "type": "Decimal" },
+        { "expression": "shippingCost(order.Weight)", "result": "5.50", "type": "Decimal" },
+        { "expression": "if(order.Customer.IsMember, discount(order.Amount), 0m)", "result": "12.00", "type": "Decimal" },
+        { "expression": "order.DiscountedAmount()", "result": "108.00", "type": "Decimal" }
+      ]
+    },
+    "mistakes": {
+      "context": {
+        "variables": {
+          "name": {
+            "type": "String",
+            "value": "  Ada  "
+          }
+        },
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "sqrt()", "compileError": "UndefinedName" },
+        { "expression": "sqrt(\"81\")", "compileError": "UndefinedName" },
+        { "expression": "max(2)", "compileError": "UndefinedName" },
+        { "expression": "max(2, 3, 4)", "compileError": "UndefinedName" },
+        { "expression": "PI()", "compileError": "UndefinedName" },
+        { "expression": "sqrt", "compileError": "UndefinedName" },
+        { "expression": "name.Length()", "compileError": "UndefinedName" },
+        { "expression": "name.Trim", "compileError": "UndefinedName" }
+      ]
+    }
+  }
+}

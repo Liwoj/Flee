@@ -1,0 +1,199 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "syntax": {
+      "examples": [
+        { "expression": "1 +", "compileError": "SyntaxError" },
+        { "expression": "1 + 2", "result": "3", "type": "Int32" }
+      ]
+    },
+    "undefined": {
+      "context": {
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "sqrt(\"81\")", "compileError": "UndefinedName" },
+        { "expression": "sqrt(81)", "result": "9", "type": "Double" },
+        { "expression": "max(2)", "compileError": "UndefinedName" },
+        { "expression": "max(2, 5)", "result": "5", "type": "Int32" }
+      ]
+    },
+    "types": {
+      "examples": [
+        { "expression": "1.0m + 2.0", "compileError": "TypeMismatch" },
+        { "expression": "1.0m + 2.0m", "result": "3.0", "type": "Decimal" },
+        { "expression": "\"42\" = 42", "compileError": "TypeMismatch" },
+        { "expression": "\"42\" = \"42\"", "result": "true", "type": "Boolean" },
+        { "expression": "1 < 2 < 3", "compileError": "TypeMismatch" },
+        { "expression": "1 < 2 and 2 < 3", "result": "true", "type": "Boolean" },
+        { "expression": "if(1, 10, 20)", "compileError": "TypeMismatch" },
+        { "expression": "if(1 <> 0, 10, 20)", "result": "10", "type": "Int32" }
+      ]
+    },
+    "cast": {
+      "examples": [
+        { "expression": "cast(\"42\", int)", "compileError": "InvalidExplicitCast" },
+        { "expression": "42", "result": "42", "type": "Int32" }
+      ]
+    },
+    "format": {
+      "examples": [
+        { "expression": "##24:00:00#", "compileError": "InvalidFormat" },
+        { "expression": "##1.00:00:00#", "result": "1.00:00:00", "type": "TimeSpan" }
+      ]
+    },
+    "constant": {
+      "examples": [
+        { "expression": "18446744073709551616UL", "compileError": "ConstantOverflow" },
+        { "expression": "18446744073709551615UL", "result": "18446744073709551615", "type": "UInt64" }
+      ]
+    },
+    "ambiguous": {
+      "context": {
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "abs(1U)", "compileError": "AmbiguousMatch" },
+        { "expression": "abs(cast(1U, long))", "result": "1", "type": "Int64" }
+      ]
+    },
+    "voidCall": {
+      "context": {
+        "variables": {
+          "items": {
+            "type": "List<string>",
+            "value": "[\"Tea\",\"Coffee\"]"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "items.Clear()", "compileError": "FunctionHasNoReturnValue" },
+        { "expression": "items.Count", "result": "2", "type": "Int32" }
+      ]
+    },
+    "access": {
+      "context": {
+        "sampleOwner": "Pricing"
+      },
+      "examples": [
+        { "expression": "InternalCost()", "compileError": "UndefinedName" },
+        { "expression": "ListPrice()", "result": "12", "type": "Decimal" },
+        { "expression": "pricing.InternalCost()", "compileError": "AccessDenied" },
+        { "expression": "pricing.ListPrice()", "result": "12", "type": "Decimal" }
+      ]
+    },
+    "divide": {
+      "context": {
+        "variables": {
+          "n": {
+            "type": "Int32",
+            "value": "0"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "10 / n", "evaluationError": "DivideByZeroException" },
+        { "expression": "if(n = 0, 0, 10 / n)", "result": "0", "type": "Int32" }
+      ]
+    },
+    "overflow": {
+      "context": {
+        "options": {
+          "checked": true
+        },
+        "variables": {
+          "count": {
+            "type": "Int32",
+            "value": "2147483647"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "count + 1", "evaluationError": "OverflowException" },
+        { "expression": "count + 1L", "result": "2147483648", "type": "Int64" }
+      ]
+    },
+    "nullValue": {
+      "context": {
+        "variables": {
+          "name": {
+            "type": "String",
+            "value": null
+          }
+        }
+      },
+      "examples": [
+        { "expression": "name.Length", "evaluationError": "NullReferenceException" },
+        { "expression": "if(name = null, 0, name.Length)", "result": "0", "type": "Int32" }
+      ]
+    },
+    "array": {
+      "context": {
+        "variables": {
+          "scores": {
+            "type": "Int32[]",
+            "value": "[12,18,30]"
+          },
+          "i": {
+            "type": "Int32",
+            "value": "3"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "scores[i]", "evaluationError": "IndexOutOfRangeException" },
+        { "expression": "if(i >= 0 and i < scores.Length, scores[i], 0)", "result": "0", "type": "Int32" }
+      ]
+    },
+    "list": {
+      "context": {
+        "variables": {
+          "items": {
+            "type": "List<string>",
+            "value": "[\"Tea\",\"Coffee\"]"
+          },
+          "i": {
+            "type": "Int32",
+            "value": "2"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "items[i]", "evaluationError": "ArgumentOutOfRangeException" },
+        { "expression": "if(i >= 0 and i < items.Count, items[i], \"missing\")", "result": "missing", "type": "String" }
+      ]
+    },
+    "key": {
+      "context": {
+        "variables": {
+          "prices": {
+            "type": "Dictionary<string, int>",
+            "value": "{\"Tea\":12,\"Coffee\":18}"
+          },
+          "key": {
+            "type": "String",
+            "value": "Milk"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "prices[key]", "evaluationError": "KeyNotFoundException" },
+        { "expression": "if(key in prices, prices[key], 0)", "result": "0", "type": "Int32" }
+      ]
+    },
+    "unexpected": {
+      "examples": [
+        { "expression": "7 / 2", "result": "3", "type": "Int32" },
+        { "expression": "2 ^ 3 ^ 2", "result": "64", "type": "Int32" },
+        { "expression": "-2 ^ 2", "result": "4", "type": "Int32" },
+        { "expression": "'A' + 'B'", "result": "131", "type": "Int32" },
+        { "expression": "0.1 + 0.2 = 0.3", "result": "false", "type": "Boolean" },
+        { "expression": "1 << 32", "result": "1", "type": "Int32" }
+      ]
+    }
+  }
+}

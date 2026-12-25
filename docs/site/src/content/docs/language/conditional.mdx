@@ -1,0 +1,121 @@
+---
+title: Conditional expressions
+description: Choose a shipping price, guard a calculation and use nested conditions to assign an order tier.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/conditional.json';
+
+import ExampleTable from '@components/ExampleTable.astro';
+
+## Syntax
+
+Write `if(condition, whenTrue, whenFalse)` for the C# conditional
+expression `condition ? whenTrue : whenFalse`. This built-in construct
+evaluates only the selected branch, even though it looks like a method call.
+
+| Argument | Meaning |
+| --- | --- |
+| `condition` | A Boolean expression that determines which branch to evaluate. |
+| `whenTrue` | The expression to evaluate when the condition is true. |
+| `whenFalse` | The expression to evaluate when the condition is false. |
+
+## Choosing a value
+
+Orders worth at least 100 qualify for free shipping and a 10% discount.
+The first formula chooses a shipping label. The second calculates the
+shipping fee. The third uses the result of `if` in a multiplication.
+
+<Examples group={data.groups.choice} />
+
+The last expression selects `0.9m` for this order, so the customer pays
+90% of 120. For an order below 100 it selects `1m` and keeps the full price.
+
+## The condition must be Boolean
+
+Supply all three arguments. The first must evaluate to `true` or `false`.
+A nonzero number or the text `"true"` cannot stand in for a Boolean.
+
+<Examples group={data.groups.condition} />
+
+For a numeric input, write a [comparison](../comparison/) such as
+`units > 0` to express the test you want.
+
+## Only the selected branch is evaluated
+
+FleeNext evaluates the condition first, then runs exactly one branch.
+When the divisor can be zero, put the division in the branch where
+you know it is safe.
+
+<Examples group={data.groups.branch} />
+
+The first three rows skip the division. The fourth selects it and
+fails. Use a fallback of zero only when it makes sense for the calculation.
+
+The same technique protects a member access. If the name is missing,
+the expression returns zero without reading its length.
+
+<Examples group={data.groups.guard} />
+
+### Both branches must compile
+
+The compiler checks both branches before evaluation. It needs to
+resolve every name and determine a single result type, even when the
+condition is a constant.
+
+<Examples group={data.groups.compile} />
+
+[Short-circuit conditions](../comparison/#short-circuit-evaluation)
+also require both sides to compile.
+
+## Result type selection
+
+The two branches can have the same type, or one must convert implicitly
+to the type of the other. For instance, an integer can widen to `Double`
+or `Decimal`. A missing reference can stand in for a string.
+
+<Examples group={data.groups.types} />
+
+### The unselected branch can affect the result
+
+<Examples group={data.groups.division} />
+
+Both conditions select 7. The first expression produces an integer and
+[integer division](../arithmetic/#integer-division) drops the fraction.
+In the second, `0.0` gives the conditional expression type `Double`,
+so the division keeps the fraction. The false branch never runs.
+
+### Conditional conversions versus arithmetic promotions
+
+C# infers `uint` for `var x = true ? 1U : 2` because the constant `2`
+fits in `uint`. FleeNext checks the branch types and rejects the same
+combination. Compare the [C# and FleeNext results](../csharp/#results-and-types).
+
+<Examples group={data.groups.promotion} />
+
+Addition can promote `UInt32` and `Int32` to a third type, `Int64`.
+The conditional expression checks whether one branch can convert to
+the other. Neither integer type covers the full range of the other.
+Use `2U` to keep both branches `UInt32`. Use `2L` or
+[cast](../conversions/) to give one branch type `Int64`.
+
+## Nested conditional expressions
+
+For more than two outcomes, put another `if` inside a branch. Here the
+store assigns a tier to each order. The same formula runs for every row.
+
+<ExampleTable table={data.tables.tiers} />
+
+Check the highest threshold first. An order of 200 qualifies for both
+thresholds, but the outer condition selects Gold immediately. Only
+amounts below 200 reach the Silver test. For a long sequence of rules,
+consider asking the application to supply a named function.
+
+## When you don’t need if
+
+A comparison already returns a Boolean. Return it directly when you
+want the answer to the comparison, or use `not` to reverse it.
+
+<Examples group={data.groups.simple} />
+
+Each pair of rows gives the same answer for any order amount.

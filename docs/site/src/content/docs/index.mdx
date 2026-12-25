@@ -1,28 +1,28 @@
 ---
-title: Formula guide
+title: FleeNext developer guide
 description: Compile and evaluate formulas in .NET.
 template: splash
 hero:
-  title: Formula guide
+  title: FleeNext developer guide
   tagline: Compile a formula once. Evaluate it again as your data changes.
   actions:
     - text: Write your first expression
       link: ./getting-started/first-expression/
       icon: right-arrow
-    - text: Explore arithmetic
-      link: ./language/arithmetic/
+    - text: Explore the expression language
+      link: ./language/overview/
       variant: secondary
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-import release from '../../release.json';
+import { packageVersion } from '../../release';
 
-**Pilot guide · FleeNext {release.version}**
+**FleeNext · {packageVersion ? packageVersion + (packageVersion.includes('-') ? ' (prerelease)' : '') : 'Development build'}**
 
 <CardGrid>
-  <Card title="Writing formulas" icon="pencil">
-    When does division drop the fraction? Compare [numeric types and precedence](./language/arithmetic/) with the values your application supplies.
+  <Card title="Writing expressions" icon="pencil">
+    Start with [FleeNext for C# developers](./language/csharp/) to compare syntax, operator precedence and result types.
   </Card>
   <Card title="Building an application" icon="setting">
     [Define variables](./developer-guide/variables/) to connect a formula to stock levels, shipping weights or other changing inputs.

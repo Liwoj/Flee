@@ -1,0 +1,119 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "relaxed": {
+      "context": {
+        "options": {
+          "caseSensitive": false
+        },
+        "variables": {
+          "price": {
+            "type": "Int32",
+            "value": "12"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "price", "result": "12", "type": "Int32" },
+        { "expression": "PRICE", "result": "12", "type": "Int32" },
+        { "expression": "Price", "result": "12", "type": "Int32" }
+      ]
+    },
+    "exact": {
+      "context": {
+        "options": {
+          "caseSensitive": true
+        },
+        "variables": {
+          "price": {
+            "type": "Int32",
+            "value": "12"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "price", "result": "12", "type": "Int32" },
+        { "expression": "PRICE", "compileError": "UndefinedName" },
+        { "expression": "Price", "compileError": "UndefinedName" }
+      ]
+    },
+    "ordinal": {
+      "context": {
+        "options": {
+          "stringComparison": "Ordinal"
+        }
+      },
+      "examples": [
+        { "expression": "\"ABC\" = \"abc\"", "result": "false", "type": "Boolean" },
+        { "expression": "\"ABC\" <> \"abc\"", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "ignore": {
+      "context": {
+        "options": {
+          "stringComparison": "OrdinalIgnoreCase"
+        }
+      },
+      "examples": [
+        { "expression": "\"ABC\" = \"abc\"", "result": "true", "type": "Boolean" },
+        { "expression": "\"ABC\" <> \"abc\"", "result": "false", "type": "Boolean" }
+      ]
+    },
+    "unchecked": {
+      "context": {
+        "options": {
+          "checked": false
+        },
+        "variables": {
+          "count": {
+            "type": "Int32",
+            "value": "2147483647"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "count + 1", "result": "-2147483648", "type": "Int32" },
+        { "expression": "cast(256, byte)", "result": "0", "type": "Byte" }
+      ]
+    },
+    "checked": {
+      "context": {
+        "options": {
+          "checked": true
+        },
+        "variables": {
+          "count": {
+            "type": "Int32",
+            "value": "2147483647"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "count + 1", "evaluationError": "OverflowException" },
+        { "expression": "cast(256, byte)", "evaluationError": "OverflowException" }
+      ]
+    },
+    "integer": {
+      "context": {
+        "options": {
+          "integersAsDoubles": false
+        }
+      },
+      "examples": [
+        { "expression": "7 / 2", "result": "3", "type": "Int32" },
+        { "expression": "7.0 / 2", "result": "3.5", "type": "Double" }
+      ]
+    },
+    "floating": {
+      "context": {
+        "options": {
+          "integersAsDoubles": true
+        }
+      },
+      "examples": [
+        { "expression": "7 / 2", "result": "3.5", "type": "Double" },
+        { "expression": "7.0 / 2", "result": "3.5", "type": "Double" }
+      ]
+    }
+  }
+}

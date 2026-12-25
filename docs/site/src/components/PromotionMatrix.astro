@@ -1,0 +1,37 @@
+---
+import { columns, rows } from '@examples/numeric-promotions.json';
+
+const entries = Object.entries(rows);
+if (entries.length !== columns.length || new Set(columns).size !== columns.length ||
+    entries.some(([name, row]) => !columns.includes(name) || row.length !== columns.length ||
+      row.some(type => type !== null && !columns.includes(type)))) {
+  throw Error('Invalid numeric promotion matrix');
+}
+---
+<div class="matrix" role="region" aria-label="Numeric promotion matrix" tabindex="0">
+  <table>
+    <thead>
+      <tr><th scope="col">Left ↓ / Right →</th>{columns.map(type => <th scope="col">{type}</th>)}</tr>
+    </thead>
+    <tbody>
+      {entries.map(([left, results]) => (
+        <tr>
+          <th scope="row">{left}</th>
+          {results.map(type => <td>{type ?? '—'}</td>)}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .matrix { overflow-x: auto; }
+  .matrix table { display: table; margin: 0; font-size: 0.875rem; white-space: nowrap; }
+  .matrix th:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--sl-color-bg);
+    border-right: 1px solid var(--sl-color-hairline);
+  }
+  .matrix tr:hover { background: var(--sl-color-accent-low); }
+</style>

@@ -1,0 +1,17 @@
+{
+  "columns": ["Byte", "SByte", "Int16", "UInt16", "Int32", "UInt32", "Int64", "UInt64", "Single", "Double", "Decimal", "Char"],
+  "rows": {
+    "Byte": ["Int32", "Int32", "Int32", "Int32", "Int32", "UInt32", "Int64", "UInt64", "Single", "Double", "Decimal", "Int32"],
+    "SByte": ["Int32", "Int32", "Int32", "Int32", "Int32", "Int64", "Int64", null, "Single", "Double", "Decimal", "Int32"],
+    "Int16": ["Int32", "Int32", "Int32", "Int32", "Int32", "Int64", "Int64", null, "Single", "Double", "Decimal", "Int32"],
+    "UInt16": ["Int32", "Int32", "Int32", "Int32", "Int32", "UInt32", "Int64", "UInt64", "Single", "Double", "Decimal", "Int32"],
+    "Int32": ["Int32", "Int32", "Int32", "Int32", "Int32", "Int64", "Int64", null, "Single", "Double", "Decimal", "Int32"],
+    "UInt32": ["UInt32", "Int64", "Int64", "UInt32", "Int64", "UInt32", "Int64", "UInt64", "Single", "Double", "Decimal", "UInt32"],
+    "Int64": ["Int64", "Int64", "Int64", "Int64", "Int64", "Int64", "Int64", null, "Single", "Double", "Decimal", "Int64"],
+    "UInt64": ["UInt64", null, null, "UInt64", null, "UInt64", null, "UInt64", "Single", "Double", "Decimal", "UInt64"],
+    "Single": ["Single", "Single", "Single", "Single", "Single", "Single", "Single", "Single", "Single", "Double", null, "Single"],
+    "Double": ["Double", "Double", "Double", "Double", "Double", "Double", "Double", "Double", "Double", "Double", null, "Double"],
+    "Decimal": ["Decimal", "Decimal", "Decimal", "Decimal", "Decimal", "Decimal", "Decimal", "Decimal", null, null, "Decimal", "Decimal"],
+    "Char": ["Int32", "Int32", "Int32", "Int32", "Int32", "UInt32", "Int64", "UInt64", "Single", "Double", "Decimal", "Int32"]
+  }
+}

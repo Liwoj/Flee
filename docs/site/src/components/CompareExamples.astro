@@ -1,0 +1,88 @@
+---
+import { isDeepStrictEqual } from 'node:util';
+import { display } from './display';
+
+interface Example {
+  expression: string;
+  type?: string;
+  result?: string | null;
+  compileError?: string;
+  evaluationError?: string;
+}
+interface Group {
+  examples: Example[];
+  context?: {
+    variables?: Record<string, { type: string; value: string | null }>;
+    sampleOrder?: boolean;
+    sampleOwner?: string;
+    options?: object;
+    parserOptions?: object;
+    imports?: string[];
+    namedImports?: Record<string, string>;
+    culture?: string;
+  };
+}
+
+function inputs({ context }: Group) {
+  return {
+    variables: context?.variables ?? {},
+    sampleOrder: context?.sampleOrder ?? false,
+    sampleOwner: context?.sampleOwner,
+  };
+}
+
+interface Props {
+  columns: Record<string, Group>;
+  mode?: 'results' | 'types' | 'expressions';
+  expressions?: string[];
+}
+const { columns, mode = 'results', expressions } = Astro.props;
+const groups = Object.values(columns);
+const paired = mode === 'expressions';
+const first = groups[0].examples;
+const labels = expressions ?? first.map(row => row.expression);
+if (groups.length < 2 || (paired && expressions) ||
+    (!expressions && groups.some(group => group.examples.length !== first.length)))
+  throw Error('Incompatible comparison groups on ' + Astro.url.pathname);
+
+const reference = inputs(groups[0]);
+for (const [label, group] of Object.entries(columns).slice(1)) {
+  if (!isDeepStrictEqual(inputs(group), reference))
+    throw Error(`Different inputs in comparison columns "${Object.keys(columns)[0]}" and "${label}" on ${Astro.url.pathname}`);
+}
+
+const rows = labels.map((expression, index) => {
+  const cells = groups.map(group => {
+    const row = paired ? group.examples[index] : group.examples.find(item => item.expression === expression);
+    if (!row) throw Error('Missing comparison example for ' + expression);
+    if (paired && (row.result === undefined || row.result !== first[index].result || row.type !== first[index].type))
+      throw Error('Different results for paired formulas at ' + expression);
+    return row;
+  });
+  return { expression, cells };
+});
+const diagnostics = import.meta.env.BASE_URL.replace(/\/$/, '') + '/language/diagnostics/';
+---
+<table>
+  <thead>
+    <tr>
+      {!paired && <th>Expression</th>}
+      {Object.keys(columns).map(label => <th>{label}</th>)}
+      {paired && <th>Result</th>}
+    </tr>
+  </thead>
+  <tbody>
+    {rows.map(({ expression, cells }) => (
+      <tr>
+        {!paired && <th scope="row"><code>{expression}</code></th>}
+        {cells.map(row => {
+          const error = row.compileError ?? row.evaluationError;
+          if (error) return <td><a href={diagnostics + '#' + error.toLowerCase()}><code>{error}</code></a></td>;
+          const value = paired ? row.expression : mode === 'types' ? row.type : display(row.result!, row.type);
+          return <td><code>{value}</code></td>;
+        })}
+        {paired && <td><code>{display(cells[0].result!, cells[0].type)}</code></td>}
+      </tr>
+    ))}
+  </tbody>
+</table>

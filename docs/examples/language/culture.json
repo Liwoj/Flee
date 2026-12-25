@@ -1,0 +1,211 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "point": {
+      "context": {
+        "parserOptions": {
+          "decimalSeparator": ".",
+          "functionArgumentSeparator": ","
+        }
+      },
+      "examples": [
+        { "expression": "1.25 + 2.50", "result": "3.75", "type": "Double" },
+        { "expression": "1.25m + 2.50m", "result": "3.75", "type": "Decimal" },
+        { "expression": "1.5e+2", "result": "150", "type": "Double" }
+      ]
+    },
+    "comma": {
+      "context": {
+        "parserOptions": {
+          "decimalSeparator": ",",
+          "functionArgumentSeparator": ";"
+        }
+      },
+      "examples": [
+        { "expression": "1,25 + 2,50", "result": "3.75", "type": "Double" },
+        { "expression": "1,25m + 2,50m", "result": "3.75", "type": "Decimal" },
+        { "expression": "1,5e+2", "result": "150", "type": "Double" }
+      ]
+    },
+    "thousandsPoint": {
+      "context": {
+        "parserOptions": {
+          "decimalSeparator": ".",
+          "functionArgumentSeparator": ","
+        }
+      },
+      "examples": [
+        { "expression": "1000", "result": "1000", "type": "Int32" },
+        { "expression": "1,000", "compileError": "SyntaxError" },
+        { "expression": "1.000", "result": "1", "type": "Double" },
+        { "expression": "1 000", "compileError": "SyntaxError" }
+      ]
+    },
+    "thousandsComma": {
+      "context": {
+        "parserOptions": {
+          "decimalSeparator": ",",
+          "functionArgumentSeparator": ";"
+        }
+      },
+      "examples": [
+        { "expression": "1000", "result": "1000", "type": "Int32" },
+        { "expression": "1,000", "result": "1", "type": "Double" },
+        { "expression": "1.000", "compileError": "SyntaxError" },
+        { "expression": "1 000", "compileError": "SyntaxError" }
+      ]
+    },
+    "argsPoint": {
+      "context": {
+        "parserOptions": {
+          "decimalSeparator": ".",
+          "functionArgumentSeparator": ","
+        },
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "max(1.25, 2.50)", "result": "2.5", "type": "Double" },
+        { "expression": "if(1.5 > 1, 10, 20)", "result": "10", "type": "Int32" },
+        { "expression": "cast(3.5, int)", "result": "3", "type": "Int32" },
+        { "expression": "4 in (2, 4, 6)", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "argsComma": {
+      "context": {
+        "parserOptions": {
+          "decimalSeparator": ",",
+          "functionArgumentSeparator": ";"
+        },
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "max(1,25; 2,50)", "result": "2.5", "type": "Double" },
+        { "expression": "if(1,5 > 1; 10; 20)", "result": "10", "type": "Int32" },
+        { "expression": "cast(3,5; int)", "result": "3", "type": "Int32" },
+        { "expression": "4 in (2; 4; 6)", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "samePoint": {
+      "context": {
+        "parserOptions": {
+          "decimalSeparator": ".",
+          "functionArgumentSeparator": ","
+        },
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "1 in (1,2)", "result": "true", "type": "Boolean" },
+        { "expression": "max(1,2)", "result": "2", "type": "Int32" },
+        { "expression": "max(1;2)", "compileError": "SyntaxError" }
+      ]
+    },
+    "sameComma": {
+      "context": {
+        "parserOptions": {
+          "decimalSeparator": ",",
+          "functionArgumentSeparator": ";"
+        },
+        "imports": [
+          "System.Math"
+        ]
+      },
+      "examples": [
+        { "expression": "1 in (1,2)", "result": "false", "type": "Boolean" },
+        { "expression": "max(1,2)", "compileError": "UndefinedName" },
+        { "expression": "max(1;2)", "result": "2", "type": "Int32" }
+      ]
+    },
+    "month": {
+      "context": {
+        "parserOptions": {
+          "dateTimeFormat": "M/d/yyyy"
+        }
+      },
+      "examples": [
+        { "expression": "#03/04/2026#.Month", "result": "3", "type": "Int32" },
+        { "expression": "#03/04/2026#.Day", "result": "4", "type": "Int32" }
+      ]
+    },
+    "day": {
+      "context": {
+        "parserOptions": {
+          "dateTimeFormat": "dd/MM/yyyy"
+        }
+      },
+      "examples": [
+        { "expression": "#03/04/2026#.Month", "result": "4", "type": "Int32" },
+        { "expression": "#03/04/2026#.Day", "result": "3", "type": "Int32" }
+      ]
+    },
+    "durations": {
+      "context": {
+        "parserOptions": {
+          "decimalSeparator": ",",
+          "functionArgumentSeparator": ";"
+        }
+      },
+      "examples": [
+        { "expression": "##00:00:00.500#.TotalMilliseconds", "result": "500", "type": "Double" },
+        { "expression": "##00:00:00,500#.TotalMilliseconds", "compileError": "SyntaxError" }
+      ]
+    },
+    "double": {
+      "context": {
+        "options": {
+          "realLiteralDataType": "Double"
+        }
+      },
+      "examples": [
+        { "expression": "1.5", "result": "1.5", "type": "Double" },
+        { "expression": "1.5d", "result": "1.5", "type": "Double" },
+        { "expression": "1.5f", "result": "1.5", "type": "Single" },
+        { "expression": "1.5m", "result": "1.5", "type": "Decimal" },
+        { "expression": "1", "result": "1", "type": "Int32" }
+      ]
+    },
+    "single": {
+      "context": {
+        "options": {
+          "realLiteralDataType": "Single"
+        }
+      },
+      "examples": [
+        { "expression": "1.5", "result": "1.5", "type": "Single" },
+        { "expression": "1.5d", "result": "1.5", "type": "Double" },
+        { "expression": "1.5f", "result": "1.5", "type": "Single" },
+        { "expression": "1.5m", "result": "1.5", "type": "Decimal" },
+        { "expression": "1", "result": "1", "type": "Int32" }
+      ]
+    },
+    "decimal": {
+      "context": {
+        "options": {
+          "realLiteralDataType": "Decimal"
+        }
+      },
+      "examples": [
+        { "expression": "1.5", "result": "1.5", "type": "Decimal" },
+        { "expression": "1.5d", "result": "1.5", "type": "Double" },
+        { "expression": "1.5f", "result": "1.5", "type": "Single" },
+        { "expression": "1.5m", "result": "1.5", "type": "Decimal" },
+        { "expression": "1", "result": "1", "type": "Int32" }
+      ]
+    },
+    "decimalSum": {
+      "context": {
+        "options": {
+          "realLiteralDataType": "Decimal"
+        }
+      },
+      "examples": [
+        { "expression": "0.1 + 0.2", "result": "0.3", "type": "Decimal" }
+      ]
+    }
+  }
+}

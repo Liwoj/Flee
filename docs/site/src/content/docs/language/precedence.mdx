@@ -1,0 +1,134 @@
+---
+title: Operator precedence
+description: See how operators group, when parentheses change a result and why some parts of an expression can be skipped.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/precedence.json';
+
+## Understanding precedence
+
+Use the table below when porting C# expressions. In particular, `not`
+binds less tightly than comparisons and membership. For example,
+`not price = 0` means `not (price = 0)`.
+
+<Examples group={data.groups.intro} />
+
+The second row makes the default grouping visible. The third uses
+parentheses to add 1 and 2 before multiplying by 3.
+
+## Operator precedence table
+
+Priority 1 is the highest. An operator higher in the table binds more
+tightly than one below it. Use parentheses to override the grouping.
+
+| Priority | Operators | Meaning |
+| --- | --- | --- |
+| 1 | `.`, `()`, `[]` | [Member access and function calls](../functions/), [indexing](../collections/) |
+| 2 | `-` | [Unary negation](#exponentiation-and-unary-negation) |
+| 3 | `^` | [Exponentiation](../arithmetic/#exponentiation) |
+| 4 | `*`, `/`, `%` | [Multiplication, division, remainder](../arithmetic/) |
+| 5 | `+`, `-` | [Addition and subtraction](../arithmetic/), [text concatenation](../strings/) |
+| 6 | `<<`, `>>` | [Bit shifts](../bits/) |
+| 7 | `=`, `<>`, `<`, `<=`, `>`, `>=` | [Comparison](../comparison/) |
+| 8 | `in` | [Membership](../collections/) |
+| 9 | `not` | [Logical](../comparison/) or [bitwise](../bits/) negation |
+| 10 | `and` | [Logical](../comparison/) or [bitwise](../bits/) AND |
+| 11 | `or` | [Logical](../comparison/) or [bitwise](../bits/) OR |
+| 12 | `xor` | [Logical](../comparison/) or [bitwise](../bits/) XOR |
+
+For example, addition has higher precedence than a bit shift on either
+side. The first row shifts the sum `1 + 2` by one place. The second
+shifts 1 by the sum `2 + 1` places.
+
+<Examples group={data.groups.shifts} />
+
+## Operators with the same precedence (associativity)
+
+When two operators share a priority, **associativity** tells you how
+they group. Arithmetic, shifts, comparisons and binary logical operators
+group from left to right. This is called **left associativity**.
+
+<Examples group={data.groups.same} />
+
+The first row subtracts 3, then 2. The third subtracts the difference
+between 3 and 2. Multiplication and division share a priority, so the
+fourth row divides 12 by 3 before multiplying by 2.
+
+## Exponentiation and unary negation
+
+### Successive powers group from the left
+
+<Examples group={data.groups.powers} />
+
+The first row squares 8. To raise 2 to the ninth power, put parentheses
+around `3 ^ 2`. See [exponentiation](../arithmetic/#exponentiation) for
+why the result type changes.
+
+### A minus sign can be part of the base
+
+A minus sign applied to a single value is called unary negation. It has
+higher precedence than `^`. In `-2 ^ 2` the base is negative two.
+
+<Examples group={data.groups.minus} />
+
+To negate the square, write `-(2 ^ 2)`. A minus sign on the exponent
+works too. Raising 2 to the power of −2 gives one quarter.
+
+## Logical operators
+
+:::caution[Check grouping when translating C#]
+C# evaluates `1 | 2 ^ 3` as `1 | (2 ^ 3)`, giving `1`. FleeNext evaluates
+`1 or 2 xor 3` as `(1 or 2) xor 3`, giving `0`. Use `1 or (2 xor 3)`
+to preserve the [C# result](../csharp/#results-and-types).
+:::
+
+From highest to lowest priority, the logical operators are `not`, `and`,
+`or` and `xor`. The [membership test](../collections/) `in` has higher
+priority than all four.
+
+<Examples group={data.groups.logical} />
+
+In the first row, `and` groups the two false values. In the fourth,
+`or` groups `true` and `false` before `xor` compares the result with
+`true`. The final two rows both negate the entire membership test.
+
+## Chained comparisons
+
+<Examples group={data.groups.comparison} />
+
+Comparisons group from the left. In `1 < 2 < 3`, the second comparison
+would compare `true` with `3`. In `1 = 1 = true`, the second comparison
+compares two Booleans, so the expression compiles.
+
+For a range, join two comparisons with [and](../comparison/#combining-conditions).
+This rule includes age 18 and excludes age 65.
+
+<Examples group={data.groups.age} />
+
+### Repeated membership tests
+
+The [membership operator](../collections/) cannot be chained directly.
+Use parentheses to make the Boolean result of the first test the input
+to the second.
+
+<Examples group={data.groups.membership} />
+
+## Repeated unary operators
+
+Use parentheses to apply `-` or `not` twice. Each level of the
+expression accepts one of each of these operators.
+
+<Examples group={data.groups.unary} />
+
+## Precedence versus evaluation order
+
+Precedence determines how the expression is grouped. Some parts of the
+expression may never run.
+
+<Examples group={data.groups.evaluation} />
+
+With a zero divisor, [and](../comparison/#short-circuit-evaluation)
+stops after the first condition is false. The [conditional expression](../conditional/)
+selects the branch that returns zero. Only the last row attempts the
+division.

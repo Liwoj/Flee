@@ -1,0 +1,120 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "discount": {
+      "context": {
+        "sampleOrder": true
+      },
+      "csharp": {
+        "result": "108.0",
+        "type": "Decimal"
+      },
+      "examples": [
+        { "expression": "if(order.Customer.IsMember and \"Tea\" in order.Items,\n    order.Amount * 0.9m,\n    order.Amount)", "result": "108.0", "type": "Decimal" }
+      ]
+    },
+    "power": {
+      "csharp": {
+        "result": "1",
+        "type": "Int32"
+      },
+      "examples": [
+        { "expression": "2 ^ 3", "result": "8", "type": "Int32" }
+      ]
+    },
+    "division": {
+      "csharp": {
+        "result": "3",
+        "type": "Int32"
+      },
+      "examples": [
+        { "expression": "7 / 2", "result": "3", "type": "Int32" }
+      ]
+    },
+    "promotion": {
+      "csharp": {
+        "result": "3",
+        "type": "UInt32"
+      },
+      "examples": [
+        { "expression": "1U + 2", "result": "3", "type": "Int64" }
+      ]
+    },
+    "complement": {
+      "context": {
+        "variables": {
+          "mask": {
+            "type": "Byte",
+            "value": "1"
+          }
+        }
+      },
+      "csharp": {
+        "result": "-2",
+        "type": "Int32"
+      },
+      "examples": [
+        { "expression": "not mask", "result": "254", "type": "Byte" }
+      ]
+    },
+    "precedence": {
+      "csharp": {
+        "result": "1",
+        "type": "Int32"
+      },
+      "examples": [
+        { "expression": "1 or 2 xor 3", "result": "0", "type": "Int32" }
+      ]
+    },
+    "conditional": {
+      "csharp": {
+        "result": "1",
+        "type": "UInt32"
+      },
+      "examples": [
+        { "expression": "if(true, 1U, 2)", "compileError": "TypeMismatch" }
+      ]
+    },
+    "powerDivision": {
+      "csharp": {
+        "result": "4.5",
+        "type": "Double"
+      },
+      "examples": [
+        { "expression": "3 ^ 2 / 2", "result": "4", "type": "Int32" }
+      ]
+    },
+    "eager": {
+      "context": {
+        "variables": {
+          "n": {
+            "type": "Int32",
+            "value": "0"
+          }
+        }
+      },
+      "csharp": {
+        "evaluationError": "DivideByZeroException"
+      },
+      "examples": [
+        { "expression": "n <> 0 and 10 / n > 1", "result": "false", "type": "Boolean" }
+      ]
+    },
+    "lateGuard": {
+      "context": {
+        "variables": {
+          "n": {
+            "type": "Int32",
+            "value": "0"
+          }
+        }
+      },
+      "csharp": {
+        "evaluationError": "DivideByZeroException"
+      },
+      "examples": [
+        { "expression": "10 / n > 1 and n <> 0", "evaluationError": "DivideByZeroException" }
+      ]
+    }
+  }
+}

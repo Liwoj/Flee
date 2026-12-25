@@ -1,4 +1,5 @@
 :root {
+  --sl-content-width: 60rem;
   --sl-color-accent-low: #093b36;
   --sl-color-accent: #1b9887;
   --sl-color-accent-high: #81ebd4;
@@ -8,5 +9,4 @@
   --sl-color-accent: #087568;
   --sl-color-accent-high: #06483d;
 }
-.sl-markdown-content td code { white-space: pre; }
-.sl-markdown-content th { white-space: nowrap; }
+.sl-markdown-content :is(td, th[scope="row"]) code { white-space: pre; }

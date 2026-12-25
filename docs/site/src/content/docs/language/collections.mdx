@@ -1,0 +1,168 @@
+---
+title: Membership and indexing
+description: Test for a match, read an item by position or key and handle missing entries safely.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/collections.json';
+
+import ExampleTable from '@components/ExampleTable.astro';
+import IndexedValues from '@components/IndexedValues.astro';
+
+## Testing membership in a list
+
+Use `in` to check whether a value equals any entry in a list. For example,
+a carrier offers express shipping to zones 2, 4 and 6. The first expression
+checks whether this order qualifies.
+
+<Examples group={data.groups.list} />
+
+Enclose at least one entry in parentheses. Each entry can be an
+expression. Separate entries with the application's [argument separator](../culture/).
+To exclude the listed zones, put `not` before the test. Parentheses
+around the entire test make the scope of `not` explicit.
+
+## Short-circuit evaluation
+
+FleeNext evaluates the value on the left once. It checks the entries
+from left to right and stops at the first match.
+
+<Examples group={data.groups.short} />
+
+The first row finds 4 immediately and skips the division. The second
+has to try the next entry, so it divides by zero. As with other
+[short-circuit conditions](../comparison/#short-circuit-evaluation),
+every entry must compile. Each must also support an equality comparison
+with the value on the left.
+
+## Membership in collections
+
+For a .NET list, `value in items` corresponds to `items.Contains(value)`.
+For a [dictionary](#dictionaries), it checks keys like `ContainsKey`.
+A C# call to LINQ's `Enumerable.Contains` can work on a sequence that
+does not support [FleeNext membership](#supported-collection-types-and-limitations).
+
+Put the collection directly after `in`. In this example, the application
+supplies an array of integers named `scores`.
+
+<Examples group={data.groups.membership} />
+
+`18 in scores` searches the array. Adding parentheses in `18 in (scores)`
+creates a list with one entry, the array itself. Comparing an integer
+with that array fails. The last row fails because `"18"` is text.
+
+### Collections returned by properties and methods
+
+To check whether an [order](../functions/#application-defined-functions-and-objects)
+includes tea, use `"Tea" in order.Items`. You can follow a chain of
+members to reach the collection.
+
+<Examples group={data.groups.target} />
+
+Notice how parentheses change the third result. In `"Tea" in (order.Items)`,
+the only entry is the list itself. Comparing `"Tea"` with that object gives
+`false` even though the list contains tea.
+
+A method call can also supply the collection. Here `ToArray()` makes
+a copy. You can avoid that copy by searching `order.Items` directly
+or calling its `Contains` method. A [cast](../conversions/) also works
+when its result has a supported collection type.
+
+## Array indexing
+
+Use square brackets to read a value at a position. The first position
+is zero. Here is how the three scores line up with their indices.
+
+<IndexedValues value={JSON.parse(data.groups.array.context.variables.scores.value)} />
+
+<Examples group={data.groups.array} />
+
+The final valid position is `Length - 1`. An index can be a calculation,
+but its type must convert implicitly to `Int32`. An `Int64` literal like
+`1L` needs an [explicit conversion](../conversions/), even when its
+value fits.
+
+### Safe indexing
+
+Check both bounds before reading an element. In the following expression,
+[if](../conditional/) evaluates `scores[i]` only for a valid position.
+
+<ExampleTable table={data.tables.safe} />
+
+Choose a fallback that fits your rule. If zero is a valid score, a
+separate test of the index can distinguish a missing score from a real zero.
+
+## Lists
+
+The [example order](../functions/#application-defined-functions-and-objects)
+contains a list of products. Use `Count` for this list and `Length` for
+an array. Both start at index zero.
+
+<Examples group={data.groups.listItems} />
+
+The first invalid index here is 2. This list throws
+`ArgumentOutOfRangeException`, while an array throws `IndexOutOfRangeException`.
+
+## Dictionaries
+
+A dictionary looks up values by key. This price list maps product names
+to integer prices. **Membership tests the keys.** Use square brackets
+with the product name to retrieve its price.
+
+<Examples group={data.groups.dictionary} />
+
+The number 12 is a price. It cannot serve as a key in a dictionary
+that expects product names.
+
+### Safe dictionary lookup
+
+Looking up a missing key directly raises `KeyNotFoundException`.
+The final row first checks whether the key exists. Only a match causes
+the price lookup to run. Use zero as a fallback only if the pricing
+rule allows it.
+
+## String comparison and membership
+
+The application has enabled case-insensitive [text comparison](../comparison/#comparing-strings).
+Compare the first two results.
+
+<Examples group={data.groups.comparison} />
+
+The parenthesized list uses the language's equality rules. The supplied
+collection uses its own lookup rules. This `List<string>` requires the
+same capitalization even when `StringComparison` ignores case.
+
+## Nested collections and indexers
+
+An array of arrays, also called a jagged array, has a separate array
+for each row. Select a row first and then an element within it.
+
+<Examples group={data.groups.nested} />
+
+`rows[1][0]` selects the second row, then its first value. Each row
+can have a different length. Check the selected row's length before
+using the second index.
+
+To search within a row, use the indexer directly after `in`. The value
+`3` occurs only in the second row. The [conditional](../conditional/)
+selects which row to search based on `useSecond`.
+
+### Custom indexers
+
+An application can define what square brackets mean on its own objects.
+The example order accepts a zero-based product index. It forwards that
+index to its list of items.
+
+<Examples group={data.groups.custom} />
+
+Other objects can accept a key or several arguments in one pair of
+brackets. The object defines the accepted types and how it handles
+a missing entry.
+
+## Supported collection types and limitations
+
+- For `in`, common choices include arrays, lists, sets and dictionaries.
+  A sequence that only supports iteration may not support membership.
+- Array indexing supports one-dimensional, zero-based arrays. A jagged
+  array works one level at a time. Rectangular multidimensional arrays
+  are unsupported.

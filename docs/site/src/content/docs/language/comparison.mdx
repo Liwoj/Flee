@@ -1,0 +1,129 @@
+---
+title: Comparisons and logic
+description: Compare numbers and text, combine conditions and guard against division by zero or missing values.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/comparison.json';
+
+import TruthTables from '@components/TruthTables.astro';
+
+## Comparison operators
+
+Comparison operators return `Boolean`. In C#, `a = b` assigns a value.
+In FleeNext it tests equality and leaves both operands unchanged.
+
+<Examples group={data.groups.tests} />
+
+Use `<>` for inequality. Both C# spellings, `==` and `!=`, cause a syntax error.
+
+## Comparing different types
+
+Numbers can be compared when the compiler can convert them to a
+[common numeric type](../conversions/). An integer can be compared
+with either a `Double` or a `Decimal`. Comparing a `Double` directly
+with a `Decimal` requires an explicit conversion.
+
+<Examples group={data.groups.types} />
+
+Quotes make `"6"` text. The comparison does not parse it as a number.
+Booleans support equality and inequality. They have no numeric ordering
+and `false` does not stand for zero. Use [if](../conditional/) to
+choose a numeric value based on a condition.
+
+## Comparing strings
+
+By default, the names `code` and `CODE` refer to the same input.
+The text values `"ABC"` and `"abc"` are different.
+
+<Examples group={data.groups.strings} />
+
+Use `=` or `<>` for text. For alphabetical ordering, ask the application
+provider for a comparison function with the desired sorting rules.
+
+C# string equality and the default FleeNext comparison are ordinal.
+[Name lookup and string equality](../settings/#names-and-text) are independent.
+Changing `StringComparison` to `OrdinalIgnoreCase` makes these text
+values equal.
+
+<Examples group={data.groups.ignoreCase} />
+
+Changing only `CaseSensitive` makes the spelling of the variable name
+matter. The application supplies `code`, so `CODE` is now unknown.
+
+<Examples group={data.groups.exactNames} />
+
+## Comparing null values
+
+The application has declared `name` as a string but has no value for it.
+Use `name = null` to check for a missing value.
+
+<Examples group={data.groups.missing} />
+
+An empty string is still a string. Zero is a number. Neither represents
+a missing reference. A comparison with `null` cannot tell you whether
+an input was declared. An unknown name fails during compilation.
+
+## Logical operators
+
+For Boolean operands, `and` and `or` short-circuit like C# `&&` and `||`.
+Use `xor` for exclusive OR and `not` for negation. With integer operands
+these same words perform [bitwise operations](../bits/).
+
+### Truth tables
+
+<TruthTables group={data.groups.truth} />
+
+## Combining conditions
+
+A store offers a discount to members and to anyone spending at least 100.
+Blocked accounts never qualify. This customer qualifies through the order
+amount alone.
+
+<Examples group={data.groups.discount} />
+
+The parentheses make the account check apply to both ways of qualifying.
+Without them, [and binds more tightly than or](../precedence/#logical-operators).
+
+For a range, repeat the input in two comparisons. This rule includes
+both endpoints. A [chained comparison](../precedence/#chained-comparisons)
+would try to compare a Boolean with a number.
+
+<Examples group={data.groups.range} />
+
+## Short-circuit evaluation
+
+A logical operator can skip the condition on its right when the condition
+on its left already determines the result. This is called **short-circuit
+evaluation**.
+
+| Boolean operator | When the right side is skipped |
+| --- | --- |
+| `and` | The left side is false. |
+| `or` | The left side is true. |
+| `xor` | Never. Both values are needed. |
+
+### Division by zero
+
+Place the safety check first. With `n` equal to zero, the first row
+stops at `n <> 0`. Reversing the conditions makes the division run first.
+
+<Examples group={data.groups.guard} />
+
+The third row accepts zero without dividing. The final row needs both
+answers to decide whether exactly one is true, so the division still runs.
+
+### Null references
+
+Check that a string exists before reading its length. A missing string
+has no `Length` property to read.
+
+<Examples group={data.groups.references} />
+
+### Compilation versus evaluation
+
+Both sides must compile, even when the value on the left guarantees
+that the right side will be skipped. The compiler still needs the type
+of `missing`.
+
+<Examples group={data.groups.compile} />

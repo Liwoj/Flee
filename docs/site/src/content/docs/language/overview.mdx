@@ -1,0 +1,103 @@
+---
+title: Writing expressions
+description: Learn how FleeNext resolves names, checks types and evaluates expressions against application data.
+---
+
+import Examples from '@components/Examples.astro';
+import data from '@examples/language/overview.json';
+
+FleeNext compiles a single expression to evaluate against .NET objects.
+A shipping formula, for example, can read an order's weight and return
+a `Decimal` price.
+
+If you know C#, start with [FleeNext for C# developers](../csharp/).
+It shows where familiar syntax gives a different result.
+
+This guide assumes familiarity with basic programming concepts. You can
+write expressions without writing C# code. The host application's
+`ExpressionContext` determines which inputs, members and functions you
+can use. See [your first expression](../../getting-started/first-expression/)
+for a complete C# example.
+
+## Expressions and statements
+
+An expression produces one value. Enter it without a leading equals
+sign, a `return` statement or a trailing semicolon. The host application
+handles variable declarations, assignments, loops and statement blocks.
+
+In `items = 3`, the equals sign [tests equality](../comparison/). It leaves
+`items` unchanged. A [method call](../functions/#properties-fields-and-methods)
+can still change application state.
+
+## Start with the inputs
+
+An order contains three items at 12 each. Orders of three or more items
+qualify for free shipping. Read each row as a separate expression using the
+same order.
+
+<Examples group={data.groups.order} />
+
+The last two expressions use the same condition. One returns a `Boolean`,
+the other uses [if](../conditional/) to select a shipping label.
+
+## Reading the examples
+
+| Term | Meaning |
+| --- | --- |
+| Inputs | Variables supplied by the application, with their values and types. |
+| Imports | Additional functions and constants made available by the application. |
+| Settings | Choices the application makes about how to interpret the expression. |
+| Expression | Source text passed to the compiler. |
+| Result | The value returned by `Evaluate()`. |
+| Result type | The .NET type determined at compilation. |
+
+Result types use .NET names such as `Int32` (C# `int`) and `Boolean`
+(`bool`). See [data types and literals](../literals/) for the full table.
+
+The examples use a decimal point and comma-separated arguments
+unless a table specifies other [separators](../culture/). Quotes in the
+results distinguish text such as `"12"` from the number `12`, and empty
+text `""` from a missing value `null`.
+
+## Names and punctuation
+
+Start a name with an English letter or an underscore. Digits can follow.
+Examples include `price`, `unitPrice`, `item2` and `_zone2`. Names normally
+ignore case. An application can require an exact match, so use the spelling
+it provides.
+
+<Examples group={data.groups.names} />
+
+Reserve `true`, `false`, `null`, `and`, `or`, `xor`, `not`, `in`, `if` and
+`cast` for the language. Spaces around symbolic operators are optional.
+Use spaces around word operators such as `and`, `or` and `in` to keep
+them separate from names. Spaces inside quotes are part of the text.
+
+In the next table, the application imports [functions](../functions/)
+from `System.Math`, including `max`. It also supplies a list of prices.
+[Positions](../collections/) start at zero, so `prices[0]` is the first price.
+
+<Examples group={data.groups.punctuation} />
+
+## When an expression fails
+
+A compiled expression can run many times. Errors can occur at either stage.
+
+1. **Compilation** checks the syntax, looks up names and determines the types involved.
+2. **Evaluation** uses the current input values to calculate the result.
+
+<Examples group={data.groups.errors} />
+
+The first expression is incomplete. The second uses a name the application
+has not supplied. The third compiles successfully but fails when the
+divisor is zero. Follow an error name in the table for help.
+
+## Find the rule you need
+
+- For unexpected totals, check [grouping](../precedence/), [integer division](../arithmetic/#integer-division) and [conversions](../conversions/).
+- For eligibility rules, start with [comparisons](../comparison/) or [membership](../collections/).
+- For working with text, see [strings and characters](../strings/).
+- For deadlines and elapsed time, see [dates and durations](../dates/).
+- For names and functions supplied by your application, see [members and functions](../functions/).
+- For a rejected expression, check [errors and troubleshooting](../diagnostics/).
+- For differences between applications, compare [language settings](../settings/).

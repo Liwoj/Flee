@@ -1,0 +1,195 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "list": {
+      "context": {
+        "variables": {
+          "zone": {
+            "type": "Int32",
+            "value": "4"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "zone in (2, 4, 6)", "result": "true", "type": "Boolean" },
+        { "expression": "zone in (1, 3, 5)", "result": "false", "type": "Boolean" },
+        { "expression": "zone in (4)", "result": "true", "type": "Boolean" },
+        { "expression": "zone in (1, 2 + 2)", "result": "true", "type": "Boolean" },
+        { "expression": "not zone in (2, 4, 6)", "result": "false", "type": "Boolean" },
+        { "expression": "not (zone in (2, 4, 6))", "result": "false", "type": "Boolean" },
+        { "expression": "zone not in (2, 4, 6)", "compileError": "SyntaxError" },
+        { "expression": "zone in ()", "compileError": "SyntaxError" }
+      ]
+    },
+    "short": {
+      "context": {
+        "variables": {
+          "zone": {
+            "type": "Int32",
+            "value": "4"
+          },
+          "zero": {
+            "type": "Int32",
+            "value": "0"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "zone in (4, 1 / zero)", "result": "true", "type": "Boolean" },
+        { "expression": "zone in (3, 1 / zero)", "evaluationError": "DivideByZeroException" },
+        { "expression": "zone in (4, missing)", "compileError": "UndefinedName" },
+        { "expression": "zone in (4, \"4\")", "compileError": "TypeMismatch" }
+      ]
+    },
+    "membership": {
+      "context": {
+        "variables": {
+          "scores": {
+            "type": "Int32[]",
+            "value": "[12,18,30]"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "18 in scores", "result": "true", "type": "Boolean" },
+        { "expression": "7 in scores", "result": "false", "type": "Boolean" },
+        { "expression": "not 12 in scores", "result": "false", "type": "Boolean" },
+        { "expression": "18 in (scores)", "compileError": "TypeMismatch" },
+        { "expression": "\"18\" in scores", "compileError": "TypeMismatch" }
+      ]
+    },
+    "array": {
+      "context": {
+        "variables": {
+          "scores": {
+            "type": "Int32[]",
+            "value": "[12,18,30]"
+          },
+          "i": {
+            "type": "Int32",
+            "value": "1"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "scores.Length", "result": "3", "type": "Int32" },
+        { "expression": "scores[0]", "result": "12", "type": "Int32" },
+        { "expression": "scores[1]", "result": "18", "type": "Int32" },
+        { "expression": "scores[i + 1]", "result": "30", "type": "Int32" },
+        { "expression": "scores[scores.Length - 1]", "result": "30", "type": "Int32" },
+        { "expression": "scores[3]", "evaluationError": "IndexOutOfRangeException" },
+        { "expression": "scores[-1]", "evaluationError": "IndexOutOfRangeException" },
+        { "expression": "scores[1.0]", "compileError": "TypeMismatch" },
+        { "expression": "scores[1L]", "compileError": "TypeMismatch" },
+        { "expression": "scores[cast(1L, int)]", "result": "18", "type": "Int32" }
+      ]
+    },
+    "listItems": {
+      "context": {
+        "sampleOrder": true
+      },
+      "examples": [
+        { "expression": "order.Items.Count", "result": "2", "type": "Int32" },
+        { "expression": "order.Items[0]", "result": "Tea", "type": "String" },
+        { "expression": "order.Items[1]", "result": "Coffee", "type": "String" },
+        { "expression": "order.Items.Contains(\"Tea\")", "result": "true", "type": "Boolean" },
+        { "expression": "order.Items[2]", "evaluationError": "ArgumentOutOfRangeException" }
+      ]
+    },
+    "dictionary": {
+      "context": {
+        "variables": {
+          "prices": {
+            "type": "Dictionary<string, int>",
+            "value": "{\"Tea\":12,\"Coffee\":18}"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "\"Tea\" in prices", "result": "true", "type": "Boolean" },
+        { "expression": "\"Milk\" in prices", "result": "false", "type": "Boolean" },
+        { "expression": "12 in prices", "compileError": "TypeMismatch" },
+        { "expression": "prices[\"Tea\"]", "result": "12", "type": "Int32" },
+        { "expression": "prices[\"Milk\"]", "evaluationError": "KeyNotFoundException" },
+        { "expression": "if(\"Milk\" in prices, prices[\"Milk\"], 0)", "result": "0", "type": "Int32" }
+      ]
+    },
+    "comparison": {
+      "context": {
+        "variables": {
+          "items": {
+            "type": "List<string>",
+            "value": "[\"Tea\",\"Coffee\"]"
+          }
+        },
+        "options": {
+          "stringComparison": "OrdinalIgnoreCase"
+        }
+      },
+      "examples": [
+        { "expression": "\"tea\" in (\"Tea\", \"Coffee\")", "result": "true", "type": "Boolean" },
+        { "expression": "\"tea\" in items", "result": "false", "type": "Boolean" },
+        { "expression": "\"Tea\" in items", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "nested": {
+      "context": {
+        "variables": {
+          "useSecond": { "type": "Boolean", "value": "true" },
+          "rows": {
+            "type": "Int32[][]",
+            "value": "[[1,2],[3,4]]"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "rows[0][0]", "result": "1", "type": "Int32" },
+        { "expression": "rows[1][0]", "result": "3", "type": "Int32" },
+        { "expression": "rows[1][1]", "result": "4", "type": "Int32" },
+        { "expression": "3 in rows[0]", "result": "false", "type": "Boolean" },
+        { "expression": "3 in rows[1]", "result": "true", "type": "Boolean" },
+        { "expression": "3 in if(useSecond, rows[1], rows[0])", "result": "true", "type": "Boolean" },
+        { "expression": "rows[1, 0]", "compileError": "TypeMismatch" }
+      ]
+    },
+    "custom": {
+      "context": {
+        "sampleOrder": true
+      },
+      "examples": [
+        { "expression": "order[0]", "result": "Tea", "type": "String" },
+        { "expression": "order[1]", "result": "Coffee", "type": "String" },
+        { "expression": "order.Items[1]", "result": "Coffee", "type": "String" }
+      ]
+    },
+    "target": {
+      "context": {
+        "sampleOrder": true
+      },
+      "examples": [
+        { "expression": "\"Tea\" in order.Items", "result": "true", "type": "Boolean" },
+        { "expression": "\"Milk\" in order.Items", "result": "false", "type": "Boolean" },
+        { "expression": "\"Tea\" in (order.Items)", "result": "false", "type": "Boolean" },
+        { "expression": "\"Tea\" in order.Items.ToArray()", "result": "true", "type": "Boolean" },
+        { "expression": "order.Items.Contains(\"Tea\")", "result": "true", "type": "Boolean" }
+      ]
+    }
+  },
+  "tables": {
+    "safe": {
+      "expression": "if(i >= 0 and i < scores.Length, scores[i], 0)",
+      "inputs": {
+        "scores": "Int32[]",
+        "i": "Int32"
+      },
+      "resultType": "Int32",
+      "rows": [
+        { "values": { "scores": "[12,18,30]", "i": "-1" }, "result": "0" },
+        { "values": { "scores": "[12,18,30]", "i": "0" }, "result": "12" },
+        { "values": { "scores": "[12,18,30]", "i": "1" }, "result": "18" },
+        { "values": { "scores": "[12,18,30]", "i": "2" }, "result": "30" },
+        { "values": { "scores": "[12,18,30]", "i": "3" }, "result": "0" }
+      ]
+    }
+  }
+}

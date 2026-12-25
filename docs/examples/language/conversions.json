@@ -1,0 +1,121 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "intro": {
+      "examples": [
+        { "expression": "1 + 2.5", "result": "3.5", "type": "Double" },
+        { "expression": "1 + 2m", "result": "3", "type": "Decimal" },
+        { "expression": "cast(7, double)", "result": "7", "type": "Double" },
+        { "expression": "cast(3.9, int)", "result": "3", "type": "Int32" }
+      ]
+    },
+    "mix": {
+      "examples": [
+        { "expression": "1 + 2L", "result": "3", "type": "Int64" },
+        { "expression": "1U + 2U", "result": "3", "type": "UInt32" },
+        { "expression": "1U + 2", "result": "3", "type": "Int64" },
+        { "expression": "1UL + 1U", "result": "2", "type": "UInt64" },
+        { "expression": "1UL + 1", "compileError": "TypeMismatch" },
+        { "expression": "1 + 2.5f", "result": "3.5", "type": "Single" },
+        { "expression": "1.0f + 2.5", "result": "3.5", "type": "Double" },
+        { "expression": "1 + 2.5m", "result": "3.5", "type": "Decimal" },
+        { "expression": "1.0f + 2m", "compileError": "TypeMismatch" },
+        { "expression": "1UL + -1L", "compileError": "TypeMismatch" },
+        { "expression": "1.0m + 2.0", "compileError": "TypeMismatch" }
+      ]
+    },
+    "small": {
+      "context": {
+        "variables": {
+          "small": {
+            "type": "Byte",
+            "value": "200"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "small + small", "result": "400", "type": "Int32" }
+      ]
+    },
+    "names": {
+      "examples": [
+        { "expression": "cast(42, single)", "result": "42", "type": "Single" },
+        { "expression": "cast(42, float)", "compileError": "UndefinedName" },
+        { "expression": "cast(42, Int32)", "compileError": "UndefinedName" },
+        { "expression": "cast(42, \"double\")", "compileError": "SyntaxError" }
+      ]
+    },
+    "timing": {
+      "examples": [
+        { "expression": "7 / 2", "result": "3", "type": "Int32" },
+        { "expression": "cast(7, double) / 2", "result": "3.5", "type": "Double" },
+        { "expression": "cast(7 / 2, double)", "result": "3", "type": "Double" },
+        { "expression": "cast(-3.9, int)", "result": "-3", "type": "Int32" }
+      ]
+    },
+    "narrow": {
+      "examples": [
+        { "expression": "cast(255, byte)", "result": "255", "type": "Byte" },
+        { "expression": "cast(256, byte)", "result": "0", "type": "Byte" },
+        { "expression": "cast(-1, byte)", "result": "255", "type": "Byte" },
+        { "expression": "cast(2147483648, int)", "result": "-2147483648", "type": "Int32" }
+      ]
+    },
+    "checked": {
+      "context": {
+        "options": {
+          "checked": true
+        }
+      },
+      "examples": [
+        { "expression": "cast(256, byte)", "evaluationError": "OverflowException" },
+        { "expression": "cast(-1, byte)", "evaluationError": "OverflowException" },
+        { "expression": "cast(2147483648, int)", "evaluationError": "OverflowException" }
+      ]
+    },
+    "precision": {
+      "examples": [
+        { "expression": "cast(cast(16777217, single), int)", "result": "16777216", "type": "Int32" }
+      ]
+    },
+    "decimal": {
+      "examples": [
+        { "expression": "1.0m + 2.0", "compileError": "TypeMismatch" },
+        { "expression": "cast(1.0m, double) + 2.0", "result": "3", "type": "Double" },
+        { "expression": "1.0m + cast(2.0, decimal)", "result": "3.0", "type": "Decimal" }
+      ]
+    },
+    "characters": {
+      "examples": [
+        { "expression": "cast('A', int)", "result": "65", "type": "Int32" },
+        { "expression": "cast(65, char)", "result": "A", "type": "Char" },
+        { "expression": "cast(\"42\", int)", "compileError": "InvalidExplicitCast" },
+        { "expression": "cast(42, string)", "compileError": "InvalidExplicitCast" },
+        { "expression": "cast(true, int)", "compileError": "InvalidExplicitCast" },
+        { "expression": "cast(1, boolean)", "compileError": "InvalidExplicitCast" }
+      ]
+    },
+    "reference": {
+      "examples": [
+        { "expression": "cast(cast(\"hello\", object), string).Length", "result": "5", "type": "Int32" }
+      ]
+    }
+  },
+  "tables": {
+    "truncate": {
+      "expression": "cast(value, int)",
+      "inputs": {
+        "value": "Double"
+      },
+      "resultType": "Int32",
+      "rows": [
+        { "values": { "value": "3.1" }, "result": "3" },
+        { "values": { "value": "3.5" }, "result": "3" },
+        { "values": { "value": "3.9" }, "result": "3" },
+        { "values": { "value": "-3.1" }, "result": "-3" },
+        { "values": { "value": "-3.5" }, "result": "-3" },
+        { "values": { "value": "-3.9" }, "result": "-3" }
+      ]
+    }
+  }
+}

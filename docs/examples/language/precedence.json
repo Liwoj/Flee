@@ -1,0 +1,104 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "intro": {
+      "examples": [
+        { "expression": "1 + 2 * 3", "result": "7", "type": "Int32" },
+        { "expression": "1 + (2 * 3)", "result": "7", "type": "Int32" },
+        { "expression": "(1 + 2) * 3", "result": "9", "type": "Int32" }
+      ]
+    },
+    "shifts": {
+      "examples": [
+        { "expression": "1 + 2 << 1", "result": "6", "type": "Int32" },
+        { "expression": "1 << 2 + 1", "result": "8", "type": "Int32" }
+      ]
+    },
+    "same": {
+      "examples": [
+        { "expression": "10 - 3 - 2", "result": "5", "type": "Int32" },
+        { "expression": "(10 - 3) - 2", "result": "5", "type": "Int32" },
+        { "expression": "10 - (3 - 2)", "result": "9", "type": "Int32" },
+        { "expression": "12 / 3 * 2", "result": "8", "type": "Int32" },
+        { "expression": "12 / (3 * 2)", "result": "2", "type": "Int32" }
+      ]
+    },
+    "powers": {
+      "examples": [
+        { "expression": "2 ^ 3 ^ 2", "result": "64", "type": "Int32" },
+        { "expression": "(2 ^ 3) ^ 2", "result": "64", "type": "Int32" },
+        { "expression": "2 ^ (3 ^ 2)", "result": "512", "type": "Double" }
+      ]
+    },
+    "minus": {
+      "examples": [
+        { "expression": "-2 ^ 2", "result": "4", "type": "Int32" },
+        { "expression": "(-2) ^ 2", "result": "4", "type": "Int32" },
+        { "expression": "-(2 ^ 2)", "result": "-4", "type": "Int32" },
+        { "expression": "2 ^ -2", "result": "0.25", "type": "Double" }
+      ]
+    },
+    "logical": {
+      "examples": [
+        { "expression": "true or false and false", "result": "true", "type": "Boolean" },
+        { "expression": "true or (false and false)", "result": "true", "type": "Boolean" },
+        { "expression": "(true or false) and false", "result": "false", "type": "Boolean" },
+        { "expression": "true or false xor true", "result": "false", "type": "Boolean" },
+        { "expression": "true or (false xor true)", "result": "true", "type": "Boolean" },
+        { "expression": "not 2 in (1, 2)", "result": "false", "type": "Boolean" },
+        { "expression": "not (2 in (1, 2))", "result": "false", "type": "Boolean" }
+      ]
+    },
+    "comparison": {
+      "examples": [
+        { "expression": "1 < 2 < 3", "compileError": "TypeMismatch" },
+        { "expression": "(1 < 2) < 3", "compileError": "TypeMismatch" },
+        { "expression": "1 = 1 = true", "result": "true", "type": "Boolean" },
+        { "expression": "1 < 2 and 2 < 3", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "membership": {
+      "examples": [
+        { "expression": "1 in (1) in (true)", "compileError": "SyntaxError" },
+        { "expression": "(1 in (1)) in (true)", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "age": {
+      "context": {
+        "variables": {
+          "age": {
+            "type": "Int32",
+            "value": "25"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "18 <= age < 65", "compileError": "TypeMismatch" },
+        { "expression": "age >= 18 and age < 65", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "unary": {
+      "examples": [
+        { "expression": "--2", "compileError": "SyntaxError" },
+        { "expression": "-(-2)", "result": "2", "type": "Int32" },
+        { "expression": "not not true", "compileError": "SyntaxError" },
+        { "expression": "not (not true)", "result": "true", "type": "Boolean" }
+      ]
+    },
+    "evaluation": {
+      "context": {
+        "variables": {
+          "divisor": {
+            "type": "Int32",
+            "value": "0"
+          }
+        }
+      },
+      "examples": [
+        { "expression": "divisor <> 0 and 10 / divisor > 2", "result": "false", "type": "Boolean" },
+        { "expression": "if(divisor = 0, 0, 10 / divisor)", "result": "0", "type": "Int32" },
+        { "expression": "10 / divisor", "evaluationError": "DivideByZeroException" }
+      ]
+    }
+  }
+}

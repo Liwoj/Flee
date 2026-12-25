@@ -1,0 +1,33 @@
+---
+interface Props {
+  group: { examples: { expression: string; type: string; result: string }[] };
+}
+const values = ['false', 'true'];
+const operators = ['and', 'or', 'xor'];
+const results = new Map(Astro.props.group.examples.map(row => [row.expression, row]));
+function result(expression: string) {
+  const row = results.get(expression);
+  if (row?.type !== 'Boolean' || !values.includes(row.result))
+    throw Error('Missing Boolean result for ' + expression);
+  return row.result;
+}
+---
+<table>
+  <thead>
+    <tr><th>A</th><th>B</th>{operators.map(op => <th><code>A {op} B</code></th>)}</tr>
+  </thead>
+  <tbody>
+    {values.map(a => values.map(b => (
+      <tr>
+        <td>{a}</td><td>{b}</td>
+        {operators.map(op => <td><code>{result([a, op, b].join(' '))}</code></td>)}
+      </tr>
+    )))}
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>A</th><th><code>not A</code></th></tr></thead>
+  <tbody>
+    {values.map(a => <tr><td>{a}</td><td><code>{result('not ' + a)}</code></td></tr>)}
+  </tbody>
+</table>
