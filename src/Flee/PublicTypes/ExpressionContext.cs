@@ -172,23 +172,31 @@ namespace Flee.PublicTypes
         {
             lock (_mySyncRoot)
             {
-                System.IO.StringReader sr = new System.IO.StringReader(expression);
+                var reader = new StringReader(expression);
                 ExpressionParser parser = this.Parser;
-                parser.Reset(sr);
-                parser.Tokenizer.Reset(sr);
-                FleeExpressionAnalyzer analyzer = (FleeExpressionAnalyzer)parser.Analyzer;
+                // The lock is reentrant. A resolver can compile again through this context or a clone.
+                if (parser.IsParsing)
+                {
+                    parser = new ExpressionParser(reader, new FleeExpressionAnalyzer(), parser.TokenizerOptions);
+                }
+                else
+                {
+                    parser.Reset(reader);
+                }
 
+                var analyzer = (FleeExpressionAnalyzer)parser.Analyzer;
                 analyzer.SetServices(services);
-
+                parser.IsParsing = true;
                 try
                 {
-                    Node rootNode = DoParse();
+                    Node rootNode = DoParse(parser);
                     ExpressionElement topElement = (ExpressionElement)rootNode.Values[0];
                     return topElement;
                 }
                 finally
                 {
                     analyzer.Reset();
+                    parser.IsParsing = false;
                 }
             }
         }
@@ -198,17 +206,17 @@ namespace Flee.PublicTypes
             lock (_mySyncRoot)
             {
                 FleeExpressionAnalyzer analyzer = new FleeExpressionAnalyzer();
-                ExpressionParser parser = new ExpressionParser(TextReader.Null, analyzer, this);
+                ExpressionParser parser = new ExpressionParser(TextReader.Null, analyzer, new ExpressionTokenizerOptions(ParserOptions));
                 _myProperties.SetValue("ExpressionParser", parser);
                 _myProperties.SetToDefault<ExpressionParser>("IdentifierParser");
             }
         }
 
-        internal Node DoParse()
+        private static Node DoParse(ExpressionParser parser)
         {
             try
             {
-                return this.Parser.Parse();
+                return parser.Parse();
             }
             catch (ParserLogException ex)
             {
@@ -307,8 +315,7 @@ namespace Flee.PublicTypes
                 if (parser == null)
                 {
                     IdentifierAnalyzer analyzer = new IdentifierAnalyzer();
-                    parser = new ExpressionParser(System.IO.TextReader.Null, analyzer, this);
-                    //parser = new ExpressionParser(System.IO.StringReader.Null, analyzer, this);
+                    parser = new ExpressionParser(System.IO.TextReader.Null, analyzer, new ExpressionTokenizerOptions(ParserOptions));
                     _myProperties.SetValue("IdentifierParser", parser);
                 }
 

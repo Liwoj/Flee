@@ -23,18 +23,32 @@ using Flee.PublicTypes;
 
 namespace Flee.Parsing
 {
+    // Capture only the settings baked into token patterns, without retaining their owning context.
+    internal readonly struct ExpressionTokenizerOptions
+    {
+        internal ExpressionTokenizerOptions(ExpressionParserOptions options)
+        {
+            DecimalSeparator = options.DecimalSeparator;
+            FunctionArgumentSeparator = options.FunctionArgumentSeparator;
+            RequireDigitsBeforeDecimalPoint = options.RequireDigitsBeforeDecimalPoint;
+        }
+
+        internal char DecimalSeparator { get; }
+        internal char FunctionArgumentSeparator { get; }
+        internal bool RequireDigitsBeforeDecimalPoint { get; }
+    }
+
     /// <summary>
     /// A character stream tokenizer.
     /// </summary>
     internal class ExpressionTokenizer : Tokenizer
     {
-        public ExpressionTokenizer(TextReader input, ExpressionContext context) : base(input, true)
+        public ExpressionTokenizer(TextReader input, ExpressionTokenizerOptions options) : base(input, true)
         {
-            // Clones can reuse this parser. Only pattern construction needs the originating context.
-            CreatePatterns(context);
+            CreatePatterns(options);
         }
 
-        private void CreatePatterns(ExpressionContext context)
+        private void CreatePatterns(ExpressionTokenizerOptions options)
         {
             TokenPattern pattern = default(TokenPattern);
             CustomTokenPattern customPattern = default(CustomTokenPattern);
@@ -106,7 +120,7 @@ namespace Flee.Parsing
             AddPattern(pattern);
 
             customPattern = new ArgumentSeparatorPattern(Convert.ToInt32(ExpressionConstants.ARGUMENT_SEPARATOR), "ARGUMENT_SEPARATOR", TokenPattern.PatternType.STRING, ",");
-            customPattern.Initialize(Convert.ToInt32(ExpressionConstants.ARGUMENT_SEPARATOR), "ARGUMENT_SEPARATOR", TokenPattern.PatternType.STRING, ",", context);
+            customPattern.Initialize(Convert.ToInt32(ExpressionConstants.ARGUMENT_SEPARATOR), "ARGUMENT_SEPARATOR", TokenPattern.PatternType.STRING, ",", options);
             AddPattern(customPattern);
 
             pattern = new TokenPattern(Convert.ToInt32(ExpressionConstants.ARRAY_BRACES), "ARRAY_BRACES", TokenPattern.PatternType.STRING, "[]");
@@ -126,7 +140,7 @@ namespace Flee.Parsing
             AddPattern(pattern);
 
             customPattern = new RealPattern(Convert.ToInt32(ExpressionConstants.REAL), "REAL", TokenPattern.PatternType.REGEXP, "\\d{0}\\{1}\\d+([e][+-]\\d{{1,3}})?(d|f|m)?");
-            customPattern.Initialize(Convert.ToInt32(ExpressionConstants.REAL), "REAL", TokenPattern.PatternType.REGEXP, "\\d{0}\\{1}\\d+([e][+-]\\d{{1,3}})?(d|f|m)?", context);
+            customPattern.Initialize(Convert.ToInt32(ExpressionConstants.REAL), "REAL", TokenPattern.PatternType.REGEXP, "\\d{0}\\{1}\\d+([e][+-]\\d{{1,3}})?(d|f|m)?", options);
             AddPattern(customPattern, false);
 
             pattern = new TokenPattern(Convert.ToInt32(ExpressionConstants.STRING_LITERAL), "STRING_LITERAL", TokenPattern.PatternType.REGEXP, "\"([^\"\\r\\n\\\\]|\\\\u[0-9a-f]{4}|\\\\[\\\\\"'trn])*\"");

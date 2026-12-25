@@ -18,8 +18,6 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-using Flee.PublicTypes;
-
 namespace Flee.Parsing
 {
     /// <summary>
@@ -47,8 +45,13 @@ namespace Flee.Parsing
             SUBPRODUCTION_16 = 3016
         }
 
-        public ExpressionParser(TextReader input, Analyzer analyzer, ExpressionContext context) : base(new ExpressionTokenizer(input, context), analyzer)
+        internal bool IsParsing { get; set; }
+        internal ExpressionTokenizerOptions TokenizerOptions { get; }
+
+        internal ExpressionParser(TextReader input, Analyzer analyzer, ExpressionTokenizerOptions options)
+            : base(new ExpressionTokenizer(input, options), analyzer)
         {
+            TokenizerOptions = options;
             CreatePatterns();
         }
 

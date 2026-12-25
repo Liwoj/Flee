@@ -1,6 +1,4 @@
-﻿using Flee.PublicTypes;
-
-namespace Flee.Parsing
+﻿namespace Flee.Parsing
 {
     internal abstract class CustomTokenPattern : TokenPattern
     {
@@ -8,12 +6,12 @@ namespace Flee.Parsing
         {
         }
 
-        public void Initialize(int id, string name, PatternType type, string pattern, ExpressionContext context)
+        public void Initialize(int id, string name, PatternType type, string pattern, ExpressionTokenizerOptions options)
         {
-            this.ComputeToken(id, name, type, pattern, context);
+            this.ComputeToken(id, name, type, pattern, options);
         }
 
-        protected abstract void ComputeToken(int id, string name, PatternType type, string pattern, ExpressionContext context);
+        protected abstract void ComputeToken(int id, string name, PatternType type, string pattern, ExpressionTokenizerOptions options);
     }
 
     internal class RealPattern : CustomTokenPattern
@@ -22,10 +20,8 @@ namespace Flee.Parsing
         {
         }
 
-        protected override void ComputeToken(int id, string name, PatternType type, string pattern, ExpressionContext context)
+        protected override void ComputeToken(int id, string name, PatternType type, string pattern, ExpressionTokenizerOptions options)
         {
-            ExpressionParserOptions options = context.ParserOptions;
-
             char digitsBeforePattern = (options.RequireDigitsBeforeDecimalPoint ? '+' : '*');
 
             pattern = string.Format(pattern, digitsBeforePattern, options.DecimalSeparator);
@@ -40,9 +36,8 @@ namespace Flee.Parsing
         {
         }
 
-        protected override void ComputeToken(int id, string name, PatternType type, string pattern, ExpressionContext context)
+        protected override void ComputeToken(int id, string name, PatternType type, string pattern, ExpressionTokenizerOptions options)
         {
-            ExpressionParserOptions options = context.ParserOptions;
             this.SetData(id, name, type, options.FunctionArgumentSeparator.ToString());
         }
     }
