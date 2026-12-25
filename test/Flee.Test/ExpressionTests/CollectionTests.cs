@@ -270,6 +270,143 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(context.CompileGeneric<int>("cls[\"s\", 100, 200, 300]").Evaluate(), Is.EqualTo(600));
             }
         }
+
+        [Test]
+        public void InSupportsMemberAccessIndexersCallsAndSpecialFunctions()
+        {
+            var primary = new InTargetOrder(
+                1,
+                new List<string> { "Tea", "Milk" },
+                new Dictionary<string, decimal> { ["usd"] = 10m },
+                new InTargetCustomer(new[] { "VIP", "Retail" }));
+            var secondary = new InTargetOrder(
+                2,
+                new List<string> { "Cake" },
+                new Dictionary<string, decimal> { ["eur"] = 20m },
+                new InTargetCustomer(new[] { "Wholesale" }));
+
+            var context = new ExpressionContext(new InTargetOwner(primary, secondary));
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Imports.AddType(typeof(IList));
+            context.Imports.AddType(typeof(InTargetOrder));
+            context.Imports.AddType(typeof(InTargetOrder), "OrderType");
+            context.Variables["order"] = primary;
+            context.Variables["backup"] = secondary;
+            context.Variables["orders"] = new[] { primary, secondary };
+            context.Variables["jagged"] = new[] { new[] { 1, 2 }, new[] { 3, 4 } };
+            context.Variables["usePrimary"] = true;
+            context.Variables.DefineVariable("boxedItems", typeof(object));
+            context.Variables["boxedItems"] = primary.Items;
+            context.Variables.DefineVariable("boxedOrder", typeof(object));
+            context.Variables["boxedOrder"] = primary;
+
+            var conditionalItems = context.CompileGeneric<bool>("\"Tea\" in if(usePrimary, order.Items, backup.Items)");
+            var conditionalMember = context.CompileGeneric<bool>("\"Tea\" in if(usePrimary, order, backup).Items");
+
+            using (Assert.EnterMultipleScope())
+            {
+                // Property and nested property chains
+                Assert.That(context.CompileGeneric<bool>("\"Tea\" in order.Items").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("\"Coffee\" in order.Items").Evaluate(), Is.False);
+                Assert.That(context.CompileGeneric<bool>("\"VIP\" in order.Customer.Tags").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("\"usd\" in order.Prices").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("\"eur\" in order.Prices").Evaluate(), Is.False);
+
+                // Indexers and indexed member chains
+                Assert.That(context.CompileGeneric<bool>("\"Tea\" in orders[0].Items").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("\"Cake\" in orders[1].Items").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("\"Tea\" in orders[1].Items").Evaluate(), Is.False);
+                Assert.That(context.CompileGeneric<bool>("3 in jagged[1]").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("3 in jagged[0]").Evaluate(), Is.False);
+
+                // Root and member function calls
+                Assert.That(context.CompileGeneric<bool>("\"Tea\" in GetItems()").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("\"Tea\" in order.GetItems()").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("\"Cake\" in GetOrder(1).Items").Evaluate(), Is.True);
+
+                // Static member access
+                Assert.That(context.CompileGeneric<bool>("\"Water\" in OrderType.DefaultItems").Evaluate(), Is.True);
+
+                // Special functions (if, cast) with and without trailing member access
+                Assert.That(conditionalItems.Evaluate(), Is.True);
+                Assert.That(conditionalMember.Evaluate(), Is.True);
+                context.Variables["usePrimary"] = false;
+                Assert.That(conditionalItems.Evaluate(), Is.False);
+                Assert.That(conditionalMember.Evaluate(), Is.False);
+                Assert.That(context.CompileGeneric<bool>("\"Tea\" in cast(boxedItems, IList)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("\"Tea\" in cast(boxedOrder, InTargetOrder).Items").Evaluate(), Is.True);
+
+                // Logical operator combination
+                Assert.That(context.CompileGeneric<bool>("not \"Coffee\" in order.Items and \"Tea\" in order.Items").Evaluate(), Is.True);
+            }
+        }
+
+        [Test]
+        public void InMemberTargetReportsTypeMismatchOnResolvedMemberAndPreservesListParentheses()
+        {
+            var order = new InTargetOrder(
+                1,
+                new List<string> { "Tea" },
+                new Dictionary<string, decimal>(),
+                new InTargetCustomer(Array.Empty<string>()));
+
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = CultureInfo.InvariantCulture;
+            context.Variables["order"] = order;
+
+            using (Assert.EnterMultipleScope())
+            {
+                var nonCollection = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("\"Tea\" in order.Id"));
+                Assert.That(nonCollection!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+                Assert.That(nonCollection.Message, Does.Contain("Int32"));
+
+                var wrongOperand = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("42 in order.Items"));
+                Assert.That(wrongOperand!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+
+                // Parentheses remain a list target, not a grouped collection target:
+                // "Tea" in (order.Items) compares the string to the List<string> reference (false),
+                // rather than searching order.Items (which would be true).
+                Assert.That(context.CompileGeneric<bool>("1 in (1)").Evaluate(), Is.True);
+                Assert.That(context.CompileGeneric<bool>("\"Tea\" in (order.Items)").Evaluate(), Is.False);
+                var listTypeMismatch = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("1 in (order.Items)"));
+                Assert.That(listTypeMismatch!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+            }
+        }
+    }
+
+    public sealed class InTargetCustomer
+    {
+        public string[] Tags { get; }
+        public InTargetCustomer(string[] tags) => Tags = tags;
+    }
+
+    public sealed class InTargetOrder
+    {
+        public static string[] DefaultItems { get; } = new[] { "Water" };
+        public int Id { get; }
+        public List<string> Items { get; }
+        public Dictionary<string, decimal> Prices { get; }
+        public InTargetCustomer Customer { get; }
+
+        public InTargetOrder(int id, List<string> items, Dictionary<string, decimal> prices, InTargetCustomer customer)
+        {
+            Id = id;
+            Items = items;
+            Prices = prices;
+            Customer = customer;
+        }
+
+        public IList<string> GetItems() => Items;
+    }
+
+    public sealed class InTargetOwner
+    {
+        private readonly InTargetOrder[] _orders;
+
+        public InTargetOwner(params InTargetOrder[] orders) => _orders = orders;
+
+        public IList<string> GetItems() => _orders[0].Items;
+        public InTargetOrder GetOrder(int index) => _orders[index];
     }
 
     public sealed class MultiArgIndexerClass

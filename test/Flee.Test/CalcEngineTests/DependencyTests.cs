@@ -434,6 +434,30 @@ namespace Flee.Test.CalcEngineTests
             Assert.That(engine.GetResult<double>("a"), Is.EqualTo(2.5));
         }
 
+        [Test]
+        public void BatchLoadDiscoversDependenciesInComplexInTarget()
+        {
+            var engine = new CalculationEngine();
+            var context = new ExpressionContext();
+            context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+            context.Variables["rows"] = new[] { new[] { 1, 2 }, new[] { 3, 4 } };
+
+            var loader = engine.CreateBatchLoader();
+            loader.Add("found", "1 in if(flag, matrix, matrix)[idx]", context);
+            loader.Add("flag", "true", context);
+            loader.Add("idx", "0", context);
+            loader.Add("matrix", "rows", context);
+            loader.Add("unused", "99", context);
+
+            engine.BatchLoad(loader);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(engine.GetPrecedents("found"), Is.EquivalentTo(new[] { "flag", "matrix", "idx" }));
+                Assert.That(engine.GetResult<bool>("found"), Is.True);
+            }
+        }
+
         public sealed class BatchShadowOwner
         {
             public int x { get; set; }

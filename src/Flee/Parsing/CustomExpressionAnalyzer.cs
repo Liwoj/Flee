@@ -243,20 +243,10 @@ namespace Flee.Parsing
             }
 
             ExpressionElement operand = (ExpressionElement)childValues[0];
-            childValues.RemoveAt(0);
-
-            object second = childValues[0];
-            InElement op = default(InElement);
-
-            if ((second) is IList)
-            {
-                op = new InElement(operand, (IList)second);
-            }
-            else
-            {
-                InvocationListElement il = new InvocationListElement(childValues, _myServices);
-                op = new InElement(operand, il);
-            }
+            object second = childValues[1];
+            InElement op = second is IList list
+                ? new InElement(operand, list)
+                : new InElement(operand, (ExpressionElement)second);
 
             node.AddValue(op);
             return node;
@@ -264,7 +254,19 @@ namespace Flee.Parsing
 
         public override Node ExitInTargetExpression(Production node)
         {
-            this.AddFirstChildValue(node);
+            IList childValues = this.GetChildValues(node);
+            object first = childValues[0];
+
+            if (childValues.Count == 1 && !(first is MemberElement))
+            {
+                node.AddValue(first);
+            }
+            else
+            {
+                InvocationListElement list = new InvocationListElement(childValues, _myServices);
+                node.AddValue(list);
+            }
+
             return node;
         }
 
