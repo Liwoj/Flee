@@ -46,6 +46,22 @@ namespace Flee.Test.ExpressionTests
             Assert.That(result, Is.EqualTo(new System.TimeSpan(1, 2, 3, 4)));
         }
 
+        [Test, SetCulture("cs-CZ")]
+        [TestCase("##23:45#", "23:45:00")]
+        [TestCase("##23:00:00#", "23:00:00")]
+        [TestCase("##1.23:45#", "1.23:45:00")]
+        [TestCase("##1.01:00:00#", "1.01:00:00")]
+        [TestCase("##12.23:45:11#", "12.23:45:11")]
+        [TestCase("##129.23:45:11.44#", "129.23:45:11.4400000")]
+        [TestCase("##129.23:45:11.1234567#", "129.23:45:11.1234567")]
+        public void DurationLiteralUsesInvariantConstantFormat(string formula, string expectedConstant)
+        {
+            var expected = System.TimeSpan.ParseExact(expectedConstant, "c", CultureInfo.InvariantCulture);
+            var actual = new ExpressionContext().CompileGeneric<System.TimeSpan>(formula).Evaluate();
+
+            Assert.That(actual, Is.EqualTo(expected));
+        }
+
         [Test]
         public void DateTimeLiteralPreservesDateTimeKind()
         {

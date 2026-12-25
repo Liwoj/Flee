@@ -21,6 +21,13 @@ namespace Flee.Test.ExpressionTests
         [TestCase("cast(\"text\", int)", CompileExceptionReason.InvalidExplicitCast)]
         [TestCase("cast(42, string)", CompileExceptionReason.InvalidExplicitCast)]
         [TestCase("##0.24:00#", CompileExceptionReason.InvalidFormat)]
+        [TestCase("##24:00#", CompileExceptionReason.InvalidFormat)]
+        [TestCase("##24:00:00#", CompileExceptionReason.InvalidFormat)]
+        [TestCase("##25:00:00#", CompileExceptionReason.InvalidFormat)]
+        [TestCase("##24:01:02#", CompileExceptionReason.InvalidFormat)]
+        [TestCase("##24:01:02.5#", CompileExceptionReason.InvalidFormat)]
+        [TestCase("##0.24:00:00#", CompileExceptionReason.InvalidFormat)]
+        [TestCase("##99:23:59#", CompileExceptionReason.InvalidFormat)]
         public void InvalidExpressionReportsReasonAndContextCanBeReused(
             string formula, CompileExceptionReason reason)
         {

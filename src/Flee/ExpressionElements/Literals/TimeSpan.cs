@@ -19,6 +19,7 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Globalization;
 using System.Reflection;
 using System.Reflection.Emit;
 using Flee.ExpressionElements.Base.Literals;
@@ -33,7 +34,7 @@ namespace Flee.ExpressionElements.Literals
         private TimeSpan _myValue;
         public TimeSpanLiteralElement(string image)
         {
-            if (TimeSpan.TryParse(image, out _myValue) == false)
+            if (TimeSpan.TryParseExact(image, "c", CultureInfo.InvariantCulture, out _myValue) == false)
             {
                 base.ThrowCompileException(CompileErrorResourceKeys.CannotParseType, CompileExceptionReason.InvalidFormat, typeof(TimeSpan).Name);
             }
