@@ -1,0 +1,12 @@
+{
+  "formula": "parcel.WeightKg > 0 and parcel.WeightKg <= 25 and carrier.Serves(parcel.Zone)",
+  "examples": [
+    { "zone": "A", "weightKg": 25, "accepted": true,  "expectedCalls": 1 },
+    { "zone": "B", "weightKg": 1,  "accepted": true,  "expectedCalls": 1 },
+    { "zone": "A", "weightKg": -1, "accepted": false, "expectedCalls": 0 },
+    { "zone": "A", "weightKg": 0,  "accepted": false, "expectedCalls": 0 },
+    { "zone": "B", "weightKg": 26, "accepted": false, "expectedCalls": 0 },
+    { "zone": "C", "weightKg": 10, "accepted": false, "expectedCalls": 1 },
+    { "zone": "a", "weightKg": 10, "accepted": false, "expectedCalls": 1 }
+  ]
+}

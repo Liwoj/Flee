@@ -22,8 +22,9 @@ project in the getting-started instructions and shows “Development build”.
 Leave `PUBLIC_FLEE_VERSION` unset for everyday work.
 
 The [publication plan](https://github.com/Liwoj/Flee/issues/72) calls for one
-public site. Use the latest public prerelease until the first stable release,
-then use the latest stable release. Keep earlier sources in Git tags.
+public site. Plan the first publication for when a stable FleeNext package is
+available on NuGet. Publish against the latest stable release and keep
+earlier sources in Git tags.
 For a documentation-only correction, start from the revision for the published
 version, apply the correction and verify it against the same package.
 Preserve the release tag. Carry the correction forward where applicable.
@@ -138,8 +139,23 @@ Keep C# examples in Expression Language focused on expression semantics.
 Explain the effect of host settings and imports there. Put context setup,
 compilation API choices and variable registration in the Developer Guide.
 
-The first-expression test runs the linked Program.cs as a console application and
-compares its invariant output with the same output.txt shown in the guide.
+The Getting Started tests run the installation check and the shipping
+example as separate console programs. Each program links the exact source
+shown on its page. The tests compare invariant output with the displayed
+text files. Keep [package metadata](../examples/package-info.json) aligned
+with `Flee.csproj` and review runtime coverage when the CI matrix changes.
+The site checks installation commands for development and release versions
+and verifies the selected variant in the rendered pages.
+
+The Cookbook sidebar is generated from `docs/site/src/content/docs/cookbook/`.
+Give each recipe a task-oriented title, a complete example under
+`docs/examples/csharp/Cookbook/` and an observable result. Add a dedicated fixture in
+[Flee.Documentation.Tests](../../test/Flee.Documentation.Tests/), for example
+[RuleValidationTests.cs](../../test/Flee.Documentation.Tests/RuleValidationTests.cs).
+Keep shared example data beside the C# source and copy it to the test output
+in the test project. The site check looks for each cookbook source in exactly
+one rendered recipe. Check the rendered result rows in
+[check-output.mjs](../site/check-output.mjs) against the same data.
 
 Put complete C# samples in `docs/examples/csharp/`. Import them with
 `?raw` and check their behavior in the NUnit project. Keep test assertions

@@ -1,0 +1,12 @@
+[
+  { "resource": "Variable collection", "same": "Shared", "context": "Separate", "expression": "Separate" },
+  { "resource": "Variable assignments", "same": "Shared", "context": "Independent", "expression": "Independent" },
+  { "resource": "Mutable objects in variables", "same": "Shared", "context": "Shared initially", "expression": "Shared initially" },
+  { "resource": "Owner object", "same": "Shared initially", "context": "Shared initially", "expression": "Shared initially" },
+  { "resource": "Callback targets", "same": "Shared", "context": "Shared initially", "expression": "Shared initially" },
+  { "resource": "Compilation options", "same": "Captured", "context": "Copied", "expression": "Copied" },
+  { "resource": "Parser settings", "same": "Captured", "context": "Copied", "expression": "Copied" },
+  { "resource": "Imports", "same": "Captured", "context": "Copied", "expression": "Copied" },
+  { "resource": "Compiled code", "same": "Compile again", "context": "Compile again", "expression": "Reused" },
+  { "resource": "Expression-valued variables", "same": "Shared", "context": "Shared initially", "expression": "Shared initially" }
+]

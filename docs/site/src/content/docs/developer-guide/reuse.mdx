@@ -1,0 +1,267 @@
+---
+title: Reuse, caching and performance
+description: Reuse compiled rules, bound a worker's cache, protect input updates and measure each phase of evaluation.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import reuse from '@examples/csharp/DeveloperGuide/Reuse.cs?raw';
+import pricing from '@examples/csharp/DeveloperGuide/PricingEvaluator.cs?raw';
+import timing from '@examples/csharp/DeveloperGuide/Timing.cs?raw';
+import { region } from '../../../region';
+
+## Compile once, evaluate repeatedly
+
+Suppose you need to count the orders that qualify for a discount.
+The amounts change, but the rule stays the same. In the following loop,
+every order pays the cost of setting up a context and compiling the formula.
+
+<Code code={region(reuse, 'Recompile')} lang="csharp" />
+
+Each call to `CompileGeneric<T>()` or `CompileDynamic()` compiles the
+expression again, even on the same context. Move compilation outside the
+loop and supply only the current amount for each order.
+
+<Code code={region(reuse, 'Once')} lang="csharp" />
+
+| Operation for 10,000 orders | Compile inside the loop | Compile once |
+| --- | --- | --- |
+| Create a context | 10,000 | 1 |
+| Parse the formula | 10,000 | 1 |
+| Compile the expression | 10,000 | 1 |
+| Evaluate the expression | 10,000 | 10,000 |
+
+These are operation counts for the two loops. Measure the effect on
+elapsed time with your own formulas and input data.
+
+## Choose what to cache
+
+| Resource | Work saved | What to account for |
+| --- | --- | --- |
+| Formula text | Reading the rule from storage | The text still needs compilation. |
+| Configured context | Setting up names, options and imports | Inputs and callback state can change. |
+| Compiled expression | Parsing, binding and generating code | Each evaluation can read different inputs. |
+| Result | Repeating a calculation | The application must track every dependency, including external state. |
+
+Calling `Evaluate()` runs the expression again. Keeping the compiled
+expression does not cache its result.
+
+## Cache by contract
+
+A text-only key works when the cache is dedicated to a single fixed
+configuration, input contract, result type and access scope. Across
+configurations, the same text can produce different results. For example,
+compile `7 / 2` with `CompileDynamic()` under two different settings.
+
+| `IntegersAsDoubles` | Result | Result type |
+| --- | --- | --- |
+| `false` | `3` | `Int32` |
+| `true` | `3.5` | `Double` |
+
+For a shared collection of rule definitions, a possible key is
+
+```csharp
+public sealed record FormulaKey(
+    string RuleId,
+    int Revision,
+    string ConfigurationVersion,
+    Type ResultType);
+```
+
+Each revision must identify one formula. The [configuration version](../configuration/#store-expressions-with-their-configuration)
+must identify the input types, owner contract, available functions,
+culture, parser settings and compilation options. Include the tenant and
+access policy in the key or keep a separate cache for each scope.
+
+## Build a worker-local cache
+
+For one fixed pricing profile and one tenant, keep a separate evaluator
+per sequential worker. Pass it the active, trusted revision from your
+rule store. The [pricing factory](../configuration/#recommended-configuration-order)
+declares a decimal input named `amount`.
+
+<Code code={pricing} lang="csharp" title="PricingEvaluator.cs" />
+
+The dictionary keeps one entry per rule ID. Record equality checks the
+revision and formula text on each lookup. A failed compilation propagates
+to the caller and leaves the previous entry intact. The application
+decides whether that earlier revision is still valid.
+
+<Code code={region(reuse, 'Prices')} lang="csharp" />
+
+The first two calls reuse one expression. The third replaces it. With
+64 distinct IDs cached, adding another ID clears the cache after the new
+rule compiles. This simple bound trades occasional recompilation for
+predictable entry count. Use a more selective eviction policy if the
+working set regularly exceeds that limit.
+
+## Invalidate cached expressions
+
+| Change | Action |
+| --- | --- |
+| Current input value | Assign the new value and reuse the expression. |
+| Formula text, declared input type or required result type | Compile a replacement. |
+| Culture, parser conventions or compilation options | Recompile under the new configuration. |
+| Imported methods or namespaces | Recompile to pick up new bindings. |
+| Access policy or tenant scope | Stop serving the old entries before applying the new policy. |
+| Compatible owner instance | [Replace the owner](../owners/#replace-the-owner) if the bindings and permissions still apply. |
+| Callback implementation | Check the signature, captured objects and subscriptions. Rebuild if they no longer apply. |
+
+Discard the example evaluator when its pricing profile or access scope
+changes. [Removing an import](../imports/#manage-imports) leaves previously
+compiled calls executable.
+
+## Memory and object lifetime
+
+A cached expression can keep its last inputs and services alive.
+
+```text
+Cache entry
+└── Compiled expression
+    ├── Context
+    │   ├── Variables and their current values
+    │   ├── Imports
+    │   └── Callback handlers and captured objects
+    ├── Owner
+    └── Generated code
+```
+
+For example, the following handler captures a request-scoped service.
+
+```csharp
+// Avoid capturing a request service in a long-lived cache entry.
+context.Variables.ResolveVariableValue += (_, e) =>
+{
+    e.VariableValue = requestService.GetValue(e.VariableName);
+};
+```
+
+The cache can retain that service after the request ends. A later call
+may even use a disposed service. Read request data in the application
+and pass the required values as typed inputs. Check [dependent expressions](../cloning/#expression-valued-variables)
+as well. Limit both the number of entries and the lifetime of the cache.
+
+## Thread safety
+
+| Scenario | How to share the work |
+| --- | --- |
+| Sequential calls | Update the inputs and reuse the expression. |
+| Concurrent calls with stable inputs | Share the compiled expression if all code it calls is safe for concurrent use. |
+| Different inputs per worker | Give each worker its own evaluator or expression clone. |
+| Shared mutable inputs | Protect assignment and evaluation with the same lock. |
+| Concurrent compilation | Configure the context before sharing it. Use independent contexts for parallel parsing. |
+| Shared calculation graph | Coordinate changes and reads across the whole graph. |
+
+### Concurrent evaluation
+
+After compilation, safely publish the expression to the workers. Multiple
+threads can call `Evaluate()` on the same generic or dynamic expression.
+Keep the owner, variables, objects they reference, configuration and event
+subscriptions stable throughout those calls. The entire chain of getters,
+imported methods, [callbacks](../callbacks/#lifetime-and-shared-state)
+and dependent expressions must support concurrent use.
+
+Expressions compiled from one context normally share its variables.
+`Evaluate()` reads values as needed without taking a snapshot. Even
+[`stock - stock`](../callbacks/#repeated-reads-and-short-circuit-evaluation)
+can read two different values.
+
+For different inputs, prepare one evaluator per worker. With simple
+inputs you can clone a compiled template once for each worker.
+
+```csharp
+var workerExpression = (IGenericExpression<decimal>)template.Clone();
+```
+
+Review [what remains shared](../cloning/#cloning-and-concurrent-evaluation),
+including mutable objects, owners, callback targets and dependent formulas.
+Cloning alone provides no general thread-safety guarantee.
+
+:::caution[A concurrent dictionary protects the collection]
+A `ConcurrentDictionary` can still return the same mutable expression
+to two workers. Coordinate access to the expression and its inputs too.
+:::
+
+### Protect the entire operation
+
+Locking only `Evaluate()` leaves the assignment exposed.
+
+```csharp
+// Incorrect when workers share the expression.
+expression.Context.Variables["amount"] = amount;
+lock (gate)
+{
+    return expression.Evaluate();
+}
+```
+
+For the formula `amount`, the following ordering gives worker A the
+wrong result even though both evaluations run under the lock.
+
+| Step | Worker A | Worker B |
+| --- | --- | --- |
+| 1 | Set amount to 100 | |
+| 2 | | Set amount to 200 |
+| 3 | Read 200 under the lock | |
+| 4 | | Read 200 under the lock |
+
+If a single evaluator must be shared, keep it private and use the same
+lock for cache lookup, compilation, input assignment and evaluation.
+
+<Code code={region(reuse, 'Locked')} lang="csharp" />
+
+This serializes calls on that instance. All access to the same mutable
+inputs must follow the same synchronization policy, including access
+through other expressions, compilation and cloning. Two private locks
+on two evaluators cannot protect a variable collection they share.
+
+### Concurrent compilation
+
+You can call `CompileDynamic` and `CompileGeneric<T>` concurrently on a
+configured `ExpressionContext`, on clones prepared in advance or on
+independent contexts. Keep options, imports, variables, subscriptions
+and all state used for name resolution stable. Shared resolvers must
+handle concurrent calls.
+
+A context and its clones may serialize parsing, even after
+`RecreateParser()`. Create independent contexts when parsing needs to
+run in parallel. See [resolver callbacks](../callbacks/#lifetime-and-shared-state)
+for a potential deadlock when waiting across threads.
+
+### Shared calculation engines
+
+Coordinate [SimpleCalcEngine registration](../../calculation-engine/simple/#concurrent-access)
+and [CalculationEngine updates](../../calculation-engine/graph/#concurrent-access)
+separately from individual expression evaluation.
+
+## Measure your workload
+
+Run `Timing.Measure(10000)` in a Release console application without a
+debugger. This sample separates setup and first use from repeated work.
+
+| Measurement | Includes |
+| --- | --- |
+| `Setup` | Context creation, culture and input registration |
+| `Compile` | One compilation on the configured context |
+| `FirstCall` | First evaluation, including any JIT work at that point |
+| `Repeated` | A loop with fixed input and checksum accumulation |
+| `WithUpdates` | A loop with input assignment, evaluation and checksum accumulation |
+
+<Code code={timing} lang="csharp" title="Timing.cs" />
+
+Both loop times cover all iterations. Divide each by `count` for the
+average cost of that iteration. Check the sums before comparing timings.
+
+| Count | FixedSum | Sum with input updates |
+| --- | --- | --- |
+| 3 | 51 | 87 |
+| 10000 | 170000 | 600110000 |
+
+Repeat measurements on the target runtime with representative formulas,
+callbacks and data. A single run cannot predict throughput elsewhere.
+The documentation tests verify results without elapsed-time thresholds.
+
+## Related topics
+
+- [Price an invoice line](../../cookbook/pricing/) reuses one rule for two changing inputs.
+- [Handling errors](../errors/) covers rejected revisions and failed evaluations.
+- [Trust boundaries](../security/) explains why access changes affect cached rules.

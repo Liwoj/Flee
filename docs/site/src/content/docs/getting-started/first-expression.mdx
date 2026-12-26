@@ -6,6 +6,7 @@ description: Compile a shipping formula once and evaluate it for two parcels.
 import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/GettingStarted/Program.cs?raw';
 import output from '@examples/csharp/GettingStarted/output.txt?raw';
+import { installationCommands } from '../../../installation.mjs';
 import { packageVersion } from '../../../release';
 
 A carrier charges 3.00 per shipment plus 1.25 per kilogram. The rate can
@@ -13,11 +14,20 @@ change independently of your application. With FleeNext you can store the
 formula as text in a database, load it when the rate changes and compile
 it once. Each parcel then supplies just its weight.
 
+If your console project already references FleeNext, skip to
+[Compile once, evaluate twice](#compile-once-evaluate-twice).
+
 ## Create a console application
 
 Use the .NET 10 SDK and a runtime that supports dynamic code generation.
+For an existing application, see [installation and requirements](../installation/).
 
-{!packageVersion && <p>For this development build, start in the root of your FleeNext checkout.</p>}
+{!packageVersion && (
+  <p>This development build uses a project reference to run the example
+  against the same source revision as the documentation. Start in the root
+  of your FleeNext checkout. To use the published package instead, follow
+  the <a href="../installation/#install-from-nuget">NuGet instructions</a>.</p>
+)}
 
 ```sh
 dotnet new console -n FleeExample
@@ -27,7 +37,7 @@ cd FleeExample
 ## Reference FleeNext
 
 <Code lang="sh" code={packageVersion
-  ? `dotnet add package FleeNext --version ${packageVersion}`
+  ? installationCommands('FleeNext', packageVersion).cli
   : 'dotnet add reference ../src/Flee/Flee.csproj'} />
 
 ## Compile once, evaluate twice
@@ -36,7 +46,7 @@ cd FleeExample
 Expressions can call methods on objects you expose. Treat the formula as
 code. Restrict who can edit the database record and expose only the data
 and methods the formula needs. Pass parcel data through variables instead
-of inserting it into the formula text.
+of inserting it into the formula text. See [trust boundaries](../../developer-guide/security/).
 :::
 
 Replace the contents of `Program.cs` with this example. The string assigned
@@ -53,13 +63,15 @@ Run `dotnet run`. On a system that uses a decimal point you should see
 
 Your machine may print `5,50` and `8,00`. The invariant `ParseCulture` tells
 FleeNext how to read the decimal points in the formula. The console formats
-the results using your system's culture.
+the results using your system's culture. See
+[Culture and separators](../../language/culture/#parsing-versus-formatting).
 
 ## How it works
 
 | API | Role in this example |
 | --- | --- |
 | `ExpressionContext` | Defines the names and parsing rules available to the formula. |
+| `Options.ParseCulture` | Uses the invariant culture to read decimal points in the stored formula. |
 | `Variables` | Registers `weight` as a decimal before compilation. The `m` suffix marks a decimal literal in both C# and the formula. |
 | `CompileGeneric<decimal>()` | Compiles the formula into executable code that returns a decimal. |
 | `Evaluate()` | Reads the current weight and calculates the shipping cost. |
@@ -72,11 +84,27 @@ If you know the type but the parcel has not been weighed yet,
 [declare the type with `DefineVariable`](../../developer-guide/variables/#declare-the-type-first)
 and supply the weight before calling `Evaluate()`.
 
-Both calls use the same compiled expression. Changing the weight from 2 to
-4 adds two kilograms at 1.25 each. If the carrier changes the formula text,
-load the revised text and compile a new expression.
+## When do I need to compile again?
+
+| Change | Compile again? |
+| --- | --- |
+| The parcel weight changes from 2 kg to 4 kg. | No. Assign the new value and call `Evaluate()` again. |
+| The base fee in the formula changes from `3.00m` to `3.50m`. | Yes. The fee is part of the compiled formula. |
+| The database record contains a revised formula. | Yes. Load and compile the new text. |
+| The declared type of `weight` changes. | Yes. Compile against the new input type. |
+
+If the base fee changes frequently, make it a variable like `weight`.
+See [Compilation and evaluation](../../developer-guide/compilation/#decide-when-to-compile-again)
+for other changes that affect compilation.
 
 ## What's next?
 
-Explore [arithmetic](../../language/arithmetic/) and [operator precedence](../../language/precedence/), or learn
-how to [bind multiple variables](../../developer-guide/variables/).
+| I want to… | Continue with |
+| --- | --- |
+| Understand the expression syntax | [Writing expressions](../../language/overview/) |
+| Translate familiar C# expressions | [FleeNext for C# developers](../../language/csharp/) |
+| Supply values from my application | [Variables](../../developer-guide/variables/) |
+| Expose my own functions | [Imports and namespaces](../../developer-guide/imports/) |
+| Understand compilation and reuse | [Compilation and evaluation](../../developer-guide/compilation/) |
+| Diagnose an error | [Errors and troubleshooting](../../language/diagnostics/) |
+| Explore practical examples | Cookbook · [Price an invoice line](../../cookbook/pricing/) or [Check delivery eligibility](../../cookbook/dispatch/) |

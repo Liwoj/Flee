@@ -6,6 +6,9 @@ description: Compile a rule with known input types, then supply fresh values eac
 import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/DeveloperGuide/Inventory.cs?raw';
 import checks from '@examples/csharp/DeveloperGuide/StockChecks.cs?raw';
+import samples from '@examples/csharp/DeveloperGuide/VariableExamples.cs?raw';
+import assignments from '@examples/csharp/DeveloperGuide/assignments.json';
+import { region } from '../../../region';
 import results from '@examples/csharp/DeveloperGuide/stock-results.json';
 import Examples from '@components/Examples.astro';
 import variables from '@examples/language/variables.json';
@@ -15,7 +18,20 @@ long before the first order arrives. To compile the rule, FleeNext needs
 the **names and types** of its inputs. To evaluate it, FleeNext reads
 their **current values**.
 
-## Define a variable
+## Choose how to supply variables
+
+| What do you know about the input? | Approach |
+| --- | --- |
+| The value is already available. | Assign it with `context.Variables["weight"] = 2m`. |
+| Only the type is known. | [Declare the type first](#declare-the-type-first). |
+| A duplicate name would be an error. | Register it with `Add`. |
+| The value lives in an external source. | Resolve it on demand with [callbacks](../callbacks/). |
+| The input is a domain object. | [Register the object](#use-objects-as-variables) and access its members. |
+| Another formula calculates the input. | [Link the expressions](../../calculation-engine/linked/). |
+
+## Register a variable
+
+The following alternatives each start with a fresh `ExpressionContext`.
 
 ### Infer the type from a value
 
@@ -42,7 +58,20 @@ You can now compile the shipping formula. Assign the actual weight through
 `context.Variables["weight"]` before the first evaluation. This also avoids
 using a placeholder such as zero that could be mistaken for real data.
 
-## Compile before the order arrives
+### Reject duplicate names
+
+As with a C# dictionary, `Add` rejects a duplicate key. The indexer can
+both register a name and update its value.
+
+```csharp
+context.Variables.Add("weight", 2m);
+// context.Variables.Add("weight", 4m); // Would throw ArgumentException.
+context.Variables["weight"] = 4m;       // Updates the existing variable.
+```
+
+`DefineVariable` also rejects a name that is already registered.
+
+## Compile before values are available
 
 The warehouse accepts a request only when the quantity is positive and
 there is enough stock. Both inputs are integers. The constructor compiles
@@ -50,91 +79,150 @@ the rule once for each inventory instance.
 
 <Code code={source} lang="csharp" title="Inventory.cs" />
 
-## Update the values
+## Update values and evaluate
 
-Keep the same instance for successive checks. Seven items can ship when
-nine are available. When stock falls to five, the same request fails.
-Reducing the request to three makes it possible to ship again.
+Reuse one inventory instance for successive checks. Seven items can ship
+when nine are available. When stock falls to five, the same request fails.
 
 <Code code={checks} lang="csharp" title="StockChecks.cs" />
 
-`StockChecks.Run()` returns <code>{JSON.stringify(results)}</code>.
+<table>
+  <thead><tr><th>Available</th><th>Requested</th><th>Can ship</th></tr></thead>
+  <tbody>
+    {results.map(row => (
+      <tr><td>{row.available}</td><td>{row.requested}</td><td><code>{String(row.canShip)}</code></td></tr>
+    ))}
+  </tbody>
+</table>
 
-Each call replaces both values. The context holds mutable state, so avoid
-overlapping calls on the same instance.
+Each call supplies both inputs. Avoid overlapping calls on the same instance
+because they share mutable state.
 
-Try reading the first order in three ways. The host supplies the two
-variables. The language supplies `and` and the comparison operators,
-including `<>` for inequality.
+## Declared types and assignment compatibility
 
-<Examples group={variables.groups.stock} />
+Use `context.Variables.GetVariableType("available")` to inspect the type
+used at compilation. The first registration fixes that type.
 
-## Keep the declared type
+```csharp
+context.Variables.DefineVariable("available", typeof(int));
+context.Variables["available"] = 7;
+context.Variables["available"] = 7m; // Throws ArgumentException. The value stays 7.
+```
 
-Use `GetVariableType("available")` on the variable collection to inspect
-the type known to the compiler. If you declared an `int`, supply an `int`
-even when a decimal value such as `7m` represents a whole number.
+In C#, `long quantity = 7;` converts the literal to a `long`. The variable
+indexer accepts `object`, so assigning `7` passes a boxed `int` even when
+the variable was declared as `long`. Supply `7L` or convert the value
+before assigning it. [Numeric conversions inside a formula](../../language/conversions/)
+follow separate rules.
 
-Changing the value does not change the declared type. If the warehouse
-starts selling fractional quantities, declare decimal inputs in a fresh
-context and recompile the rule so the compiler can select the appropriate
-operations.
+<table>
+  <thead><tr><th>Declared type</th><th>Assigned value</th><th>Outcome</th></tr></thead>
+  <tbody>
+    {assignments.map(row => (
+      <tr><td><code>{row.type}</code></td><td><code>{row.value}</code></td>
+        <td>{row.accepted ? 'Accepted' : 'ArgumentException'}</td></tr>
+    ))}
+  </tbody>
+</table>
 
-## Null and default values
+If the warehouse starts selling fractional quantities, declare decimal
+inputs in a fresh context and recompile the rule.
 
-An unknown name, a declared variable with no assigned value and an
-explicitly assigned `null` are different cases.
+## Use objects as variables
 
-- An unknown name causes `UndefinedName` during compilation unless another
-  source resolves it.
-- A first assignment of `null` cannot establish a type. Declare the type
-  first, for example with `context.Variables.DefineVariable("label", typeof(string))`.
-- An existing string variable can hold `null`. For an existing `int`,
-  assigning `null` resets the value to zero.
+A loyalty rule can read a property directly from a customer object.
 
-:::caution[Supply every input before evaluation]
-A declared `int` starts at zero. If zero is a valid quantity, the formula
-cannot tell whether the caller supplied it. Validate missing inputs before
-calling `Evaluate()`. Assigning an incompatible value through the indexer
-throws `ArgumentException` immediately.
-:::
+<Code code={region(samples, 'Customers')} lang="csharp" />
+
+<Code code={region(samples, 'CheckCustomers')} lang="csharp" />
+
+Declaring `Customer` lets the compiler bind `LoyaltyPoints` against the
+base type and lets you supply either kind of customer. If you instead
+register the first instance with `context.Variables["customer"] = new PremiumCustomer(120)`,
+the inferred type is `PremiumCustomer`. A later assignment of a plain
+`Customer` then fails. Declare a base class or interface up front when
+implementations can vary.
+
+## Null, nullable and default values
+
+| Operation | Result |
+| --- | --- |
+| Register a new name by assigning `null` | `ArgumentNullException` because the type is unknown |
+| Declare an `int` without a value | `0` |
+| Assign `null` to an existing `int` | Reset to `0` |
+| Declare a `string` without a value | `null` |
+| Assign `null` to an existing `string` | `null` |
+| Assign `null` to an existing `int?` | `null` |
+
+If zero is a valid quantity, use `int?` to distinguish a missing input.
+Check `quantity.HasValue` in the formula when the distinction matters.
+Use `GetValueOrDefault()` when zero is the intended fallback.
+
+<Code code={region(samples, 'Nullable')} lang="csharp" />
+
+The C# null-forgiving operator in `null!` suppresses a nullable warning
+on the indexer. The value passed to FleeNext is still `null`.
+
+Unlike C#, FleeNext does not automatically lift these operators to
+`int?`. With this declaration, `quantity + 1`, `quantity > 0` and
+`quantity = null` all fail to compile with `TypeMismatch`.
 
 A shipping label can be absent, empty, or contain the word "null".
 The first row returns a missing string because `show` is false.
 
 <Examples group={variables.groups.labels} />
 
-## Manage the collection
+## Inspect and manage variables
 
-These operations are available on `context.Variables`.
+Use `TryGetValue` to distinguish an unregistered name from a registered
+variable whose current value is `null`.
 
-| Member | Use |
+```csharp
+if (context.Variables.TryGetValue("label", out var label))
+{
+    // The name is registered. Its value may still be null.
+}
+```
+
+| Member on `context.Variables` | Behavior |
 | --- | --- |
-| `[name]` | Read a value, register a new name from a value or update an existing value. |
-| `Add(name, value)` | Register a new variable. A duplicate name raises `ArgumentException`. |
-| `DefineVariable(name, type)` | Register the type before a value is available. |
-| `ContainsKey(name)` | Check whether a name is registered. |
-| `GetVariableType(name)` | Look up the declared type. |
-| `Remove(name)` | Remove one registration. |
-| `Clear()` | Remove all registrations. |
+| `ContainsKey(name)` | Returns `false` for a missing name. |
+| `TryGetValue(name, out value)` | Returns `false` for a missing name and `true` for a registered one. |
+| `[name]` getter | Reads the current value. A missing name throws `ArgumentException`. |
+| `GetVariableType(name)` | Reads the declared type. A missing name throws `ArgumentException`. |
+| `Remove(name)` | Removes one registration. |
+| `Clear()` | Removes all registrations. |
+
+Unlike a `Dictionary` indexer, a missing read here throws
+`ArgumentException` instead of `KeyNotFoundException`.
+
+## Removing variables after compilation
+
+:::caution[Removing an input can silently change a result]
+Removing a variable leaves existing compiled expressions in place.
+When a registration is missing, evaluation tries `ResolveVariableValue`.
+Without a supplied value, a previously compiled integer input can read as zero.
+:::
+
+<Code code={region(samples, 'Remove')} lang="csharp" />
+
+Compiling `quantity` again after removal fails with `UndefinedName`
+unless another source resolves the name. Keep the registration and update
+the value between evaluations.
 
 ## Common mistakes
 
-- **Compiling too early.** Declare all inputs or provide a type resolver
-  before compiling. A return type such as `bool` cannot supply missing input types.
-- **Removing inputs to reset a calculation.** Update the values instead.
-  Removing a registration leaves the compiled expression in place. Without
-  a value resolver, a removed integer input can silently read as zero.
+- **Compiling too early.** Declare inputs or provide a type resolver first.
+  A result type such as `bool` cannot supply missing input types.
+- **Treating a default value as proof of input.** Validate required values
+  before evaluation. A declared `int` starts at zero.
 - **Reusing a previous order's input.** Assign every input for the new order.
-  A value stays in the collection until you change or remove it.
+  Values persist until you change or remove them.
 
-## Other ways to supply variables
+## Related topics
 
-When values live in another data source, the host can handle two events on
-`context.Variables`. `ResolveVariableType` supplies the type of an unresolved
-name during compilation. `ResolveVariableValue` supplies its value when the
-expression reads it. Use these callbacks when you want to look up inputs
-on demand.
-
-See [Arithmetic](../../language/arithmetic/) for how numeric
-types affect results.
+- [Variable and function callbacks](../callbacks/) resolve names and values on demand.
+- [Objects and expression owners](../owners/) explains which members a formula can access.
+- [Cloning and shared state](../cloning/) covers independent evaluations.
+- [Choosing a calculation engine](../../calculation-engine/linked/) shows how to link expressions.
+- [Trust boundaries](../security/) covers the risks of exposing application objects.

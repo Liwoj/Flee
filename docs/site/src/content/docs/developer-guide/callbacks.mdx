@@ -1,0 +1,228 @@
+---
+title: Variable and function callbacks
+description: Resolve names at compilation, supply data at evaluation and handle failures in your own code.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/DeveloperGuide/Callbacks.cs?raw';
+import { region } from '../../../region';
+
+## When to use callbacks
+
+A report might have hundreds of possible inputs while a particular formula
+uses only three. Callbacks let FleeNext ask your application for the names
+and values it needs. You can keep the data in your existing model.
+
+| Scenario | Approach |
+| --- | --- |
+| A few known values | [Register variables](../variables/). |
+| Many possible inputs in an external data model | Resolve variables on demand. |
+| A known C# method | Use [imports](../imports/) or an [expression owner](../owners/). |
+| Functions defined at runtime by your application | Resolve and invoke functions through callbacks. |
+
+If you need to fetch data in bulk, [discover referenced variables](../../cookbook/inputs/)
+first. Fetch them together before evaluation.
+
+## How callbacks work
+
+Subscribe to events on `context.Variables` before compilation.
+For example, a warehouse packs three items per box. With seven items
+available, `packs(stock)` returns two complete boxes.
+
+```text
+Compilation
+  ResolveVariableType("stock")     → Int32
+  ResolveFunction("packs", [Int32]) → Int32
+
+Evaluation
+  ResolveVariableValue("stock")    → 7
+  InvokeFunction("packs", [7])      → 2
+```
+
+| Event | When | Handler responsibility |
+| --- | --- | --- |
+| `ResolveVariableType` | Compilation | Set `VariableType` for a recognized name. |
+| `ResolveVariableValue` | Evaluation | Set `VariableValue` to a compatible value. |
+| `ResolveFunction` | Compilation | Check the name, argument count and types before setting `ReturnType`. |
+| `InvokeFunction` | Evaluation | Read `Arguments` and supply a compatible `Result`. |
+
+## Resolve variables on demand
+
+The type handler knows that `stock` is an integer. The value handler
+calls the supplied C# delegate when the expression reads `stock`.
+Both handlers leave other names alone.
+
+<Code code={region(source, 'Stock')} lang="csharp" />
+
+The lambda captures the local variable `available`. Updating it changes
+the next result without registering a variable or recompiling the rule.
+
+<Code code={region(source, 'CheckStock')} lang="csharp" />
+
+## Integrate an existing data source
+
+Here the application knows the report schema before the data arrives.
+It can compile the formula with an empty dictionary. The returned delegate
+evaluates the same compiled expression against the current dictionary.
+
+<Code code={region(source, 'Report')} lang="csharp" />
+
+```csharp
+var values = new Dictionary<string, decimal>();
+var profit = CompileProfit(values);
+
+values["revenue"] = 120000m;
+values["expenses"] = 85000m;
+decimal first = profit();  // 35000
+
+values["expenses"] = 90000m;
+decimal second = profit(); // 30000
+```
+
+Keep the dictionary stable throughout each call. If the source can change
+concurrently, copy the required values into a private snapshot before
+evaluation. An `IReadOnlyDictionary` view alone cannot prevent other code
+from changing the underlying dictionary.
+
+## Define custom functions
+
+The application decides which signatures exist. This resolver accepts
+exactly one `int` argument. Only a matching call receives a return type.
+
+<Code code={region(source, 'Packs')} lang="csharp" />
+
+```csharp
+var context = new ExpressionContext();
+context.Options.ParseCulture = CultureInfo.InvariantCulture;
+BindPacks(context);
+var expression = context.CompileGeneric<int>("packs(7)");
+int boxes = expression.Evaluate(); // 2
+```
+
+| Expression | Result |
+| --- | --- |
+| `packs(7)` | `2` |
+| `packs(12)` | `4` |
+| `packs()` | `UndefinedName` |
+| `packs(1.5)` | `UndefinedName` |
+| `packs("7")` | `UndefinedName` |
+| `packs(7, 3)` | `UndefinedName` |
+
+An unsupported signature remains unresolved and fails during compilation,
+before the application has to cast any argument values.
+
+## Combine variables and functions
+
+Register both helpers on the same context. The compiled expression
+passes each new value of `stock` to the same function.
+
+<Code code={region(source, 'Run')} lang="csharp" />
+
+## Repeated reads and short-circuit evaluation
+
+A formula can read the same input several times or skip it entirely.
+These counts illustrate one compilation and one evaluation with the
+handlers above. Do not rely on an exact number of calls.
+
+| Expression | Type resolutions | Value reads |
+| --- | --- | --- |
+| `stock` | 1 | 1 |
+| `stock + stock` | 2 | 2 |
+| `false and stock > 0` | 1 | 0 |
+
+The compiler still needs the type of `stock` in the last row.
+[Short-circuit evaluation](../../language/comparison/#short-circuit-evaluation)
+skips the read. If a callback fetches live data on every read, even
+`stock - stock` can produce a nonzero result. Use a consistent snapshot
+and keep database calls and side effects out of the handler.
+
+## Name resolution and precedence
+
+A registered variable takes precedence over a variable callback. With
+`BindStock(context, () => 7)`, the following changes affect the same
+compiled expression.
+
+| Action | Result of evaluating `stock` |
+| --- | --- |
+| Compile with only the callbacks | `7` |
+| Set `context.Variables["stock"] = 12` | `12` |
+| Remove the registration with `Remove("stock")` | `7` |
+
+Registering the integer before compilation also gives it priority.
+Keep the type compatible with the compiled expression.
+
+For functions, an imported method name can prevent callback resolution.
+After `context.Imports.AddType(typeof(Math))`, `Abs(-3)` calls `Math.Abs`.
+Even `Abs(true)` fails with `UndefinedName` without consulting
+`ResolveFunction`. Use distinct names or [prefixed imports](../imports/).
+
+## Handle missing and invalid values
+
+Leave unknown names unresolved. For a **known** input whose value is
+unavailable, throw an exception if the calculation cannot proceed.
+The report example throws `KeyNotFoundException` for missing data.
+
+:::caution[An omitted result can look valid]
+If the compiler knows the type is `int`, an absent value or function
+result can silently produce zero. This also applies when the corresponding
+evaluation handler is missing.
+:::
+
+| Situation | Outcome |
+| --- | --- |
+| No matching variable type or function signature | Compilation fails with `UndefinedName`. |
+| Resolved `int` variable without a supplied value | Evaluation returns `0`. |
+| Resolved `int` function without a supplied result | Evaluation returns `0`. |
+| Handler supplies a `decimal` for either `int` | Evaluation throws `ArgumentException`. |
+
+### Exceptions thrown by handlers
+
+FleeNext invokes the handlers directly. It does not catch and wrap
+application exceptions at the callback boundary. The original exception
+reaches the caller of the operation that triggered the handler.
+
+| Throwing handler | Where to handle the exception |
+| --- | --- |
+| `ResolveVariableType` or `ResolveFunction` | Around `CompileGeneric<T>()` or `CompileDynamic()` |
+| `ResolveVariableValue` or `InvokeFunction` | Around `Evaluate()` |
+
+Catching only `ExpressionCompileException` will miss an
+`InvalidOperationException` thrown by a type resolver. Handle the
+application exceptions you expect at the appropriate call site.
+See [Handling errors](../errors/).
+
+## Case sensitivity
+
+Handlers receive the name as written in the formula. The default
+`StringComparison.Ordinal` in `BindStock` accepts `stock` and rejects
+`STOCK`, even with a case-insensitive context. To accept both spellings,
+use the same comparison for type resolution and value lookup.
+
+```csharp
+BindStock(context, () => available, StringComparison.OrdinalIgnoreCase);
+```
+
+Apply the same policy to both halves of a function callback as well.
+
+## Lifetime and shared state
+
+The expression can keep its handlers and their captured objects alive.
+Cloning an expression can leave both copies reading the same captured
+variable. Keep request-scoped services out of long-lived cached closures.
+
+Concurrent evaluations can enter the same handler at the same time.
+Isolate each request's data and synchronize access to shared mutable
+state. Keep subscriptions stable during compilation and evaluation.
+
+A `ResolveVariableType` or `ResolveFunction` handler can compile another
+expression synchronously on the same thread. Avoid blocking the handler
+while another thread parses or rebuilds the parser on this context or
+one of its clones. The other thread may need a parser lock held by the
+handler's thread, causing a deadlock. See
+[concurrent compilation](../reuse/#concurrent-compilation).
+
+## Related topics
+
+- [Cloning and shared state](../cloning/) explains what a clone shares.
+- [Reuse, caching and performance](../reuse/) covers worker lifetimes.
+- [Trust boundaries](../security/) covers the data and operations available to formulas.

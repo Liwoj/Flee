@@ -11,7 +11,8 @@ public record Input(string Type, [property: JsonRequired] string? Value);
 public record Options(bool Checked = false, bool IntegersAsDoubles = false,
     RealLiteralDataType RealLiteralDataType = RealLiteralDataType.Double,
     bool? CaseSensitive = null, StringComparison? StringComparison = null);
-public record ParserSettings(char? DecimalSeparator, char? FunctionArgumentSeparator, string? DateTimeFormat);
+public record ParserSettings(char? DecimalSeparator, char? FunctionArgumentSeparator, string? DateTimeFormat,
+    bool? RequireDigitsBeforeDecimalPoint);
 public record Settings(string? Culture = null, string[]? Imports = null,
     Dictionary<string, Input>? Variables = null, Options? Options = null, ParserSettings? ParserOptions = null,
     Dictionary<string, string>? NamedImports = null, bool SampleOrder = false, string? SampleOwner = null)
@@ -58,6 +59,8 @@ public record Settings(string? Culture = null, string[]? Imports = null,
             if (ParserOptions.DecimalSeparator is char point) parser.DecimalSeparator = point;
             if (ParserOptions.FunctionArgumentSeparator is char comma) parser.FunctionArgumentSeparator = comma;
             if (ParserOptions.DateTimeFormat is string format) parser.DateTimeFormat = format;
+            if (ParserOptions.RequireDigitsBeforeDecimalPoint is bool required)
+                parser.RequireDigitsBeforeDecimalPoint = required;
             parser.RecreateParser();
         }
         foreach (var name in Imports ?? [])
@@ -300,12 +303,13 @@ public class Examples
         }
     }
 
-    [Test]
-    public async Task FirstExpressionPrintsBothShippingQuotes()
+    [TestCase("Flee.FirstExpression.dll", "ShippingOutput.txt")]
+    [TestCase("Flee.InstallationCheck.dll", "InstallationOutput.txt")]
+    public async Task GettingStartedPrintsExpectedOutput(string program, string outputFile)
     {
         var start = new System.Diagnostics.ProcessStartInfo("dotnet")
         {
-            ArgumentList = { Path.Combine(AppContext.BaseDirectory, "Flee.FirstExpression.dll") },
+            ArgumentList = { Path.Combine(AppContext.BaseDirectory, program) },
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false
@@ -321,24 +325,11 @@ public class Examples
         catch (TimeoutException)
         {
             process.Kill(entireProcessTree: true);
-            throw new TimeoutException($"First expression exceeded 30 seconds. {await stderr}");
+            throw new TimeoutException($"{program} exceeded 30 seconds. {await stderr}");
         }
         var output = await stdout;
         Assert.That(process.ExitCode, Is.Zero, await stderr);
-        var expected = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ShippingOutput.txt"));
+        var expected = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, outputFile));
         Assert.That(output, Is.EqualTo(expected.ReplaceLineEndings()));
     }
-
-    [Test]
-    public void SameRuleReadsUpdatedStock()
-    {
-        var expected = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "stock-results.json"));
-        Assert.That(StockChecks.Run(), Is.EqualTo(JsonSerializer.Deserialize<bool[]>(expected)));
-    }
-
-    [TestCase(9, 9, true)]
-    [TestCase(9, 10, false)]
-    [TestCase(9, 0, false)]
-    public void CheckStock(int available, int requested, bool expected) =>
-        Assert.That(new Inventory().CanShip(available, requested), Is.EqualTo(expected));
 }

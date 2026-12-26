@@ -1,0 +1,249 @@
+---
+title: CalculationEngine
+description: Read stored results, inspect dependencies, recalculate affected nodes and recover after an interrupted update.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/CalculationEngine/OrderGraph.cs?raw';
+import data from '@examples/csharp/CalculationEngine/graph-results.json';
+import { region } from '../../../region';
+
+## Understand the dependency graph
+
+`CalculationEngine` stores a result for each named expression. The API
+also calls a named expression an **atom**. In the [order example](../linked/),
+`units` is an input variable. The three calculations are graph nodes.
+
+| Node | Formula | Initial result | Direct precedents |
+| --- | --- | --- | --- |
+| `subtotal` | `units * 12m` | 24 | None |
+| `freight` | `5m` | 5 | None |
+| `total` | `subtotal + freight` | 29 | `subtotal`, `freight` |
+
+An arrow points from a calculation to a formula that consumes its result.
+Changing the quantity affects the subtotal and then the total.
+
+```text
+units → subtotal ──┐
+                   ├──► total
+        freight ───┘
+```
+
+## Register expressions
+
+Use `Flee.PublicTypes` for the context and `Flee.CalcEngine.PublicTypes`
+for the engine. Register precedents first. Each `Add` compiles the formula,
+links its dependencies, evaluates it and stores the initial result.
+Supply the initial inputs before adding the first calculation that uses them.
+
+<Code code={region(source, 'Build')} lang="csharp" />
+
+This timing matters for failures. Registering the integer formula
+`12 / 0` throws `DivideByZeroException` during `Add`. With
+[SimpleCalcEngine](../simple/#handle-errors), the same formula registers
+successfully and throws when evaluated.
+
+## Read stored results
+
+Start with `var engine = Build(context);` and two units.
+
+| Call | Outcome |
+| --- | --- |
+| `engine.GetResult<decimal>("total")` | `29m` |
+| `engine.GetResult("total")` | An `object` containing the boxed decimal |
+| `engine.GetResult<double>("total")` | `ArgumentException` |
+| `engine.GetResult<object>("total")` | `ArgumentException` |
+| `engine.GetExpression("total")` | The compiled `IExpression` |
+
+Use the non-generic overload when the stored type is unknown.
+`GetResult<T>()` normally requires an exact match. The literal `null`
+has a special rule. After `engine.Add("missing", "null", context)`,
+both `GetResult<string?>("missing")` and `GetResult<int?>("missing")`
+return `null`. Asking for a non-nullable `int` throws `ArgumentException`.
+
+## Evaluate an expression directly
+
+Changing `units` to three makes the current subtotal 36. You can run
+the compiled formula directly to see this value.
+
+<Code code={region(source, 'Direct')} lang="csharp" />
+
+:::caution[Direct evaluation leaves stored results unchanged]
+The subtotal formula reads the new input, but the total formula still
+reads the stored subtotal of 24. Even a direct evaluation of `total`
+returns 29. Use `Recalculate` to update the graph.
+:::
+
+## Recalculate affected expressions
+
+Start at the calculations that read the changed inputs. The engine
+updates those roots and follows the arrows to their dependents.
+It does not walk backwards to refresh their precedents.
+
+```csharp
+context.Variables["units"] = 3;
+engine.Recalculate("subtotal");
+decimal total = engine.GetResult<decimal>("total"); // 41
+```
+
+Each row below starts with a fresh three-node graph and a change from
+two units to three.
+
+<table>
+  <thead><tr><th>Operation</th><th>Stored subtotal</th><th>Stored total</th></tr></thead>
+  <tbody>
+    {data.refresh.map(row => (
+      <tr><td><code>{row.roots === null ? 'No recalculation' : 'Recalculate(' + row.roots.map(name => JSON.stringify(name)).join(', ') + ')'}</code></td>
+        <td>{row.subtotal}</td><td>{row.total}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+Pass multiple roots when several calculations read changed inputs.
+If paths overlap, the engine recalculates a shared dependent once per
+call. Use `Recalculate()` to refresh everything. Passing `"units"`
+throws `ArgumentException` because the variable is outside the graph.
+
+## Observe recalculation events
+
+Extend the order with a 21% tax and an amount payable. The payable
+amount uses the total both directly and through the tax calculation.
+
+<Code code={region(source, 'Extend')} lang="csharp" />
+
+```text
+subtotal ──┐
+           ├──► total ─────────┬──► payable
+freight ───┘       └──► tax ───┘
+```
+
+`NodeRecalculated` runs after each updated result is stored. Copy the
+name and result during the callback. The engine reuses the event
+arguments within the same recalculation.
+
+<Code code={region(source, 'Events')} lang="csharp" />
+
+<table>
+  <thead><tr><th>Node</th><th>Formula</th><th>Before</th><th>After</th></tr></thead>
+  <tbody>
+    {data.nodes.map(row => (
+      <tr><td><code>{row.name}</code></td><td><code>{row.formula}</code></td>
+        <td>{row.initial}</td><td>{row.updated}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+Here the events arrive in dependency order, `subtotal` → `total` →
+`tax` → `payable`. Freight stays at 5 and emits no event. Avoid relying
+on the relative order of unrelated nodes.
+
+## Inspect dependencies
+
+Use `Count` and `Contains(name)` to check registration. The extended graph
+contains five nodes. `DependencyGraph` provides a textual view for
+diagnostics. Use the query methods for application logic.
+
+| Call | Direct results |
+| --- | --- |
+| `GetPrecedents("total")` | `subtotal`, `freight` |
+| `GetDependents("subtotal")` | `total` |
+| `GetPrecedents("payable")` | `total`, `tax` |
+| `GetDependents("total")` | `tax`, `payable` |
+| `HasPrecedents("subtotal")` | `false` |
+| `HasDependents("total")` | `true` |
+
+To find **all** downstream calculations, follow direct dependents
+repeatedly. A set prevents counting `payable` twice.
+
+<Code code={region(source, 'Downstream')} lang="csharp" />
+
+`Downstream(engine, "subtotal")` returns the set `total`, `tax`, `payable`.
+This is useful for previewing the impact of removal.
+
+## Handle missing names
+
+For a name outside the graph, such as `units`, the APIs behave as follows.
+
+| Operation | Outcome |
+| --- | --- |
+| `Contains`, `HasPrecedents`, `HasDependents` | `false` |
+| `GetPrecedents`, `GetDependents` | Empty array |
+| `GetResult`, `GetExpression`, `Recalculate` | `ArgumentException` |
+| `Remove` | `false` |
+
+Use `Contains` to distinguish a missing node from an existing node
+with no dependents.
+
+## Remove expressions
+
+`engine.Remove("subtotal")` returns `true` and removes the entire
+downstream branch. In the extended graph shown above, only freight remains.
+
+<table>
+  <thead><tr><th>Node</th><th>Still registered</th></tr></thead>
+  <tbody>
+    {data.nodes.map(row => (
+      <tr><td><code>{row.name}</code></td><td>{row.retained ? 'Yes' : 'No'}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+Calling `Remove("subtotal")` again returns `false`. Use `engine.Clear()`
+to remove all graph nodes. The original context still holds its input
+variables, including `units`.
+
+## Concurrent access
+
+`Recalculate` updates stored results one node at a time. For example,
+after changing `units` from two to three, a reader can see a new subtotal
+alongside a total that still includes the old subtotal.
+
+| Stage | Stored subtotal | Stored total |
+| --- | --- | --- |
+| Before recalculation | 24 | 29 |
+| After updating subtotal | 36 | 29 |
+| After updating total | 36 | 41 |
+
+Coordinate graph changes, event subscriptions, input updates and
+recalculation with all other engine access. For example, use the same
+lock for the entire update and for reading a consistent group of results.
+[Cloning a compiled expression](../../developer-guide/cloning/#what-is-copied-and-what-remains-shared)
+still leaves it attached to the same graph.
+
+## Recover from calculation failures
+
+If compilation or initial evaluation of a new node fails during `Add`,
+the engine removes the failed registration. Existing nodes remain available.
+[Batch loading](../batches/#protect-the-active-graph) has different replacement rules.
+
+### Interrupted recalculation
+
+Updates take effect one node at a time. For a fresh order graph, add
+`engine.Add("ratio", "120m / subtotal", context)`. The initial ratio is 5.
+
+<table>
+  <thead><tr><th>Step</th><th>Units</th><th>Stored subtotal</th><th>Stored ratio</th></tr></thead>
+  <tbody>
+    {data.recovery.map(row => (
+      <tr><td>{row.step}</td><td>{row.units}</td><td>{row.subtotal}</td><td>{row.ratio}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+At zero units, `Recalculate("subtotal")` stores zero before the ratio
+throws `DivideByZeroException`. The old ratio of 5 remains in the graph.
+
+A throwing event handler can also interrupt a refresh. For example, when
+the quantity changes from two to three, a handler throwing on `subtotal`
+propagates its exception to the caller. The subtotal is already 36 while
+the total is still 29.
+
+Stop serving results from a partially refreshed graph. Correct the input
+or handler and run a full `Recalculate()`, or rebuild from known good
+definitions. Rebuilding cannot undo external side effects.
+
+## Related topics
+
+- [Batch loading](../batches/) handles out-of-order definitions.
+- [Handling errors](../../developer-guide/errors/) covers exceptions from application code.
+- [SimpleCalcEngine](../simple/) evaluates named formulas on demand.

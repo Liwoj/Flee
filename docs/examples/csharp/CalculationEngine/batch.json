@@ -1,0 +1,18 @@
+{
+  "definitions": [
+    { "name": "payable", "expression": "total + tax" },
+    { "name": "total", "expression": "subtotal + freight" },
+    { "name": "tax", "expression": "total * 0.21m" },
+    { "name": "freight", "expression": "5m" },
+    { "name": "subtotal", "expression": "units * 12m" }
+  ],
+  "cases": [
+    { "name": "SUBTOTAL", "expression": "1m", "stage": "Collect", "error": "ArgumentException", "preserved": true },
+    { "name": "total", "expression": "1 +", "stage": "Collect", "error": "ExpressionCompileException", "reason": "SyntaxError", "preserved": true },
+    { "name": "total", "expression": "total + 1m", "stage": "Sort", "error": "CircularReferenceException", "preserved": true },
+    { "name": "total", "expression": "missing + 1m", "stage": "Compile", "error": "BatchLoadCompileException", "reason": "UndefinedName", "preserved": false },
+    { "name": "total", "expression": "subtotal and true", "stage": "Compile", "error": "BatchLoadCompileException", "reason": "TypeMismatch", "preserved": false },
+    { "name": "total", "expression": "subtotal / 0m", "stage": "Evaluate", "error": "DivideByZeroException", "preserved": false },
+    { "stage": "Empty batch", "preserved": false }
+  ]
+}

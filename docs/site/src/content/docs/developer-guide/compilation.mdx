@@ -1,0 +1,140 @@
+---
+title: Compilation and evaluation
+description: Choose a result type, inspect a compiled expression and evaluate it with changing inputs.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/DeveloperGuide/Compilation.cs?raw';
+import { region } from '../../../region';
+
+## How compilation works
+
+In [Your first expression](../../getting-started/first-expression/), the shipping
+formula stays the same as the parcel weight changes. Compile the rule once
+and keep the returned expression. Each call to `Evaluate()` runs the generated
+code with the current inputs, without parsing the formula again.
+
+```text
+Formula text + ExpressionContext
+              │
+          Compile
+              │
+      Compiled expression
+              ├── Evaluate() with 2 kg  →  5.50
+              └── Evaluate() with 4 kg  →  8.00
+```
+
+| During compilation | During evaluation |
+| --- | --- |
+| Parse the text and resolve names. | Read current variable values, properties and fields. |
+| Check operand types and select method overloads. | Call methods and perform calculations. |
+| Generate executable .NET intermediate language (IL). | Return the result. |
+
+Configure the context with input types, imports and parsing rules before
+compilation. You can [supply the values later](../variables/#declare-the-type-first).
+
+## Choose a compilation API
+
+Use `CompileGeneric<T>()` when your application knows the required result
+type at compile time. Use `CompileDynamic()` when different formulas can
+produce different types, for example in user-defined report columns.
+
+| | Generic | Dynamic |
+| --- | --- | --- |
+| Method | `CompileGeneric<T>(text)` | `CompileDynamic(text)` |
+| Compiled expression | `IGenericExpression<T>` | `IDynamicExpression` |
+| Return type of `Evaluate()` | `T` | `object` |
+| Result type | Specified by `T` | Inferred by default |
+
+<Code code={region(source, 'Compare')} lang="csharp" />
+
+Both calls return 5. The second boxes the `int` as an `object`.
+The word “dynamic” here refers to the result type. Both APIs resolve
+names and select overloads during compilation, even when you call
+`CompileDynamic()`. C# `dynamic` binding is never involved.
+
+## Specify a result type at runtime
+
+If a report schema supplies a `System.Type` at runtime, set
+`context.Options.ResultType` before calling `CompileDynamic()`.
+A generic call on the same context uses its own type argument.
+
+<Code code={region(source, 'Configure')} lang="csharp" />
+
+Both values are 3. The column contains a boxed `double`, while the count
+is an `int`. Why does the column lose the fraction?
+
+## Result type conversion
+
+FleeNext selects operators from their operand types. It converts the
+final result to the requested type **after** evaluating the operation.
+
+<Code code={region(source, 'Divide')} lang="csharp" />
+
+| Expression | Requested type | Result for 7 units |
+| --- | --- | --- |
+| `units / 2` | `int` | `3` |
+| `units / 2` | `double` | `3.0` |
+| `units / 2.0` | `double` | `3.5` |
+| `units / 2.0` | `int` | Compilation fails with `TypeMismatch` |
+
+[Integer division](../../language/arithmetic/#integer-division) discards
+the fraction before conversion. Use a floating-point operand to keep it.
+If the result cannot be [implicitly converted](../../language/conversions/)
+to the requested type, compilation throws `ExpressionCompileException`.
+
+## Inspect the compiled expression
+
+You can check a saved rule's inputs and result type before running it.
+
+<Code code={region(source, 'Inspect')} lang="csharp" />
+
+- `text` contains the original formula, `quantity * price`.
+- `resultType` is `typeof(decimal)`. Read it from the expression's context
+  immediately after compilation. You can inspect the type even when a
+  reference-type result could be `null`.
+- `inputs` contains `quantity` and `price`. Use these names to
+  [discover referenced variables](../../cookbook/inputs/).
+- For a rule that accesses [owner members](../owners/), `expression.Owner`
+  gives you the object that receives those calls.
+
+:::note[ResultType is a mutable option]
+Changing `expression.Context.Options.ResultType` after compilation changes
+what the property reports. The generated code still returns the type selected
+during compilation. Compile a new expression to change that type.
+:::
+
+## Compile once, evaluate repeatedly
+
+For each order amount, check whether the order qualifies for a discount.
+Only the assignment and evaluation belong inside the loop.
+
+<Code code={region(source, 'Discounts')} lang="csharp" />
+
+For amounts of 999, 1000, 1200 and 10, the decisions are `false`, `true`,
+`true` and `false`. This loop processes one order at a time. Expressions
+compiled from the same context share its variables. For parallel work,
+[isolate each worker's state](../cloning/).
+
+## Decide when to compile again
+
+| Change | Compile again? |
+| --- | --- |
+| Value of a variable | No. Assign the new value before evaluation. |
+| Property value on an exposed object | No. Evaluation reads the property again. |
+| Formula text | Yes. Compile the revised text. |
+| Declared variable type | Yes. Resolve the operators and members for the new type. |
+| Required result type | Yes. Choose the new return type at compilation. |
+| Parsing culture | Yes, to interpret the text under the new culture. |
+| Imported types or functions | Yes, to bind names to the new imports. |
+| Compilation options | Yes, to apply the new settings. |
+
+Changing the original context's configuration does not regenerate code
+for previously compiled expressions.
+
+## Related topics
+
+- [Configuring a context](../configuration/) covers parsing and compilation options.
+- [Handling errors](../errors/) distinguishes compilation failures from evaluation failures.
+- [Reuse, caching and performance](../reuse/) explains what to cache and how to measure it.
+- [Trust boundaries](../security/) covers accepted formula sources and exposed members.

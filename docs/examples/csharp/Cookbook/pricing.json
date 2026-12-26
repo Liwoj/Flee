@@ -1,0 +1,25 @@
+{
+  "rules": [
+    { "name": "Standard", "formula": "quantity * unitPrice", "amount": 20 },
+    { "name": "Quantity discount", "formula": "quantity * unitPrice * if(quantity >= 10, 0.9m, 1m)", "amount": 18 },
+    { "name": "Customer discount", "formula": "quantity * unitPrice * 0.95m", "amount": 19 }
+  ],
+  "threshold": [
+    { "quantity": 9, "unitPrice": 2, "before": 18, "percent": 0, "amount": 18 },
+    { "quantity": 10, "unitPrice": 2, "before": 20, "percent": 10, "amount": 18 },
+    { "quantity": 11, "unitPrice": 2, "before": 22, "percent": 10, "amount": 19.8 }
+  ],
+  "literals": [
+    { "text": "10", "type": "Int32" },
+    { "text": "0.9", "type": "Double" },
+    { "text": "0.9m", "type": "Decimal" },
+    { "text": "1m", "type": "Decimal" }
+  ],
+  "rounding": [
+    { "quantity": 1, "unitPrice": 1.005, "raw": 1.005, "even": 1, "away": 1.01 },
+    { "quantity": 1, "unitPrice": 1.015, "raw": 1.015, "even": 1.02, "away": 1.02 },
+    { "quantity": 10, "unitPrice": 2.345, "raw": 21.105, "even": 21.1, "away": 21.11 },
+    { "quantity": 10, "unitPrice": 2.355, "raw": 21.195, "even": 21.2, "away": 21.2 }
+  ],
+  "invoice": { "perLine": 42.2, "atEnd": 42.21 }
+}

@@ -1,0 +1,213 @@
+---
+title: Cloning and shared state
+description: Choose what to clone, track shared objects and rebuild dependent expressions for independent workers.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/DeveloperGuide/Cloning.cs?raw';
+import rows from '@examples/csharp/DeveloperGuide/cloning.json';
+import { region } from '../../../region';
+
+## Why clone?
+
+For sequential orders, a single compiled pricing rule is usually enough.
+If two workers need different inputs at the same time, give each its own
+variable collection. Both kinds of clone separate assignments, but the
+objects stored in those collections can still be shared.
+
+| Goal | Approach |
+| --- | --- |
+| Process independent inputs one at a time | Update all inputs and reuse the expression. |
+| Change configuration or compile new formulas | Call `context.Clone()` and compile on the copy. |
+| Keep the compiled code and assign inputs independently | Call `expression.Clone()`. |
+
+## Expressions compiled from the same context
+
+Two formulas compiled from the same context read the same variables.
+A single assignment changes both results.
+
+<Code code={region(source, 'Shared')} lang="csharp" />
+
+In this example, `ReferenceEquals(context, first.Context)` is `false`,
+while `ReferenceEquals(context.Variables, first.Context.Variables)` is
+`true`. Each expression captures its compilation settings and keeps
+a reference to the shared variable collection.
+
+## Clone a context
+
+A context clone starts with the current registrations, values, imports
+and settings. You can change them before compiling another formula.
+Here only the copy uses checked arithmetic.
+
+<Code code={region(source, 'CopyContext')} lang="csharp" />
+
+`first.Evaluate()` returns 20 and `second.Evaluate()` returns 50.
+Cloning the context alone does not compile a formula.
+
+## Clone a compiled expression
+
+If the formula and its bindings should stay the same, clone the expression.
+The clone reuses the compiled code. Assign inputs through **the clone's
+context**.
+
+<Code code={region(source, 'CopyExpression')} lang="csharp" />
+
+The original returns 20 and the copy returns 50. Since `Clone()` returns
+`IExpression`, cast the result back to the interface used for evaluation.
+For a [dynamic expression](../compilation/#choose-a-compilation-api),
+use `IDynamicExpression`.
+
+<Code code={region(source, 'Dynamic')} lang="csharp" />
+
+## What is copied and what remains shared?
+
+Each column describes how to obtain a second expression. “Captured” means
+each compilation takes its own settings from the source context. “Shared
+initially” means the copies start with references to the same objects.
+
+<table>
+  <thead><tr><th>Resource</th><th>Compile twice on one context</th><th>Clone context, then compile</th><th>Clone expression</th></tr></thead>
+  <tbody>
+    {rows.map(row => (
+      <tr><td>{row.resource}</td><td>{row.same}</td><td>{row.context}</td><td>{row.expression}</td></tr>
+    ))}
+    <tr><td>Associated calculation engine</td><td>Detached</td><td>Detached</td><td>Preserved</td></tr>
+  </tbody>
+</table>
+
+For an expression obtained from [CalculationEngine](../../calculation-engine/graph/),
+`IExpression.Clone()` keeps the same engine. The clone reads the same
+stored dependency results. `ExpressionContext.Clone()` drops that association,
+as does ordinary compilation outside the engine. To isolate the graph,
+build another engine from the definitions.
+
+Changing the options or imports on a copy affects future compilations
+there. To change existing bindings, [compile again](../compilation/#decide-when-to-compile-again).
+
+## Mutable reference types
+
+The variable `extra` holds an integer. The variable `basket` holds a
+reference to a mutable object.
+
+<Code code={region(source, 'Basket')} lang="csharp" />
+
+<Code code={region(source, 'Baskets')} lang="csharp" />
+
+The two clones start with `extra = 1`. Each collection can then store a
+different integer. Changing `basket.Count` affects all three evaluations.
+
+```text
+Original          ──┐
+Context clone     ──┼──► Basket { Count = 10 }
+Expression clone  ──┘
+```
+
+Replace the reference in one collection to give it a separate basket.
+
+<Code code={region(source, 'Replace')} lang="csharp" />
+
+```text
+Original          ──┬──► Basket { Count = 10 }
+Expression clone  ──┘
+Context clone     ─────► Basket { Count = 20 }
+```
+
+| Expression | Extra | Shared count | Result after edit | Result after replacement |
+| --- | --- | --- | --- | --- |
+| Original | 3 | 10 | 13 | 13 |
+| Compiled from the context clone | 1 | 10 | 11 | 21 |
+| Compiled expression clone | 5 | 10 | 15 | 15 |
+
+## Expression owners
+
+An expression clone keeps the **current owner of the expression**.
+Compiling from a cloned context uses the owner supplied to the context
+constructor. These can differ after [replacing an owner](../owners/#replace-the-owner).
+
+Using the `Store` class from [Objects and expression owners](../owners/),
+start with a 10% rate and give one expression a new store with a 20% rate.
+
+<Code code={region(source, 'Owner')} lang="csharp" />
+
+| Call | Rate |
+| --- | --- |
+| `original.Evaluate()` | `0.20` |
+| `copy.Evaluate()` | `0.20` |
+| `recompiled.Evaluate()` | `0.10` |
+
+Changing a property on an owner affects every expression still using
+that instance. Assigning a new `Owner` changes the receiver for one expression.
+
+## Callbacks and captured state
+
+Both clone operations copy event subscriptions. The [stock handler](../callbacks/#resolve-variables-on-demand)
+below captures one local variable.
+
+<Code code={region(source, 'Callbacks')} lang="csharp" />
+
+All three expressions now return 12. The handler in each collection
+reads the same captured variable. Adding or removing subscriptions on one
+cloned collection affects only that collection. To supply independent
+data, replace the copied handler with one that reads the worker's own state.
+
+## Expression-valued variables
+
+A variable can hold a compiled expression. For example, `total` reads
+`subtotal`, which in turn reads `units`.
+
+<Code code={region(source, 'Totals')} lang="csharp" />
+
+:::caution[Cloning a formula can leave its dependencies connected to the original inputs]
+Both `ExpressionContext.Clone()` and `IExpression.Clone()` copy the variable
+collection. An expression stored in a variable still refers to the same
+compiled object. Here `subtotal` reads `units` from its original context,
+even when the cloned total calls it.
+:::
+
+```text
+Original total ──┬──► Original subtotal ──► Original units
+Cloned total   ──┘
+```
+
+First change the copy's input, then the original input. Evaluate both
+totals after each step.
+
+<Code code={region(source, 'CopyUnits') + '\n' + region(source, 'ChangeOriginal')} lang="csharp" />
+
+| Step | Copy's units | Original total | Cloned total |
+| --- | --- | --- | --- |
+| Start with 2 units | 2 | 29 | 29 |
+| Change copied units to 3 | 3 | 29 | 29 |
+| Change original units to 4 | 3 | 53 | 53 |
+
+To make `subtotal` read the copy's three units, compile it in
+`copy.Context` and replace the registration there. The outer expression
+already reads an integer named `subtotal`, so you can reuse it.
+
+<Code code={region(source, 'Rebind')} lang="csharp" />
+
+The copy stays at 41 when the original quantity changes to five and its
+total reaches 65. Calling `subtotal.Clone()` alone would give that expression
+yet another variable collection, separate from `copy.Context.Variables`.
+
+For larger graphs, rebuild dependencies from their definitions in dependency
+order. Use separate [calculation engines](../../calculation-engine/linked/)
+for independent calculations.
+
+## Cloning and concurrent evaluation
+
+Before using a clone on a separate worker, check the following.
+
+- Assign inputs through the worker's own variable collection.
+- Replace mutable objects and owners that must change independently.
+- Check what each copied callback captures, including external services.
+- Rebuild any dependent expressions that need worker-specific inputs.
+
+Cloning alone does not guarantee thread safety. See
+[thread safety](../reuse/#thread-safety) for synchronization guidance.
+
+## Related topics
+
+- [Variables](../variables/) explains declared types and updates.
+- [Configuring a context](../configuration/#create-reusable-configurations) shows how to start with a fresh context.
+- [Reuse, caching and performance](../reuse/) covers cache keys and worker lifetimes.

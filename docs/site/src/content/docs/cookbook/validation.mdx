@@ -1,0 +1,140 @@
+---
+title: Validate a rule before activation
+description: Compile an inventory rule, check representative orders and keep the active revision if validation fails.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/Cookbook/RuleValidation.cs?raw';
+import data from '@examples/csharp/Cookbook/validation.json';
+
+## Define the rule contract
+
+An administrator edits a saved inventory rule. An order qualifies when
+the requested quantity is positive and the warehouse has enough stock.
+Ordering the last available unit is allowed.
+
+```text
+requested > 0 and stock >= requested
+```
+
+The application supplies two `Int32` variables, `stock` and `requested`,
+and requires a `Boolean` result. Before activating a draft, check three things.
+
+| Stage | Question |
+| --- | --- |
+| Compilation | Does the formula compile with these inputs and result type? |
+| Evaluation | Does it run for each sample order without throwing? |
+| Business validation | Does each result match the expected decision? |
+
+## Compile the candidate
+
+Give each candidate its own context. Declare the input types, then compile
+once and keep the resulting expression for testing and activation.
+Use the same parser settings, imports, owner, access rules, comparison
+options and callbacks that production uses.
+
+<Code code={source} lang="csharp" title="RuleValidation.cs" />
+
+## Handle compilation errors
+
+Use `CompileGeneric<bool>` to check the required result type. For example,
+`stock - requested` is valid arithmetic but cannot return the required
+Boolean. Report [compiler errors](../../developer-guide/errors/#handle-compilation-errors)
+at the editor boundary.
+
+```csharp
+try
+{
+    var candidate = RuleValidation.Compile(proposedFormula);
+    // Continue with the order checks below.
+}
+catch (ExpressionCompileException error)
+{
+    Console.WriteLine(error.Reason);
+    Console.WriteLine(error.Message);
+    throw;
+}
+```
+
+<table>
+  <thead><tr><th>Rule</th><th>Formula</th><th>Compilation</th></tr></thead>
+  <tbody>
+    {data.candidates.map(row => (
+      <tr><td>{row.id}</td><td><code>{row.formula}</code></td><td>Success</td></tr>
+    ))}
+    {data.checks.map(row => (
+      <tr><td>—</td><td>{row.formula ? <code>{row.formula}</code> : 'Empty string'}</td>
+        <td><code>{row.reason}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+## Evaluate representative orders
+
+Write the expected decisions independently of the proposed formula.
+Include exact stock, insufficient stock and invalid quantities.
+
+<Code code={`RuleExample[] examples =
+[
+${data.orders.map(row => '    new(' + row.stock + ', ' + row.requested + ', ' + row.expected + ')').join(',\n')}
+];`} lang="csharp" />
+
+Rule C compiles, but evaluating it for zero requested units throws
+`DivideByZeroException`. A [short-circuit guard](../../language/comparison/#short-circuit-evaluation)
+such as `requested > 0 and stock / requested >= 1` skips that division.
+Rule D avoids division entirely.
+
+## Check expected business results
+
+The table shows every order for comparison. **✗** marks a wrong decision
+or an exception. The sample's `Validate` method stops at the first failure.
+
+<table>
+  <thead><tr><th>Stock</th><th>Requested</th><th>Expected</th>{data.candidates.map(row => <th>{row.id}</th>)}</tr></thead>
+  <tbody>
+    {data.orders.map(row => (
+      <tr><td>{row.stock}</td><td>{row.requested}</td><td>{String(row.expected)}</td>
+        {data.candidates.map(({id}) => {
+          const result = Object.entries(row.results).find(([key]) => key === id)?.[1];
+          return <td>{result === String(row.expected) ? result : <strong style="color: var(--sl-color-red-high)">✗ {result}</strong>}</td>;
+        })}
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+
+Rule A accepts zero and negative quantities. Rule B also rejects orders
+that use the exact available stock. Only D passes all five cases.
+Even a constant `true` compiles and runs, yet accepts orders the warehouse
+cannot fulfill.
+
+## Activate a validated revision
+
+For a single worker, replace the active expression only after validation
+returns. If compilation, evaluation or an expected-result check fails, the
+previous expression and its inputs remain intact.
+
+```csharp
+var candidate = RuleValidation.Compile(proposedFormula);
+RuleValidation.Validate(candidate, examples);
+activeRule = candidate;
+```
+
+The candidate still holds the last test order. Always supply both production
+inputs through `RuleValidation.Evaluate(activeRule, stock, requested)`.
+Coordinate replacement and evaluation with [concurrent workers](../../developer-guide/reuse/#concurrent-evaluation).
+
+## Understand validation limits
+
+:::caution[Use trusted formulas]
+Test orders execute application methods and callbacks. Discarding a
+candidate cannot undo their side effects. Passing a finite set of checks
+cannot establish safety, resource usage or correctness for all inputs.
+:::
+
+## Related topics
+
+- [Trust boundaries](../../developer-guide/security/)
+- [Handle evaluation errors](../../developer-guide/errors/#handle-evaluation-errors)
+- [Discover referenced variables](../inputs/)

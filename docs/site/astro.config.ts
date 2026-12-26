@@ -24,7 +24,7 @@ export default defineConfig({
     components: { Footer: './src/components/Footer.astro' },
     customCss: ['./src/styles.css'],
     sidebar: [
-      { label: 'Getting Started', items: ['getting-started/first-expression'] },
+      { label: 'Getting Started', items: ['getting-started/installation', 'getting-started/first-expression'] },
       {
         label: 'Expression Language',
         items: [
@@ -35,7 +35,20 @@ export default defineConfig({
           'language/culture', 'language/settings', 'language/diagnostics',
         ],
       },
-      { label: 'Developer Guide', items: ['developer-guide/variables'] },
+      {
+        label: 'Developer Guide',
+        items: [
+          'developer-guide/compilation', 'developer-guide/variables', 'developer-guide/callbacks',
+          'developer-guide/imports', 'developer-guide/owners', 'developer-guide/configuration',
+          'developer-guide/errors', 'developer-guide/cloning', 'developer-guide/reuse',
+          'developer-guide/security',
+        ],
+      },
+      {
+        label: 'Calculation Engine',
+        items: ['calculation-engine/linked', 'calculation-engine/simple', 'calculation-engine/graph', 'calculation-engine/batches'],
+      },
+      { label: 'Cookbook', items: [{ autogenerate: { directory: 'cookbook' } }] },
     ],
   })],
 });

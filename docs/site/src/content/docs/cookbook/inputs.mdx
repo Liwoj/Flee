@@ -1,0 +1,121 @@
+---
+title: Discover referenced variables
+description: Inspect a shipping formula before fetching rates and distinguish possible inputs from values read during evaluation.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/Cookbook/RequiredInputs.cs?raw';
+import data from '@examples/csharp/Cookbook/inputs.json';
+
+A checkout service stores a shipping formula for each customer. Before
+fetching rates, insurance fees and discounts, find out which inputs the
+formula mentions. For example, a customer with this rule needs no
+insurance or discount lookup.
+
+```text
+if(rush, express, standard)
+```
+
+## Compile without supplying values
+
+Declare the available names and types, compile the rule and call
+`rule.Info.GetReferencedVariables()`. You can do this when saving the
+formula, before an order exists. The example sorts the returned names
+for consistent display.
+
+<Code code={source} lang="csharp" title="RequiredInputs.cs" />
+
+## Example results
+
+`RequiredInputs.Discover(formula)` reports each referenced name once.
+Unused declarations drop out of the list.
+
+<table>
+  <thead><tr><th>Formula</th><th>Referenced variables</th></tr></thead>
+  <tbody>
+    {data.formulas.map(row => (
+      <tr><td><code>{row.formula}</code></td><td><code>[{row.names.join(', ')}]</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+## Referenced variables versus values read
+
+For the opening formula, the compiler records both branches. A
+[variable callback](../../developer-guide/callbacks/) lets you see which
+values the evaluator actually requests, in order.
+
+<table>
+  <thead><tr><th><code>rush</code></th><th>Referenced variables</th><th>Value requests</th></tr></thead>
+  <tbody>
+    {data.branches.map(row => (
+      <tr><td><code>{String(row.rush)}</code></td><td><code>express, rush, standard</code></td><td><code>{row.reads.join(', ')}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+Even `if(false, express, standard)` lists `express`. Use the list to plan
+a bulk fetch or build an input form. If fetching an unused rate is expensive,
+resolve it on demand in `ResolveVariableValue`.
+
+## Object properties and expression owners
+
+Given `public sealed record Rates(decimal Standard, decimal Express);`,
+the names depend on how the application exposes the rates.
+
+<table>
+  <thead><tr><th>Context setup</th><th>Formula</th><th>Referenced names</th></tr></thead>
+  <tbody>
+    {data.objects.map(row => (
+      <tr><td>{row.owner ? 'Expression owner' : 'Variable named rates'}</td>
+        <td><code>{row.formula}</code></td><td><code>{row.names.join(', ')}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+For a variable, you get the root name without property paths. With
+`new ExpressionContext(new Rates(5m, 10m))`, the unqualified properties
+of the [expression owner](../../developer-guide/owners/) appear by name
+even though they have no entries in `context.Variables`.
+
+## Case sensitivity
+
+With the default settings, declare `standard`. For the last row, enable
+`CaseSensitive` before declaring both `rate` and `Rate`.
+
+<table>
+  <thead><tr><th><code>CaseSensitive</code></th><th>Formula</th><th>Observed names</th></tr></thead>
+  <tbody>
+    {data.casing.map(row => (
+      <tr><td><code>{String(row.sensitive)}</code></td><td><code>{row.formula}</code></td>
+        <td><code>{row.names.join(', ')}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+Match names to your input catalog using the context's case rules.
+The spelling you receive can differ from the declaration. Avoid relying
+on which spelling survives deduplication.
+
+## Unknown variables and limitations
+
+`standard + unknownFee` fails compilation with `UndefinedName` unless
+the context can resolve `unknownFee`. If your application discovers types
+dynamically, supply them through `ResolveVariableType`. You need a compiled
+expression to access `Info`.
+
+Compilation alone does not validate the result. For example,
+`standard / 0m` reports `standard` without attempting the division.
+
+| Question | Where to look |
+| --- | --- |
+| Which names occur in the formula? | `GetReferencedVariables()` returns unique names without values or occurrence counts. |
+| Which data does a callback fetch internally? | Inspect the application code behind the callback. |
+| Which methods can the formula call? | Review exposed members and imports. The name list cannot establish safety. |
+| Which named calculations depend on each other? | Use [graph queries](../../calculation-engine/graph/#inspect-dependencies). |
+
+## Related topics
+
+- [Conditional evaluation](../../language/conditional/)
+- [Validate a rule before activation](../validation/)
+- [Trust boundaries](../../developer-guide/security/#understand-validation-limits)

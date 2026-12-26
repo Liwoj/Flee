@@ -114,6 +114,20 @@
         { "expression": "7 / 2", "result": "3.5", "type": "Double" },
         { "expression": "7.0 / 2", "result": "3.5", "type": "Double" }
       ]
+    },
+    "optionalLeadingDigit": {
+      "context": { "parserOptions": { "requireDigitsBeforeDecimalPoint": false } },
+      "examples": [
+        { "expression": ".5", "result": "0.5", "type": "Double" },
+        { "expression": "0.5", "result": "0.5", "type": "Double" }
+      ]
+    },
+    "requiredLeadingDigit": {
+      "context": { "parserOptions": { "requireDigitsBeforeDecimalPoint": true } },
+      "examples": [
+        { "expression": ".5", "compileError": "SyntaxError" },
+        { "expression": "0.5", "result": "0.5", "type": "Double" }
+      ]
     }
   }
 }

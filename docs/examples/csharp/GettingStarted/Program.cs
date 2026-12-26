@@ -1,7 +1,7 @@
 using System.Globalization;
 using Flee.PublicTypes;
 
-// In production, load this text from a trusted source.
+// In production, this formula could come from a trusted database.
 var formula = "3.00m + weight * 1.25m";
 
 var context = new ExpressionContext();

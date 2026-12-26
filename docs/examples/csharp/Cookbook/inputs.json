@@ -1,0 +1,26 @@
+{
+  "formulas": [
+    { "formula": "5m", "names": [] },
+    { "formula": "standard", "names": ["standard"] },
+    { "formula": "standard + standard", "names": ["standard"] },
+    { "formula": "if(rush, express, standard)", "names": ["express", "rush", "standard"] },
+    { "formula": "if(false, express, standard)", "names": ["express", "standard"] },
+    { "formula": "standard + insurance", "names": ["insurance", "standard"] },
+    { "formula": "standard - discount", "names": ["discount", "standard"] },
+    { "formula": "if(rush, express, standard) + insurance - discount", "names": ["discount", "express", "insurance", "rush", "standard"] }
+  ],
+  "branches": [
+    { "rush": true, "reads": ["rush", "express"] },
+    { "rush": false, "reads": ["rush", "standard"] }
+  ],
+  "objects": [
+    { "formula": "rates.Standard + rates.Express", "names": ["rates"], "owner": false },
+    { "formula": "Standard + Express", "names": ["Express", "Standard"], "owner": true }
+  ],
+  "casing": [
+    { "formula": "STANDARD", "names": ["STANDARD"], "sensitive": false },
+    { "formula": "standard + STANDARD", "names": ["standard"], "sensitive": false },
+    { "formula": "STANDARD + standard", "names": ["STANDARD"], "sensitive": false },
+    { "formula": "rate + Rate", "names": ["Rate", "rate"], "sensitive": true }
+  ]
+}

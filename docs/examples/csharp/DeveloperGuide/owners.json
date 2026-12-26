@@ -1,0 +1,15 @@
+{
+  "access": [
+    { "member": "Rate", "declaration": "Public", "standard": "0.10", "expanded": "0.10" },
+    { "member": "PrivateRate", "declaration": "Private", "standard": "UndefinedName", "expanded": "0.20" },
+    { "member": "InternalRate", "declaration": "Public, attribute false", "standard": "UndefinedName", "expanded": "UndefinedName" },
+    { "member": "SpecialRate", "declaration": "Private, attribute true", "standard": "0.15", "expanded": "0.15" }
+  ],
+  "collisions": [
+    { "key": "variable", "source": "Registered variable Rate = 0.50", "expression": "Rate", "result": "0.10" },
+    { "key": "variableCallback", "source": "Variable callback returning 0.40", "expression": "Rate", "result": "0.10" },
+    { "key": "functionCallback", "source": "Function callback returning 40", "expression": "Discount(100m)", "result": "10" },
+    { "key": "import", "source": "Imported Discount(decimal)", "expression": "Discount(100m)", "result": "AmbiguousMatch" },
+    { "key": "named", "source": "Named store with Rate = 0.70", "expression": "other.Rate", "result": "0.70" }
+  ]
+}

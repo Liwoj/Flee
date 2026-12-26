@@ -1,0 +1,216 @@
+---
+title: Batch loading
+description: Load formulas in arbitrary order, diagnose failures and validate a replacement before activating it.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/CalculationEngine/OrderBatch.cs?raw';
+import data from '@examples/csharp/CalculationEngine/batch.json';
+
+## Why load expressions in a batch?
+
+A database might return the [order formulas](../graph/) in this order.
+
+<table>
+  <thead><tr><th>Name</th><th>Expression</th></tr></thead>
+  <tbody>
+    {data.definitions.map(row => (
+      <tr><td><code>{row.name}</code></td><td><code>{row.expression}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+Calling `CalculationEngine.Add` on the first row would require both
+`total` and `tax` to exist already. A `BatchLoader` lets you collect the
+rows in any order. The engine then registers each formula after its dependencies.
+
+## Collect and load definitions
+
+Start with just the three formulas needed for `total`. Use
+`Flee.PublicTypes` and `Flee.CalcEngine.PublicTypes`.
+
+```csharp
+var context = new ExpressionContext();
+context.Variables["units"] = 2;
+
+var engine = new CalculationEngine();
+var loader = engine.CreateBatchLoader();
+loader.Add("total", "subtotal + freight", context);
+loader.Add("freight", "5m", context);
+loader.Add("subtotal", "units * 12m", context);
+
+engine.BatchLoad(loader);
+decimal total = engine.GetResult<decimal>("total"); // 29
+```
+
+```text
+loader.Add    Parse each formula and identify dependencies
+                         ↓
+BatchLoad     Sort definitions by dependency
+                         ↓
+              Clear the existing graph
+                         ↓
+              Compile, evaluate and store each result in order
+```
+
+## Load formulas from application data
+
+Map each database row or JSON entry to a `FormulaDefinition`. The example
+keeps the input context alongside the graph so you can change `units` later.
+Only load formulas from [trusted sources](../../developer-guide/security/).
+
+<Code code={source} lang="csharp" title="OrderBatch.cs" />
+
+With the five definitions from the opening table, you can reuse the graph
+for the next order.
+
+```csharp
+var active = OrderBatch.Build(definitions, 2);
+decimal first = active.Engine.GetResult<decimal>("payable"); // 35.09
+
+active.Context.Variables["units"] = 3;
+active.Engine.Recalculate("subtotal");
+decimal next = active.Engine.GetResult<decimal>("payable"); // 49.61
+```
+
+## Forward references and missing dependencies
+
+When the loader sees `subtotal + freight`, it can accept both names as
+forward references. Supply their definitions before calling `BatchLoad`.
+An input such as `units` already has a type in the context and needs no row.
+
+If a name still cannot be resolved when the engine compiles the formula,
+`BatchLoad` throws `BatchLoadCompileException`. The inner
+`ExpressionCompileException` reports `UndefinedName`. Include all required
+calculations in the batch, even if the previous graph contained them.
+
+## Inspect collected definitions
+
+Immediately after adding only `total`, check which definitions you have
+received with `loader.Contains`.
+
+| Call | Result |
+| --- | --- |
+| `loader.Contains("total")` | `true` |
+| `loader.Contains("TOTAL")` | `true` |
+| `loader.Contains("subtotal")` | `false` |
+
+The last call returns `true` once you add the definition for `subtotal`.
+The loader compares registration names case-insensitively even with
+`context.Options.CaseSensitive = true`. Adding `SUBTOTAL` as a second
+definition throws `ArgumentException`. Use consistent spelling in formulas.
+
+## Input values and configuration
+
+Synchronize access to the loader. It keeps a reference to each supplied context. Set up variable
+types, imports and parser options before collection and keep them stable
+through loading. The loader already uses them to identify dependencies
+during `Add`. For predictable results, leave the contexts unchanged until
+loading finishes. Initial evaluation reads the values available during `BatchLoad`.
+
+To see when the value is read, insert this assignment immediately before the first
+`engine.BatchLoad(loader)` in the three-formula example.
+
+```csharp
+context.Variables["units"] = 3;
+```
+
+The stored subtotal is now `36` and the total is `41`. The current
+implementation also accepts the same loader again. Loading it with four
+units produces `53` and rebuilds the graph. For ordinary input changes,
+use [Recalculate](../graph/#recalculate-affected-expressions).
+
+## Circular dependencies
+
+A formula can depend on itself directly (`total = total + 1m` in
+assignment notation) or through another formula. For example, with
+`freight` defined as `5m`, these two rows depend on each other.
+
+| Name | Expression |
+| --- | --- |
+| `subtotal` | `total - freight` |
+| `total` | `subtotal + freight` |
+
+Neither result can be computed first. Sorting throws
+`CircularReferenceException` before the engine clears the previous graph.
+Keep the source rows for diagnostics. The exception may omit the cycle path.
+
+## Graph replacement and empty batches
+
+:::caution
+`BatchLoad` replaces **all** existing calculations. A successful load of
+an empty batch leaves an empty engine. If a database query unexpectedly
+returns no rows, check for required definitions before activating the result.
+:::
+
+For example, a graph containing only `existing` will lose it when you load
+the three order formulas. After loading, `engine.Contains("existing")`
+returns `false`.
+
+## Handle loading failures
+
+Start each row with a working graph containing `existing`. For each
+nonempty batch, collect `subtotal` as `units * 12m`, then add the row shown
+and load the batch. The last row uses a fresh loader with no definitions.
+
+<table>
+  <thead><tr><th>Stage</th><th>Definition</th><th>Exception and reason</th><th>Old graph</th></tr></thead>
+  <tbody>
+    {data.cases.map(row => (
+      <tr>
+        <td>{row.stage}</td>
+        <td>{row.name ? <code>{row.name} = {row.expression}</code> : 'None'}</td>
+        <td>{row.error ? <code>{row.error}</code> : 'None'}{row.reason && <div><code>{row.reason}</code></div>}</td>
+        <td>{row.preserved ? 'Preserved' : 'Cleared'}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+Collection errors occur in `loader.Add`. Handle them there if you need to
+identify the source row. After sorting, the engine clears the old graph.
+If registration fails, it clears the partial graph too. **There is no rollback.**
+
+For compilation failures during loading, inspect the failing name,
+source text and [compiler reason](../../language/diagnostics/#compilation-errors).
+
+```csharp
+try
+{
+    engine.BatchLoad(loader);
+}
+catch (BatchLoadCompileException ex)
+{
+    Console.WriteLine(ex.AtomName);
+    Console.WriteLine(ex.ExpressionText);
+    if (ex.InnerException is ExpressionCompileException inner)
+        Console.WriteLine(inner.Reason);
+    throw;
+}
+```
+
+An evaluation error such as `DivideByZeroException` propagates directly
+and bypasses this catch block.
+
+## Protect the active graph
+
+Build a separate candidate with its own inputs. Check the required result
+and any application-specific constraints before replacing the active instance.
+
+```csharp
+var candidate = OrderBatch.Build(updatedDefinitions, 3);
+if (!candidate.Engine.Contains("payable"))
+    throw new InvalidOperationException("Missing payable");
+
+active = candidate;
+```
+
+If loading or validation throws, the caller still has the previous graph
+and context. Keep mutable inputs separate and coordinate replacement with
+[concurrent readers](../../developer-guide/reuse/). Discarding a candidate
+cannot undo side effects of application functions invoked during evaluation.
+
+## Related topics
+
+- [Recover from calculation failures](../graph/#recover-from-calculation-failures) covers interrupted recalculation of an existing graph.
+- [Trust boundaries](../../developer-guide/security/) covers access to application code.

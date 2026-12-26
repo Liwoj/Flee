@@ -1,0 +1,67 @@
+{
+  "$schema": "../schemas/expression-examples.schema.json",
+  "groups": {
+    "overview": {
+      "context": {
+        "sampleOrder": true,
+        "namedImports": {
+          "math": "System.Math"
+        },
+        "variables": {
+          "quantity": {
+            "type": "Int32",
+            "value": "3"
+          },
+          "unitPrice": {
+            "type": "Decimal",
+            "value": "12"
+          },
+          "stock": {
+            "type": "Int32",
+            "value": "7"
+          },
+          "requested": {
+            "type": "Int32",
+            "value": "4"
+          },
+          "radius": {
+            "type": "Double",
+            "value": "2"
+          }
+        }
+      },
+      "examples": [
+        {
+          "operation": "Pricing",
+          "expression": "quantity * unitPrice",
+          "result": "36",
+          "type": "Decimal"
+        },
+        {
+          "operation": "Shipping",
+          "expression": "3.00m + order.Weight * 1.25m",
+          "result": "5.50",
+          "type": "Decimal"
+        },
+        {
+          "operation": "Stock check",
+          "expression": "stock >= requested and requested > 0",
+          "result": "true",
+          "type": "Boolean"
+        },
+        {
+          "operation": "Member discount",
+          "expression": "if(order.Customer.IsMember, order.Amount * 0.9m, order.Amount)",
+          "result": "108.0",
+          "type": "Decimal"
+        },
+        {
+          "operation": "Circle area",
+          "expression": "math.PI * radius ^ 2",
+          "result": "12.566370614359172",
+          "type": "Double"
+        }
+      ]
+    }
+  }
+}

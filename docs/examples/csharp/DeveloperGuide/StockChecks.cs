@@ -1,13 +1,11 @@
+using System.Collections.Generic;
+
 public static class StockChecks
 {
-    public static bool[] Run()
+    public static IEnumerable<bool> Run(IEnumerable<(int Available, int Requested)> orders)
     {
         var inventory = new Inventory();
-        return new[]
-        {
-            inventory.CanShip(9, 7),
-            inventory.CanShip(5, 7),
-            inventory.CanShip(5, 3)
-        };
+        foreach (var order in orders)
+            yield return inventory.CanShip(order.Available, order.Requested);
     }
 }

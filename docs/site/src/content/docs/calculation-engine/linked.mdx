@@ -1,0 +1,149 @@
+---
+title: Choosing a calculation engine
+description: Compare a single formula, manually linked expressions, SimpleCalcEngine and CalculationEngine using the same order.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/CalculationEngine/CalculationModels.cs?raw';
+import data from '@examples/csharp/CalculationEngine/engine-results.json';
+import { region } from '../../../region';
+
+## Why use a calculation engine?
+
+An order costs 12 per unit plus 5 for shipping. You can write one formula
+or split it into named calculations so other rules can reuse the subtotal.
+The key question is **when should a change in quantity affect the total?**
+
+```text
+units ──► subtotal ──┐
+                     ├──► total
+          freight ───┘
+```
+
+| Name | Definition | Value for two units |
+| --- | --- | --- |
+| `units` | Input supplied by the application | 2 |
+| `subtotal` | `units * 12m` | 24 |
+| `freight` | `5m` | 5 |
+| `total` | `subtotal + freight` | 29 |
+
+Each named formula is an **expression**. The expressions that `total`
+depends on are its **precedents**. In the other direction, `total` is a
+**dependent** of both `subtotal` and `freight`. **Recalculation** updates
+stored results after an input changes.
+
+## Four ways to calculate a result
+
+The examples use `Flee.PublicTypes`. Both engines also use
+`Flee.CalcEngine.PublicTypes`.
+
+### One compiled expression
+
+If the application only needs the final price, keep the arithmetic together.
+
+<Code code={region(source, 'Single')} lang="csharp" />
+
+### Manually linked expressions
+
+For a small number of dependencies, register the compiled subtotal as a
+variable. Evaluating `total` evaluates `subtotal` against its own context.
+
+<Code code={region(source, 'Manual')} lang="csharp" />
+
+### SimpleCalcEngine
+
+Register the dependencies first. The engine links their names when
+compiling the total. Call `Evaluate()` when you need the result.
+
+```csharp
+var engine = new SimpleCalcEngine();
+engine.Context.Variables["units"] = 2;
+engine.AddGeneric<decimal>("subtotal", "units * 12m");
+engine.AddDynamic("freight", "5m");
+engine.AddGeneric<decimal>("total", "subtotal + freight");
+var total = (IGenericExpression<decimal>)engine["total"];
+decimal result = total.Evaluate();
+```
+
+### CalculationEngine
+
+Each `Add` calculates and stores an initial result. Read the stored
+value through `GetResult` and choose when to recalculate.
+
+```csharp
+var context = new ExpressionContext();
+context.Variables["units"] = 2;
+var engine = new CalculationEngine();
+engine.Add("subtotal", "units * 12m", context);
+engine.Add("freight", "5m", context);
+engine.Add("total", "subtotal + freight", context);
+decimal result = engine.GetResult<decimal>("total");
+```
+
+## Compare evaluation models
+
+| Feature | Single formula | Manual links | SimpleCalcEngine | CalculationEngine |
+| --- | --- | --- | --- | --- |
+| Named dependencies | None | Assigned as variables | Linked by name | Linked by name |
+| Obtaining a result | Evaluate | Evaluate | Evaluate | Read stored value |
+| Stored results | No | No | No | Yes |
+| Explicit recalculation | No | No | No | Yes |
+| Graph queries | No | No | No | Yes |
+| Batch registration | No | No | No | Yes |
+
+For manual links, [referenced variable names](../../cookbook/inputs/)
+can help identify inputs. They do not describe the entire graph.
+
+## When does the result change?
+
+All four approaches produce 29 initially. The first three produce 41
+on the next evaluation after updating the relevant input. With the
+graph, the stored value stays at 29 until recalculation.
+
+<table>
+  <thead><tr><th>Step</th><th>SimpleCalcEngine</th><th>CalculationEngine</th></tr></thead>
+  <tbody>
+    {data.totals.map(row => (
+      <tr><td>{row.step}</td><td>{row.simple ?? '—'}</td><td>{row.graph}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+For [SimpleCalcEngine](../simple/#update-registered-expressions), change
+`units` on the registered subtotal. For [CalculationEngine](../graph/#recalculate-affected-expressions),
+change it on the source context and call `Recalculate("subtotal")`.
+
+## Repeated dependencies
+
+Suppose `item` calls a method `Read()` that increments a counter and
+returns 5. The formula `sum = item + item` returns 10 in both engines.
+The table shows **cumulative calls to Read()** in each example.
+
+<table>
+  <thead><tr><th>Step</th><th>SimpleCalcEngine</th><th>CalculationEngine</th></tr></thead>
+  <tbody>
+    {data.calls.map(row => (
+      <tr><td>{row.step}</td><td>{row.simple ?? '—'}</td><td>{row.graph}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+On demand, each occurrence reads the dependency again. The graph uses
+the stored value twice. This matters when an operation is costly, has
+side effects or can return different values between reads.
+
+## Choose by scenario
+
+| Scenario | Start with |
+| --- | --- |
+| One configurable discount | [A compiled expression](../../developer-guide/compilation/) |
+| A few explicitly connected formulas | [Manual linking](../../developer-guide/cloning/#expression-valued-variables) |
+| Named rules evaluated on demand | [SimpleCalcEngine](../simple/) |
+| Spreadsheet-style dependencies or selective refresh | [CalculationEngine](../graph/) |
+| Formulas loaded from storage in arbitrary order | [Batch loading](../batches/) |
+
+## Related topics
+
+[Measure your workload](../../developer-guide/reuse/#measure-your-workload)
+with representative changes and reads. The cost depends on how often
+inputs change and how many formulas share dependencies.

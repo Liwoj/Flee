@@ -14,7 +14,8 @@ configures the `ExpressionContext` before compilation. An expression
 cannot change these settings.
 
 `ParseCulture` supplies the default separators and date pattern.
-Individual parser settings can override those defaults.
+Individual parser settings can override those defaults. See
+[configuring a context](../../developer-guide/configuration/) for the C# setup.
 
 | Property | Default | What it affects |
 | --- | --- | --- |
@@ -27,6 +28,7 @@ Individual parser settings can override those defaults.
 | [`ParserOptions.DecimalSeparator`](#decimalseparator) | From the culture | Decimal point or comma |
 | [`ParserOptions.FunctionArgumentSeparator`](#functionargumentseparator) | From the culture | Where one argument ends and the next begins |
 | [`ParserOptions.DateTimeFormat`](#datetimeformat) | From the culture | How date literals are read |
+| [`ParserOptions.RequireDigitsBeforeDecimalPoint`](#requiredigitsbeforedecimalpoint) | `false` | Whether a fractional literal needs a leading digit |
 
 ## Names and text
 
@@ -85,6 +87,13 @@ See [how the same text can change meaning](../culture/#the-same-expression-can-m
 
 Write `1.5` with a decimal point or `1,5` with a decimal comma.
 Avoid [thousands separators](../culture/#decimal-separators).
+
+### RequireDigitsBeforeDecimalPoint
+
+With this setting enabled, write a leading zero for fractions below one.
+The examples use the invariant decimal separator.
+
+<CompareExamples columns={{ 'false': data.groups.optionalLeadingDigit, 'true': data.groups.requiredLeadingDigit }} />
 
 ### FunctionArgumentSeparator
 
