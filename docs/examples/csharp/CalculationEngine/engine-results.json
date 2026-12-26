@@ -1,0 +1,13 @@
+{
+  "totals": [
+    { "step": "Read with 2 units", "simple": 29, "graph": 29 },
+    { "step": "Change to 3 units and read again", "simple": 41, "graph": 29 },
+    { "step": "Recalculate subtotal and read again", "graph": 41 }
+  ],
+  "calls": [
+    { "step": "Register item", "simple": 0, "graph": 1 },
+    { "step": "Register sum", "simple": 0, "graph": 1 },
+    { "step": "Evaluate or read sum", "simple": 2, "graph": 1 },
+    { "step": "Recalculate from item", "graph": 2 }
+  ]
+}

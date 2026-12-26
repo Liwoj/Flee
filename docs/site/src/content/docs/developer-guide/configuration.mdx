@@ -1,0 +1,177 @@
+---
+title: Configuring a context
+description: Set culture, parsing rules and compilation options in the right order and reuse a configuration across independent contexts.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/DeveloperGuide/Configuration.cs?raw';
+import { region } from '../../../region';
+
+## Inside an ExpressionContext
+
+An `ExpressionContext` defines how FleeNext reads a formula and which
+names it can resolve. Start with `new ExpressionContext()`, or pass an
+[owner](../owners/) to `new ExpressionContext(owner)` for implicit member access.
+
+| Public API | Responsibility |
+| --- | --- |
+| `context.Options` | Compilation rules, culture and name lookup |
+| `context.ParserOptions` | Literal syntax, separators and date format |
+| `context.Variables` | [Typed inputs](../variables/), values and [callbacks](../callbacks/) |
+| `context.Imports` | [Static members and namespaces](../imports/) |
+| `expression.Owner` | Receiver for owner members on a compiled expression |
+
+## Recommended configuration order
+
+1. Create the context with the appropriate owner.
+2. Set `Options.ParseCulture` to establish the parsing defaults.
+3. Set language and compilation options, especially `CaseSensitive`.
+4. Apply any individual parser overrides.
+5. Call `ParserOptions.RecreateParser()` once if you applied overrides.
+6. Register imports, variable types and callbacks.
+7. Compile the formulas.
+8. Supply the current inputs before each evaluation.
+
+For example, a pricing application can use invariant formula text, exact
+input names and checked integer arithmetic.
+
+<Code code={region(source, 'Defaults')} lang="csharp" />
+
+This factory uses [RetailPricing](../imports/#expose-application-specific-functions).
+It needs no manual parser rebuild because it sets only the culture.
+
+## Expression options
+
+The defaults below apply to a fresh context. Follow the links for
+examples of how each setting affects a formula.
+
+| Property on `context.Options` | Default | Effect |
+| --- | --- | --- |
+| [`ParseCulture`](../../language/settings/#parseculture) | Current culture at creation | Supplies separators and a date pattern. |
+| [`CaseSensitive`](../../language/settings/#casesensitive) | `false` | Controls identifier matching. |
+| [`StringComparison`](../../language/settings/#stringcomparison) | `Ordinal` | Controls comparisons of string values. |
+| [`Checked`](../../language/settings/#checked) | `false` | Enables integer overflow checks. |
+| [`IntegersAsDoubles`](../../language/settings/#integersasdoubles) | `false` | Treats plain integer literals as doubles when enabled. |
+| [`RealLiteralDataType`](../../language/settings/#realliteraldatatype) | `Double` | Selects the type of unsuffixed fractional literals. |
+| [`ResultType`](../compilation/#specify-a-result-type-at-runtime) | `null` | Dynamic compilation infers the type unless you supply one. |
+| [`OwnerMemberAccess`](../owners/#control-member-access) | `BindingFlags.Public` | Sets default member visibility for the owner type and derived types. Member attributes take precedence. |
+| `EmitToAssembly` | `false` | Also emits the expression into a dynamic assembly in memory. |
+
+Leave `EmitToAssembly` off for normal evaluation. Enabling it adds an
+emission step and does not save a DLL for later use.
+
+:::caution[Set CaseSensitive before registering variables]
+Changing `CaseSensitive` currently clears the variable collection.
+An existing expression can then silently read zero for a missing integer.
+Assigning the same setting again leaves the registrations intact.
+:::
+
+```csharp
+var context = new ExpressionContext();
+context.Variables["Count"] = 7;
+var count = context.CompileGeneric<int>("Count");
+
+context.Options.CaseSensitive = true;
+int registrations = context.Variables.Count; // 0
+int result = count.Evaluate();                // 0
+```
+
+If a different naming policy is needed, create a fresh context and
+register its inputs before compiling. See [removing variables after
+compilation](../variables/#removing-variables-after-compilation).
+
+## Parser options
+
+| Property on `context.ParserOptions` | Default | Effect |
+| --- | --- | --- |
+| [`DecimalSeparator`](../../language/settings/#decimalseparator) | Culture's decimal separator | Separates the integer and fractional parts. |
+| [`FunctionArgumentSeparator`](../../language/settings/#functionargumentseparator) | Culture's list separator | Separates function arguments. |
+| [`DateTimeFormat`](../../language/settings/#datetimeformat) | Culture's short date pattern | Interprets date literals. |
+| [`RequireDigitsBeforeDecimalPoint`](../../language/settings/#requiredigitsbeforedecimalpoint) | `false` | When enabled, requires a leading digit, as in `0.5`. |
+
+## Culture and parser overrides
+
+For a rule format with a decimal comma, semicolon-separated arguments
+and year-first dates, start with a known culture and override those
+three conventions.
+
+<Code code={region(source, 'CustomParser')} lang="csharp" />
+
+Assigning `context.Options.ParseCulture` automatically resets all three
+settings and rebuilds the parser, even when you assign the same culture.
+
+| Setting | After `Create()` | After assigning `InvariantCulture` again |
+| --- | --- | --- |
+| `DecimalSeparator` | `,` | `.` |
+| `FunctionArgumentSeparator` | `;` | `,` |
+| `DateTimeFormat` | `yyyy-MM-dd` | `MM/dd/yyyy` |
+
+## Recreate the parser
+
+After editing `ParserOptions` directly, call `RecreateParser()` once
+after the last change. For example, start with the invariant culture
+and set the two separators as in `Create()`.
+
+| When you compile `if(true; 1,5m; 0m)` | Outcome |
+| --- | --- |
+| Before calling `RecreateParser()` | `SyntaxError` |
+| After calling `RecreateParser()` | `1.5` as a `Decimal` |
+
+With the complete configuration above, `#2026-03-04#.Month` returns
+`3`. If you register `Count`, compiling `count` fails with
+`UndefinedName` because identifier lookup is case-sensitive.
+
+## Configuration and compiled expressions
+
+Compilation captures the overflow policy. The first expression below
+uses the checked arithmetic configured in `Create()`.
+
+<Code code={region(source, 'Overflow')} lang="csharp" />
+
+| Call | Outcome |
+| --- | --- |
+| `first.Evaluate()` | Throws `OverflowException` |
+| `second.Evaluate()` | Returns `-2147483648` |
+
+Changing a setting does not regenerate compiled code. Changes to shared
+inputs can still affect existing expressions, as the `CaseSensitive`
+example shows.
+
+## Create reusable configurations
+
+Call `CreatePricingContext()` once per independent worker. Each gets the
+same pricing rules and a separate variable collection.
+
+```csharp
+var context = CreatePricingContext();
+var total = context.CompileGeneric<decimal>("amount - pricing.Discount(amount)");
+context.Variables["amount"] = 1200m;
+decimal price = total.Evaluate(); // 1080
+```
+
+You can also [clone an existing context](../cloning/) when you want to
+start with its current registrations. Check which referenced objects and
+callback targets remain shared.
+
+## Store expressions with their configuration
+
+For stored formulas, an application can save a profile identifier with
+the text. The following JSON illustrates an application-defined format.
+
+```json
+{
+  "expression": "amount * 1.25m",
+  "configuration": "pricing-v1"
+}
+```
+
+Map `pricing-v1` to the factory that defines the culture, numeric options,
+name matching, typed inputs, imports, functions and access policy. When
+these rules change, validate existing formulas against the new profile
+before switching them over.
+
+## Related topics
+
+- [Language settings](../../language/settings/) compares results under different options.
+- [Load formulas with different separators](../../cookbook/localization/) handles two input formats.
+- [Reuse, caching and performance](../reuse/) explains how configuration affects cache keys.

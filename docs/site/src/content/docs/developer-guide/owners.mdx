@@ -1,0 +1,169 @@
+---
+title: Objects and expression owners
+description: Choose between named and implicit receivers, replace an owner and control direct member access.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/DeveloperGuide/Owners.cs?raw';
+import tables from '@examples/csharp/DeveloperGuide/owners.json';
+import { region } from '../../../region';
+
+## What is an expression owner?
+
+In a C# instance method, you can write `Rate` instead of `this.Rate`.
+An expression owner serves a similar purpose. Pass an object to
+`new ExpressionContext(store)` and the formula can read `Rate` or call
+`Discount(amount)` directly. The store is the implicit receiver for both.
+
+<Code code={region(source, 'Store')} lang="csharp" />
+
+## Object variable or expression owner?
+
+Suppose `var store = new Store();`. As a named variable, the store appears
+explicitly in the formula.
+
+<Code code={region(source, 'Named')} lang="csharp" />
+
+As the owner, the same store supplies the unqualified name `Rate`.
+
+<Code code={region(source, 'Implicit')} lang="csharp" />
+
+Both expressions return 72 for a price of 80 and a 10% discount.
+
+| | Object variable | Expression owner |
+| --- | --- | --- |
+| Member access | `store.Rate` | `Rate` |
+| Instances | Multiple named inputs | One owner per expression |
+| Replacement | `context.Variables["store"] = …` | `expression.Owner = …` |
+| Typical use | A customer, order or product | Shared pricing rules and operations |
+
+Use a name when the formula should identify which object it reads.
+An owner works well when a set of formulas shares the same environment.
+
+## Combine owners and variables
+
+These two formulas compute the same price. One reads the rate directly.
+The other asks the store to calculate the discount.
+
+<Code code={region(source, 'Quote')} lang="csharp" />
+
+| Name | Source |
+| --- | --- |
+| `item` | Registered variable |
+| `item.Price` | Property on the product |
+| `Rate` | Property on the store |
+| `Discount(item.Price)` | Instance method on the store |
+
+## Change owner state
+
+Both expressions initially refer to the same store. Changing its rate
+affects both on their next evaluation, without recompilation.
+
+<Code code={region(source, 'Update')} lang="csharp" />
+
+## Replace the owner
+
+Assigning a different instance to `price.Owner` changes the receiver for
+that expression alone. The second expression still uses the original
+store, now at 15%.
+
+<Code code={region(source, 'Replace')} lang="csharp" />
+
+In contrast, assigning a new product to `context.Variables["item"]`
+changes the input for **both** expressions because they share a variable
+collection.
+
+| New owner | Outcome |
+| --- | --- |
+| Another instance of the same type | Accepted |
+| An instance derived from the compiled owner type | Accepted. Virtual overrides apply. |
+| An unrelated object | `ArgumentException` on assignment |
+| `null` | `ArgumentNullException` on assignment |
+
+The compiler binds members against the original owner type. To use
+members introduced only by a derived type, compile with that type.
+
+## Name resolution and collisions
+
+Each row starts with a fresh `Store` at 10% and adds one competing
+source. The imported method in the fourth row has the same parameter
+type as the store's method.
+
+<table>
+  <thead><tr><th>Additional source</th><th>Formula</th><th>Outcome</th></tr></thead>
+  <tbody>
+    {tables.collisions.map(row => (
+      <tr><td>{row.source}</td><td><code>{row.expression}</code></td><td><code>{row.result}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+The owner property wins over the variable, and the owner members resolve
+before the callbacks are needed. Equally suitable methods can instead
+cause [AmbiguousMatch](../../language/diagnostics/#ambiguousmatch) during
+compilation. Give the imported method a [namespace](../imports/#avoid-name-collisions)
+or use an explicit object name to make the formula unambiguous.
+
+## Control member access
+
+FleeNext uses the owner type to decide which members are subject to
+owner access rules. The check considers members looked up on that type
+or a derived type. It does not depend on the identity of a particular instance.
+
+`context.Options.OwnerMemberAccess` defaults to `BindingFlags.Public`.
+An `ExpressionOwnerMemberAccess` attribute on an individual member
+overrides this setting. The examples below use unqualified names to
+show both explicit grants and explicit denials.
+
+<Code code={region(source, 'Access')} lang="csharp" />
+
+The expanded configuration below uses `System.Reflection.BindingFlags`.
+It makes private members eligible for direct lookup. Review the entire
+owner before enabling it.
+
+```csharp
+var context = new ExpressionContext(new StoreRates());
+context.Options.OwnerMemberAccess = BindingFlags.Public | BindingFlags.NonPublic;
+```
+
+<table>
+  <thead><tr><th>Formula</th><th>Declaration</th><th>Default</th><th>Public + NonPublic</th></tr></thead>
+  <tbody>
+    {tables.access.map(row => (
+      <tr><td><code>{row.member}</code></td><td>{row.declaration}</td>
+        <td><code>{row.standard}</code></td><td><code>{row.expanded}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+## Understand the limits of owner access rules
+
+:::caution[Review every path to sensitive data]
+A [known issue with qualified property access](https://github.com/Liwoj/Flee/issues/142)
+can cause a property restriction to be ignored. Do not rely on
+`OwnerMemberAccess` or `ExpressionOwnerMemberAccessAttribute` alone
+to protect sensitive data.
+:::
+
+Owner access rules do not isolate the entire object graph. Keep sensitive
+values off the objects you expose and review what their methods and
+properties return. See [Trust boundaries](../security/#review-reachable-objects).
+
+## Design a small expression owner
+
+A pricing rule only needs a discount rate and a calculation. Give it a
+dedicated object with those members. Keep unrelated application services
+and internal rates outside the formula's reach.
+
+<Code code={region(source, 'SmallOwner')} lang="csharp" />
+
+A clone initially refers to the same owner. For concurrent evaluations,
+keep shared data immutable or give each worker its own instance.
+
+## Related topics
+
+- [Variables](../variables/#use-objects-as-variables) covers named objects and declared types.
+- [Imports and namespaces](../imports/) exposes static helpers.
+- [Variable and function callbacks](../callbacks/) resolves names on demand.
+- [Cloning and shared state](../cloning/) explains how to separate inputs.
+- [Trust boundaries](../security/) covers the full set of exposed objects and operations.

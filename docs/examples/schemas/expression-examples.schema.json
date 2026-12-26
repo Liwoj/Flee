@@ -227,6 +227,9 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
+            "requireDigitsBeforeDecimalPoint": {
+              "type": "boolean"
+            },
             "dateTimeFormat": {
               "type": "string",
               "minLength": 1

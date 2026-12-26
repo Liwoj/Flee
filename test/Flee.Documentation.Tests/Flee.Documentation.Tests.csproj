@@ -12,8 +12,24 @@
     <ProjectReference Include="../../src/Flee/Flee.csproj" Condition="'$(FleeDocumentationVersion)' == ''" />
     <PackageReference Include="FleeNext" Version="[$(FleeDocumentationVersion)]" Condition="'$(FleeDocumentationVersion)' != ''" />
     <ProjectReference Include="../Flee.FirstExpression/Flee.FirstExpression.csproj" />
-    <Compile Include="../../docs/examples/csharp/**/*.cs" Exclude="../../docs/examples/csharp/GettingStarted/Program.cs" />
+    <ProjectReference Include="../Flee.InstallationCheck/Flee.InstallationCheck.csproj" />
+    <Compile Include="../../docs/examples/csharp/**/*.cs" Exclude="../../docs/examples/csharp/GettingStarted/Program.cs;../../docs/examples/csharp/GettingStarted/VerifyInstallation.cs" />
+    <None Include="../../src/Flee/Flee.csproj" Link="Flee.csproj.xml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/package-info.json" Link="package-info.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/GettingStarted/verification.txt" Link="InstallationOutput.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/examples/csharp/GettingStarted/output.txt" Link="ShippingOutput.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/CalculationEngine/graph-results.json" Link="graph-results.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/CalculationEngine/batch.json" Link="batch.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/Cookbook/dispatch.json" Link="dispatch.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/Cookbook/validation.json" Link="validation.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/Cookbook/pricing.json" Link="pricing.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/Cookbook/localization.json" Link="localization.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/Cookbook/inputs.json" Link="inputs.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/CalculationEngine/engine-results.json" Link="engine-results.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/DeveloperGuide/errors.json" Link="errors.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/DeveloperGuide/cloning.json" Link="cloning.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/DeveloperGuide/owners.json" Link="owners.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/csharp/DeveloperGuide/assignments.json" Link="assignments.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/examples/csharp/DeveloperGuide/stock-results.json" Link="stock-results.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/examples/csharp/DeveloperGuide/order.json" Link="order.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/site/src/content/docs/language/diagnostics.mdx" Link="diagnostics.mdx" CopyToOutputDirectory="PreserveNewest" />

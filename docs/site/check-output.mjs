@@ -1,6 +1,8 @@
+import { guideData, uniqueKeys } from './check-guide-data.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { parse } from 'parse5';
+import { installationCommands } from './src/installation.mjs';
 
 const base = new URL('https://liwoj.github.io/Flee/');
 const pages = new Map();
@@ -15,6 +17,9 @@ function inspect(node, page) {
   if (attrs.id) page.ids.add(attrs.id);
   if (attrs.href && node.tagName === 'a' || attrs.src)
     links.push([page.url, attrs.src ?? attrs.href]);
+  if (node.tagName === 'pre') page.blocks.push(text(node).trim());
+  if (node.tagName === 'pre' && attrs['data-language'] === 'csharp')
+    page.samples.push(text(node).replaceAll('\r', '').replaceAll('\n', '').trim());
   if (node.tagName === 'tr')
     page.rows.push(node.childNodes.filter(n => n.tagName === 'td' ||
       (n.tagName === 'th' && n.attrs.some(a => a.name === 'scope' && a.value === 'row'))).map(text));
@@ -23,7 +28,7 @@ function inspect(node, page) {
 
 for (const file of globSync('**/index.html', { cwd: 'dist' })) {
   const url = new URL(file.replaceAll('\\', '/').replace(/index\.html$/, ''), base);
-  const page = { url, ids: new Set(), rows: [] };
+  const page = { url, ids: new Set(), rows: [], samples: [], blocks: [] };
   inspect(parse(readFileSync('dist/' + file, 'utf8')), page);
   pages.set(url.pathname, page);
 }
@@ -104,7 +109,10 @@ checkRow('language/strings', '"Column A\\tColumn B"', '"Column A\\tColumn B"', '
 checkRow('language/strings', '"   "', '3');
 checkRow('language/literals', '18446744073709551615UL', '18446744073709551615', 'UInt64');
 checkRow('language/arithmetic', '(3.00m + weight) * 1.25m', '6.2500', 'Decimal');
-checkRow('developer-guide/variables', 'available <> requested', 'true');
+for (const { available, requested, canShip } of guideData('DeveloperGuide/stock-results'))
+  checkRow('developer-guide/variables', String(available), String(requested), String(canShip));
+for (const { type, value, accepted } of guideData('DeveloperGuide/assignments'))
+  checkRow('developer-guide/variables', type, value, accepted ? 'Accepted' : 'ArgumentException');
 checkRow('developer-guide/variables', 'if(show, label, null)', 'null');
 checkRow('developer-guide/variables', '""', '""');
 checkRow('developer-guide/variables', '"null"', '"null"');
@@ -123,8 +131,166 @@ checkRow('language/csharp', '1U + 2', '3 (UInt32)', '1U + 2', '3 (Int64)');
 checkRow('language/csharp', '1 | 2 ^ 3', '1 (Int32)', '1 or 2 xor 3', '0 (Int32)');
 checkRow('language/csharp', 'true ? 1U : 2', '1 (UInt32)', 'if(true, 1U, 2)', 'TypeMismatch');
 checkRow('language/settings', 'count + 1', '-2147483648', 'OverflowException');
+checkRow('language/settings', '.5', '0.5', 'SyntaxError');
+checkRow('language/settings', '0.5', '0.5', '0.5');
 checkRow('language/settings', 'PRICE', '12', 'UndefinedName');
 checkRow('language/diagnostics', '1 +', 'SyntaxError', '1 + 2', '3');
 checkRow('language/diagnostics', '10 / n', 'DivideByZeroException', 'if(n = 0, 0, 10 / n)', '0');
+// Check all command variants even when only one site variant is built.
+function expectedCommands(version) {
+  return {
+    cli: version ? `dotnet add package FleeNext --version ${version}` : 'dotnet add package FleeNext --prerelease',
+    console: version ? `Install-Package FleeNext -Version ${version}` : 'Install-Package FleeNext -IncludePrerelease',
+    reference: `<PackageReference Include="FleeNext" Version="${version || 'VERSION'}" />`,
+  };
+}
+for (const version of [undefined, '2.0.1-preview.2', '2.0.1'])
+  assert.deepEqual(installationCommands('FleeNext', version), expectedCommands(version));
+const version = process.env.PUBLIC_FLEE_VERSION?.trim();
+const installation = pages.get(base.pathname + 'getting-started/installation/');
+const first = pages.get(base.pathname + 'getting-started/first-expression/');
+const commands = expectedCommands(version);
+const local = 'dotnet add reference ../src/Flee/Flee.csproj';
+for (const line of [...Object.values(commands), local, '5'])
+  assert(installation.blocks.includes(line), 'Missing installation example: ' + line);
+assert(first.blocks.includes(version ? commands.cli : local), 'Unexpected first expression reference');
+checkRow('getting-started/installation', 'Pricing', 'quantity * unitPrice', '36');
+checkRow('getting-started/installation', 'Assembly', 'Flee.dll');
+
+// Each recipe displays the complete source compiled by the documentation tests.
+const validation = guideData('Cookbook/validation');
+const candidateIds = uniqueKeys(validation.candidates, 'id').sort();
+for (const order of validation.orders)
+  assert.deepEqual(Object.keys(order.results).sort(), candidateIds, 'Incomplete results for requested ' + order.requested);
+const validationRow = (...cells) => checkRow('cookbook/validation', ...cells);
+for (const row of validation.candidates)
+  validationRow(row.id, row.formula, 'Success');
+for (const row of validation.checks)
+  validationRow('—', row.formula || 'Empty string', row.reason);
+for (const row of validation.orders)
+  validationRow(String(row.stock), String(row.requested), String(row.expected),
+    ...validation.candidates.map(({ id }) => {
+      const result = row.results[id];
+      return result === String(row.expected) ? result : '✗ ' + result;
+    }));
+
+const localized = guideData('Cookbook/localization');
+uniqueKeys(localized.formats, 'format');
+const rateRow = (...cells) => checkRow('cookbook/localization', ...cells);
+for (const row of localized.formats) {
+  rateRow(row.format, row.text);
+  rateRow(row.format, row.decimalSeparator, row.argumentSeparator);
+  rateRow(localized.ambiguous, row.format, String(row.membership));
+  for (const parser of localized.formats)
+    rateRow(row.format, parser.format, row.format === parser.format ? 'Success' : 'SyntaxError');
+}
+for (const row of localized.amounts)
+  rateRow(String(row.units), row.amount.toFixed(2), row.amount.toFixed(2));
+for (const row of localized.display)
+  rateRow(row.culture, row.text);
+const commaRate = localized.formats.find(row => row.format === 'DecimalComma');
+assert(pages.get(base.pathname + 'cookbook/localization/').samples.some(code =>
+  code.includes(JSON.stringify(commaRate.text)) && code.includes('FormulaFormat.DecimalComma')),
+  'Missing stored rate example');
+
+const inputs = guideData('Cookbook/inputs');
+const inputRow = (...cells) => checkRow('cookbook/inputs', ...cells);
+for (const row of inputs.formulas)
+  inputRow(row.formula, '[' + row.names.join(', ') + ']');
+const conditional = inputs.formulas.find(row => row.formula === 'if(rush, express, standard)');
+for (const row of inputs.branches)
+  inputRow(String(row.rush), conditional.names.join(', '), row.reads.join(', '));
+for (const row of inputs.objects)
+  inputRow(row.owner ? 'Expression owner' : 'Variable named rates', row.formula, row.names.join(', '));
+for (const row of inputs.casing)
+  inputRow(String(row.sensitive), row.formula, row.names.join(', '));
+
+const dispatch = guideData('Cookbook/dispatch');
+const delivery = pages.get(base.pathname + 'cookbook/dispatch/');
+assert(delivery.blocks.includes(dispatch.formula), 'Missing delivery formula');
+assert(delivery.samples.some(code => code.includes('new DispatchRule(' + JSON.stringify(dispatch.formula) + ')')),
+  'Delivery example must compile the displayed formula');
+for (const row of dispatch.examples)
+  checkRow('cookbook/dispatch', row.zone, String(row.weightKg), String(row.accepted), String(row.expectedCalls));
+checkRow('cookbook/dispatch', 'parcel.Zone = "A"', 'true');
+checkRow('cookbook/dispatch', 'carrier.Serves(parcel.Zone)', 'false');
+
+const recipes = globSync('../examples/csharp/Cookbook/*.cs');
+assert(recipes.length >= 4, 'Missing cookbook recipes');
+for (const file of recipes) {
+  const source = readFileSync(file, 'utf8').replace(/[\r\n]/g, '').trim();
+  const matches = [...pages.values()].filter(page =>
+    page.url.pathname.startsWith(base.pathname + 'cookbook/') && page.samples.includes(source));
+  assert.equal(matches.length, 1, 'Expected one recipe showing ' + file);
+  assert(links.some(([from, href]) => from.pathname === base.pathname + 'developer-guide/compilation/' &&
+    new URL(href, from).pathname === matches[0].url.pathname), 'Missing cookbook navigation for ' + file);
+}
+for (const row of guideData('DeveloperGuide/errors'))
+  checkRow('developer-guide/errors', row.expression, String(row.boxes ?? '—'), row.compilation, row.evaluation ?? '—');
+const owners = guideData('DeveloperGuide/owners');
+uniqueKeys(owners.collisions, 'key');
+for (const row of owners.access)
+  checkRow('developer-guide/owners', row.member, row.declaration, row.standard, row.expanded);
+for (const row of owners.collisions)
+  checkRow('developer-guide/owners', row.source, row.expression, row.result);
+checkRow('developer-guide/security', '3.00m + weight * 1.25m', 'weight', '5.50');
+checkRow('developer-guide/security', 'shipping.Quote(weight)', 'weight', '5.50');
+checkRow('developer-guide/security', 'pricing.Shipping(1200m)', 'UndefinedName');
+checkRow('developer-guide/reuse', 'false', '3', 'Int32');
+checkRow('developer-guide/reuse', 'true', '3.5', 'Double');
+checkRow('developer-guide/reuse', '10000', '170000', '600110000');
+checkRow('developer-guide/imports', 'price(1200m)', '120', '0', '1080');
+checkRow('developer-guide/imports', 'math.Abs(-7m)', 'UndefinedName');
+checkRow('developer-guide/imports', 'string.Empty', '""');
+checkRow('developer-guide/imports', 'wholesale.Discount(amount)', '180');
+checkRow('developer-guide/compilation', 'units / 2', 'double', '3.0');
+checkRow('developer-guide/compilation', 'units / 2.0', 'int', 'Compilation fails with TypeMismatch');
+const cloning = guideData('DeveloperGuide/cloning');
+uniqueKeys(cloning, 'resource');
+for (const row of cloning)
+  checkRow('developer-guide/cloning', row.resource, row.same, row.context, row.expression);
+checkRow('developer-guide/cloning', 'Associated calculation engine', 'Detached', 'Detached', 'Preserved');
+checkRow('developer-guide/cloning', 'Compiled expression clone', '5', '10', '15', '15');
+checkRow('developer-guide/cloning', 'Change original units to 4', '3', '53', '53');
+const models = guideData('CalculationEngine/engine-results');
+for (const row of [...models.totals, ...models.calls])
+  checkRow('calculation-engine/linked', row.step, String(row.simple ?? '—'), String(row.graph));
+checkRow('calculation-engine/simple', 'SUBTOTAL', 'InvalidOperationException');
+const batch = guideData('CalculationEngine/batch');
+uniqueKeys(batch.definitions, 'name');
+for (const row of batch.definitions)
+  checkRow('calculation-engine/batches', row.name, row.expression);
+for (const row of batch.cases)
+  checkRow('calculation-engine/batches', row.stage, row.name ? row.name + ' = ' + row.expression : 'None',
+    (row.error ?? 'None') + (row.reason ?? ''), row.preserved ? 'Preserved' : 'Cleared');
+
+const graph = guideData('CalculationEngine/graph-results');
+uniqueKeys(graph.nodes, 'name');
+const graphRow = (...cells) => checkRow('calculation-engine/graph', ...cells.map(String));
+for (const row of graph.refresh)
+  graphRow(row.roots === null ? 'No recalculation' : 'Recalculate(' + row.roots.map(n => '"' + n + '"').join(', ') + ')', row.subtotal, row.total);
+for (const row of graph.nodes) {
+  graphRow(row.name, row.formula, row.initial, row.updated);
+  graphRow(row.name, row.retained ? 'Yes' : 'No');
+}
+for (const row of graph.recovery)
+  graphRow(row.step, row.units, row.subtotal, row.ratio);
+const pricing = guideData('Cookbook/pricing');
+uniqueKeys(pricing.rules, 'name');
+const priceRow = (...cells) => checkRow('cookbook/pricing', ...cells);
+const invoice = pages.get(base.pathname + 'cookbook/pricing/');
+const discount = pricing.rules.find(row => row.name === 'Quantity discount').formula;
+assert(invoice.blocks.includes(discount), 'Missing discount formula');
+assert(invoice.samples.some(code => code.includes(JSON.stringify(discount))), 'Missing discount constructor example');
+for (const row of pricing.rules)
+  priceRow(row.name, row.formula, row.amount.toFixed(2));
+for (const row of pricing.threshold)
+  priceRow(String(row.quantity), row.unitPrice.toFixed(2), row.before.toFixed(2), row.percent + '%', row.amount.toFixed(2));
+for (const row of pricing.literals)
+  priceRow(row.text, row.type);
+for (const row of pricing.rounding)
+  priceRow(String(row.quantity), row.unitPrice.toFixed(3), row.raw.toFixed(3), row.even.toFixed(2), row.away.toFixed(2));
+priceRow('Round each line', '21.10 + 21.10', pricing.invoice.perLine.toFixed(2));
+priceRow('Round once at the end', 'Round(21.105 + 21.105, 2)', pricing.invoice.atEnd.toFixed(2));
 assert(existsSync('dist/pagefind/pagefind-entry.json'));
 console.log('Checked rendered examples and local links on ' + pages.size + ' pages.');

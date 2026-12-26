@@ -1,0 +1,141 @@
+---
+title: Load formulas with different separators
+description: Store a rate with its syntax, compile it independently of the server culture and format the result for display.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/Cookbook/LocalizedRate.cs?raw';
+import data from '@examples/csharp/Cookbook/localization.json';
+
+## Store the formula with its format
+
+Two customers charge 1.25 per unit for positive quantities. Their saved
+rules use different decimal and argument separators.
+
+<table>
+  <thead><tr><th>Stored format</th><th>Formula</th></tr></thead>
+  <tbody>
+    {data.formats.map(row => (
+      <tr><td><code>{row.format}</code></td><td><code>{row.text}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+If you control the syntax, choose one convention such as invariant culture
+for all stored formulas. When importing existing rules, save the original
+text and its format together. A server's current culture tells you nothing
+about the conventions the author used.
+
+## Configure and compile the rule
+
+Start with `CultureInfo.InvariantCulture` for both formats. Override just
+the separators for `DecimalComma` so other conventions, including the date
+pattern, stay the same.
+
+<table>
+  <thead><tr><th>Format</th><th>DecimalSeparator</th><th>FunctionArgumentSeparator</th></tr></thead>
+  <tbody>
+    {data.formats.map(row => (
+      <tr><td><code>{row.format}</code></td><td><code>{row.decimalSeparator}</code></td>
+        <td><code>{row.argumentSeparator}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+After editing both options, [recreate the parser](../../developer-guide/configuration/#recreate-the-parser)
+once so compilation uses the new separators. Reject unknown formats before
+compiling the rule.
+
+<Code code={source} lang="csharp" title="LocalizedRate.cs" />
+
+## Evaluate with typed inputs
+
+Pass an integer directly for each calculation. Both formats return a
+`decimal`. Reuse the compiled rule for successive calls.
+
+```csharp
+var formula = new StoredFormula(
+    "if(units > 0; 1,25m * units; 0m)",
+    FormulaFormat.DecimalComma);
+
+var rate = new LocalizedRate(formula);
+decimal first = rate.Calculate(4);   // 5.00
+decimal second = rate.Calculate(10); // 12.50
+```
+
+<table>
+  <thead><tr><th>Units</th>{data.formats.map(row => <th>{row.format}</th>)}</tr></thead>
+  <tbody>
+    {data.amounts.map(row => (
+      <tr><td>{row.units}</td>{data.formats.map(() => <td>{row.amount.toFixed(2)}</td>)}</tr>
+    ))}
+  </tbody>
+</table>
+
+## What happens with the wrong format?
+
+For the two rate formulas above, swapping the parser settings causes a
+compilation error.
+
+<table>
+  <thead><tr><th>Stored format</th><th>Parser format</th><th>Compilation</th></tr></thead>
+  <tbody>
+    {data.formats.flatMap(stored => data.formats.map(parser => (
+      <tr><td>{stored.format}</td><td>{parser.format}</td>
+        <td>{stored.format === parser.format ? 'Success' : 'SyntaxError'}</td></tr>
+    )))}
+  </tbody>
+</table>
+
+:::caution[Successful compilation cannot identify the format]
+The same boolean expression compiles under both settings.
+With a decimal point, the list contains two integers. With a decimal
+comma, it contains one number, 1.2.
+:::
+
+<table>
+  <thead><tr><th>Expression</th><th>Parser format</th><th>Result</th></tr></thead>
+  <tbody>
+    {data.formats.map(row => (
+      <tr><td><code>{data.ambiguous}</code></td><td>{row.format}</td><td><code>{String(row.membership)}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+## Avoid guessing or rewriting the syntax
+
+Trying parsers until one succeeds can silently change the result.
+Replacing punctuation also changes the meaning of the source. For example,
+`text.Replace(".", ",")` turns the first rate into this ambiguous mix of
+argument and decimal separators.
+
+```text
+if(units > 0, 1,25m * units, 0m)
+```
+
+The same replacement corrupts `order.Total` and changes the contents of
+`"Delivery costs 1.25 EUR"`. Load the original text with its saved format.
+
+## Format the result for display
+
+Choose the display culture independently of the formula. For four units,
+format the same amount with `first.ToString("F2", CultureInfo.GetCultureInfo(culture))`.
+
+<table>
+  <thead><tr><th>Display culture</th><th>Formatted result</th></tr></thead>
+  <tbody>
+    {data.display.map(row => <tr><td>{row.culture}</td><td><code>{row.text}</code></td></tr>)}
+  </tbody>
+</table>
+
+## Cache compiled rules
+
+The `StoredFormula` record works as a value-based [cache key](../../developer-guide/reuse/#cache-by-contract)
+when input types, imports, result type and all other settings are fixed.
+Its equality includes both text and format. Each `LocalizedRate` instance
+updates its own `units` slot, so keep one per worker or synchronize calls.
+
+## Related topics
+
+- [Culture and separators](../../language/culture/)
+- [Store expressions with their configuration](../../developer-guide/configuration/#store-expressions-with-their-configuration)

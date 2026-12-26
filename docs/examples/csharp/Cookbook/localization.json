@@ -1,0 +1,18 @@
+{
+  "formats": [
+    { "format": "DecimalPoint", "text": "if(units > 0, 1.25m * units, 0m)", "decimalSeparator": ".", "argumentSeparator": ",", "membership": true },
+    { "format": "DecimalComma", "text": "if(units > 0; 1,25m * units; 0m)", "decimalSeparator": ",", "argumentSeparator": ";", "membership": false }
+  ],
+  "amounts": [
+    { "units": -1, "amount": 0 },
+    { "units": 0, "amount": 0 },
+    { "units": 1, "amount": 1.25 },
+    { "units": 4, "amount": 5 },
+    { "units": 10, "amount": 12.5 }
+  ],
+  "ambiguous": "1 in (1,2)",
+  "display": [
+    { "culture": "en-US", "text": "5.00" },
+    { "culture": "cs-CZ", "text": "5,00" }
+  ]
+}

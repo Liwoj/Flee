@@ -1,0 +1,22 @@
+{
+  "refresh": [
+    { "roots": null, "subtotal": 24, "total": 29 },
+    { "roots": ["total"], "subtotal": 24, "total": 29 },
+    { "roots": ["subtotal"], "subtotal": 36, "total": 41 },
+    { "roots": ["subtotal", "freight"], "subtotal": 36, "total": 41 },
+    { "roots": ["subtotal", "total"], "subtotal": 36, "total": 41 },
+    { "roots": [], "subtotal": 36, "total": 41 }
+  ],
+  "nodes": [
+    { "name": "subtotal", "formula": "units * 12m", "initial": 24, "updated": 36, "retained": false },
+    { "name": "freight", "formula": "5m", "initial": 5, "updated": 5, "retained": true },
+    { "name": "total", "formula": "subtotal + freight", "initial": 29, "updated": 41, "retained": false },
+    { "name": "tax", "formula": "total * 0.21m", "initial": 6.09, "updated": 8.61, "retained": false },
+    { "name": "payable", "formula": "total + tax", "initial": 35.09, "updated": 49.61, "retained": false }
+  ],
+  "recovery": [
+    { "units": 2, "step": "Initial calculation", "subtotal": 24, "ratio": 5 },
+    { "units": 0, "step": "Recalculate from subtotal", "subtotal": 0, "ratio": 5 },
+    { "units": 5, "step": "Refresh the entire graph", "subtotal": 60, "ratio": 2 }
+  ]
+}

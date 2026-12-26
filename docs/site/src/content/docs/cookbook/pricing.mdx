@@ -1,0 +1,126 @@
+---
+title: Price an invoice line
+description: Compile a quantity discount once and compare rounding each line with rounding the invoice total.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/Cookbook/InvoiceLine.cs?raw';
+import data from '@examples/csharp/Cookbook/pricing.json';
+
+## Define the pricing rule
+
+A customer receives a 10% discount when buying at least ten units.
+The discount applies to **every unit on the line**, including the first
+nine. The application rounds the resulting amount to two decimal places.
+
+<Code code={data.rules.filter(row => row.name === 'Quantity discount')[0].formula} lang="text" />
+
+| Variable | .NET type | Meaning |
+| --- | --- | --- |
+| `quantity` | `Int32` | Number of units |
+| `unitPrice` | `Decimal` | Price per unit before discount |
+
+Load the formula from a [trusted source](../../developer-guide/security/)
+such as an approved customer contract. The same C# code can apply different
+rules. Here is what each rule charges for ten units at 2.00 each.
+
+<table>
+  <thead><tr><th>Rule</th><th>Formula</th><th>Amount</th></tr></thead>
+  <tbody>
+    {data.rules.map(row => (
+      <tr><td>{row.name}</td><td><code>{row.formula}</code></td><td>{row.amount.toFixed(2)}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+## Compile once and price multiple lines
+
+Compile the selected formula when loading the contract. Keep the unrounded
+amount available so the application can choose when to round.
+
+<Code code={source} lang="csharp" title="InvoiceLine.cs" />
+
+<Code code={`var pricing = new InvoiceLine(
+    ${JSON.stringify(data.rules.filter(row => row.name === 'Quantity discount')[0].formula)});
+
+decimal first = pricing.Calculate(9, 2m);   // 18.00
+decimal second = pricing.Calculate(10, 2m); // 18.00
+decimal third = pricing.Calculate(11, 2m);  // 19.80`} lang="csharp" />
+
+Each call overwrites both inputs so the previous line's price or quantity
+cannot carry over. Use [one instance per worker](../../developer-guide/reuse/#concurrent-evaluation)
+or synchronize the entire call.
+
+## Check the discount threshold
+
+<table>
+  <thead><tr><th>Quantity</th><th>Unit price</th><th>Before discount</th><th>Discount</th><th>Amount</th></tr></thead>
+  <tbody>
+    {data.threshold.map(row => (
+      <tr><td>{row.quantity}</td><td>{row.unitPrice.toFixed(2)}</td><td>{row.before.toFixed(2)}</td>
+        <td>{row.percent}%</td><td>{row.amount.toFixed(2)}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+Nine and ten units cost the same. At ten units the discount covers the
+price of one full unit.
+
+## Use decimal literals
+
+<table>
+  <thead><tr><th>Literal</th><th>Default type</th></tr></thead>
+  <tbody>
+    {data.literals.map(row => <tr><td><code>{row.text}</code></td><td><code>{row.type}</code></td></tr>)}
+  </tbody>
+</table>
+
+Both branches of `if(quantity >= 10, 0.9m, 1m)` return a `Decimal`.
+Replacing them with `0.9` and `1` gives a `Double` factor. Multiplying
+the decimal subtotal by that factor fails compilation with `TypeMismatch`.
+The requested result type in `CompileGeneric<decimal>` cannot fix an
+incompatible intermediate operation.
+
+## Choose a rounding policy
+
+The formula computes the unrounded amount. The application uses
+`Math.Round` with `MidpointRounding.ToEven` in this example. At an exact
+midpoint, it picks the nearest amount with an even last retained digit.
+That can round either down or up.
+
+<table>
+  <thead><tr><th>Quantity</th><th>Unit price</th><th>Unrounded</th><th>ToEven</th><th>AwayFromZero</th></tr></thead>
+  <tbody>
+    {data.rounding.map(row => (
+      <tr><td>{row.quantity}</td><td>{row.unitPrice.toFixed(3)}</td><td>{row.raw.toFixed(3)}</td>
+        <td>{row.even.toFixed(2)}</td><td>{row.away.toFixed(2)}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+## Round each line or the invoice total
+
+Consider two identical lines, each for ten units at 2.345. Both have an
+unrounded amount of 21.105. Even with the same midpoint rule, the order
+of operations changes the invoice total.
+
+| Policy | Calculation | Total |
+| --- | --- | --- |
+| Round each line | `21.10 + 21.10` | {data.invoice.perLine.toFixed(2)} |
+| Round once at the end | `Round(21.105 + 21.105, 2)` | {data.invoice.atEnd.toFixed(2)} |
+
+For the first policy, sum the results of `Calculate`. For the second,
+sum the results of `CalculateUnrounded` and call `Math.Round` once on the sum.
+
+## Validate inputs
+
+At a unit price of 2.00, zero units yield 0.00 and minus one yields −2.00.
+Decide whether negative quantities represent returns or invalid orders.
+Check numeric limits too. With ten units at `decimal.MaxValue`, the first
+multiplication throws `OverflowException` before the discount applies.
+
+## Related topics
+
+- [Decimal arithmetic](../../language/arithmetic/#decimal-arithmetic)
+- [Reuse compiled expressions](../../developer-guide/reuse/)
+- [Handle evaluation errors](../../developer-guide/errors/)

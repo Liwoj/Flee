@@ -1,0 +1,9 @@
+[
+  { "expression": "12 / 3", "compilation": "Success", "evaluation": "4" },
+  { "expression": "12 / 0", "compilation": "Success", "evaluation": "DivideByZeroException" },
+  { "expression": "12 / boxes", "boxes": 0, "compilation": "Success", "evaluation": "DivideByZeroException" },
+  { "expression": "12 / boxes", "boxes": 3, "compilation": "Success", "evaluation": "4" },
+  { "expression": "12 / unknown", "compilation": "UndefinedName" },
+  { "expression": "12 /", "compilation": "SyntaxError" },
+  { "expression": "12 / 2.0", "compilation": "TypeMismatch" }
+]

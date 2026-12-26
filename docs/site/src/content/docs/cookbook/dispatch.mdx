@@ -1,0 +1,74 @@
+---
+title: Check delivery eligibility
+description: Compile a parcel rule once and skip the carrier lookup when a parcel fails the weight check.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/Cookbook/DispatchRule.cs?raw';
+import data from '@examples/csharp/Cookbook/dispatch.json';
+
+A carrier serves zones A and B. Parcels must weigh more than zero and at
+most 25 kilograms. The application supplies the parcel and checks coverage.
+The formula sets the weight limit and decides when to check the zone.
+
+## Formula
+
+<Code code={data.formula} lang="text" />
+
+For a fixed list you could write `parcel.Zone in ("A", "B")`. Here,
+`carrier.Serves` stands in for application logic that might consult a
+carrier's delivery map or a customer's contract. A rule author can change
+the weight limit without rewriting that lookup.
+
+## Implementation
+
+Declare the parcel type before compiling the formula. The first parcel
+can arrive later, when the application calls `Accept`.
+
+<Code code={source} lang="csharp" title="DispatchRule.cs" />
+
+Compile once and pass each parcel to the same rule in sequence.
+
+<Code code={`var rule = new DispatchRule(${JSON.stringify(data.formula)});
+
+bool first = rule.Accept(new DispatchRule.Parcel("A", 25));  // true
+bool second = rule.Accept(new DispatchRule.Parcel("B", 26)); // false`} lang="csharp" />
+
+Each call overwrites the current parcel. Use a separate instance per
+concurrent worker.
+
+## Example results
+
+<table>
+  <thead><tr><th>Zone</th><th>Weight (kg)</th><th>Accepted</th><th><code>Serves</code> calls</th></tr></thead>
+  <tbody>
+    {data.examples.map(row => (
+      <tr><td>{row.zone}</td><td>{row.weightKg}</td><td><code>{String(row.accepted)}</code></td><td>{row.expectedCalls}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+## Why condition order matters
+
+The boolean `and` operator [short-circuits](../../language/comparison/#short-circuit-evaluation).
+A 26 kg parcel fails the second check, so the engine skips the carrier
+lookup entirely. Put inexpensive checks first when they can rule out a parcel.
+
+## String comparison in imported methods
+
+Suppose you set `context.Options.StringComparison = StringComparison.OrdinalIgnoreCase`
+before compilation. For a parcel in zone `"a"`, the two checks give different results.
+
+| Expression | Result |
+| --- | --- |
+| `parcel.Zone = "A"` | `true` |
+| `carrier.Serves(parcel.Zone)` | `false` |
+
+The option controls [string comparisons in the formula](../../language/comparison/#comparing-strings).
+Inside `Serves`, C# string equality still distinguishes `"a"` from `"A"`.
+
+## Related topics
+
+- [Import application functions](../../developer-guide/imports/)
+- [Reuse compiled expressions](../../developer-guide/reuse/)
+- [Choose trusted formula sources](../../developer-guide/security/)

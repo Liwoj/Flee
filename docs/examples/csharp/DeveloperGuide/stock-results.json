@@ -1,1 +1,8 @@
-[true, false, true]
+[
+  { "available": 9, "requested": 7, "canShip": true },
+  { "available": 5, "requested": 7, "canShip": false },
+  { "available": 5, "requested": 3, "canShip": true },
+  { "available": 5, "requested": 0, "canShip": false },
+  { "available": 5, "requested": -1, "canShip": false },
+  { "available": 5, "requested": 5, "canShip": true }
+]

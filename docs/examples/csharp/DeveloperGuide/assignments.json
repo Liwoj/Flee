@@ -1,0 +1,11 @@
+[
+  { "type": "int", "value": "7", "accepted": true },
+  { "type": "int", "value": "7m", "accepted": false },
+  { "type": "long", "value": "7", "accepted": false },
+  { "type": "long", "value": "7L", "accepted": true },
+  { "type": "decimal", "value": "7", "accepted": false },
+  { "type": "decimal", "value": "7m", "accepted": true },
+  { "type": "int?", "value": "7", "accepted": true },
+  { "type": "Customer", "value": "new PremiumCustomer(120)", "accepted": true },
+  { "type": "PremiumCustomer", "value": "new Customer(50)", "accepted": false }
+]

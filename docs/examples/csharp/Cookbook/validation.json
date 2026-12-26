@@ -1,0 +1,22 @@
+{
+  "candidates": [
+    { "id": "A", "formula": "stock >= requested" },
+    { "id": "B", "formula": "stock > requested" },
+    { "id": "C", "formula": "stock / requested >= 1" },
+    { "id": "D", "formula": "requested > 0 and stock >= requested" }
+  ],
+  "checks": [
+    { "formula": "stock >= missing", "reason": "UndefinedName" },
+    { "formula": "stock +", "reason": "SyntaxError" },
+    { "formula": "stock - requested", "reason": "TypeMismatch" },
+    { "formula": "", "reason": "SyntaxError" },
+    { "formula": "true", "reason": "Success" }
+  ],
+  "orders": [
+    { "stock": 5, "requested": 3, "expected": true,  "results": { "A": "true",  "B": "true",  "C": "true",                  "D": "true" } },
+    { "stock": 5, "requested": 5, "expected": true,  "results": { "A": "true",  "B": "false", "C": "true",                  "D": "true" } },
+    { "stock": 5, "requested": 6, "expected": false, "results": { "A": "false", "B": "false", "C": "false",                 "D": "false" } },
+    { "stock": 5, "requested": 0, "expected": false, "results": { "A": "true",  "B": "true",  "C": "DivideByZeroException", "D": "false" } },
+    { "stock": 5, "requested": -1,"expected": false, "results": { "A": "true",  "B": "true",  "C": "false",                 "D": "false" } }
+  ]
+}

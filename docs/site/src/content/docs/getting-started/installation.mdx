@@ -1,0 +1,175 @@
+---
+title: Installation and requirements
+description: Choose a FleeNext build, install from NuGet or source and verify runtime compilation.
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import info from '@examples/package-info.json';
+import data from '@examples/language/installation.json';
+import order from '@examples/csharp/DeveloperGuide/order.json';
+import verification from '@examples/csharp/GettingStarted/VerifyInstallation.cs?raw';
+import output from '@examples/csharp/GettingStarted/verification.txt?raw';
+import { packageVersion } from '../../../release';
+import { installationCommands } from '../../../installation.mjs';
+
+export const commands = installationCommands(info.packageId, packageVersion);
+export const inputs = data.groups.overview.context.variables;
+
+FleeNext (Fast Lightweight Expression Evaluator) is a .NET library for
+compiling and evaluating strongly typed expressions at runtime. Store a
+formula in trusted configuration or a database, compile it to intermediate
+language (IL) once and evaluate it with different input values.
+
+The application supplies the inputs and functions. These examples use
+a [member's order](../../language/functions/#application-defined-functions-and-objects)
+with a weight of {order.weight} and an amount of {order.amount}.
+
+- **Pricing and stock.** The unit price is {inputs.unitPrice.value} for a quantity of {inputs.quantity.value}. The warehouse has {inputs.stock.value} in stock and a request for {inputs.requested.value}.
+- **Geometry.** The radius is {inputs.radius.value}. The host exposes `System.Math` under the name `math`.
+
+<table>
+  <thead><tr><th>Use case</th><th>Expression</th><th>Result</th></tr></thead>
+  <tbody>
+    {data.groups.overview.examples.map(row => (
+      <tr><td>{row.operation}</td><td><code>{row.expression}</code></td><td><code>{row.result}</code></td></tr>
+    ))}
+  </tbody>
+</table>
+
+For a new console project, follow [Your first expression](../first-expression/).
+For an existing application, choose **one** of the two reference options below.
+
+## Requirements
+
+### Target frameworks
+
+The examples use the .NET 10 SDK. The table lists the builds produced by
+this revision and the runtimes exercised by the library's automated tests.
+
+<table>
+  <thead><tr><th>Build</th><th>Target framework</th><th>Automated runtime tests</th></tr></thead>
+  <tbody>
+    {info.targets.map(target => (
+      <tr><td>{target.name}</td><td><code>{target.tfm}</code></td><td>{target.tested}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+A dash means no dedicated runtime test in this matrix. NuGet can select
+a compatible build when your exact target is absent. For example, .NET
+Framework 4.8 uses the .NET Standard 2.0 build. With the targets above,
+.NET 8 and 9 applications can use the .NET 6 build. Check the selected
+asset in `obj/project.assets.json` for your application.
+
+### Dynamic code generation and Native AOT
+
+FleeNext uses `System.Reflection.Emit.DynamicMethod` to compile expressions.
+A successful restore or build alone cannot verify that this is allowed
+where your application runs.
+
+:::caution[Native AOT]
+[Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+does not support runtime code generation. FleeNext cannot compile
+expressions in a Native AOT application.
+:::
+
+### Trimming
+
+FleeNext uses reflection to find properties, fields and methods.
+A trimmer may remove a member referenced only in expression text.
+Preserve the required members and exercise representative expressions
+in the published application, including calls to your own types.
+
+## Install from NuGet
+
+Select one method for the project that will evaluate expressions.
+
+{!packageVersion && (
+  <p>This is a development build. The commands allow prereleases.
+  The latest <a href="https://www.nuget.org/packages/FleeNext">NuGet package</a> may
+  lack features described here. Use the local project to match this checkout.</p>
+)}
+
+<Tabs>
+  <TabItem label=".NET CLI">
+    Run in the directory containing the application project file.
+
+    <Code lang="sh" code={commands.cli} />
+  </TabItem>
+  <TabItem label="Package Manager Console">
+    Select the target project in Visual Studio's Package Manager Console.
+
+    <Code lang="powershell" code={commands.console} />
+  </TabItem>
+  <TabItem label="PackageReference">
+    Add this entry inside an `ItemGroup` in the application project file.
+
+    {!packageVersion && <p>Replace <code>VERSION</code> with the exact version from <a href="https://www.nuget.org/packages/FleeNext">NuGet</a>, including any prerelease suffix.</p>}
+
+    <Code lang="xml" code={commands.reference} />
+  </TabItem>
+</Tabs>
+
+## Reference the local project
+
+Use a project reference when working on FleeNext, testing unreleased
+changes or using your own fork. For this layout, run the command from
+`FleeExample`. Adjust the relative path if your project is elsewhere.
+
+```text
+Flee/
+├── src/
+│   └── Flee/
+│       └── Flee.csproj
+└── FleeExample/
+    └── FleeExample.csproj
+```
+
+```sh
+dotnet add reference ../src/Flee/Flee.csproj
+```
+
+## Assembly and namespaces
+
+| Item | Name |
+| --- | --- |
+| NuGet package | <code>{info.packageId}</code> |
+| Assembly | <code>{info.assemblyName}.dll</code> |
+| Main namespace | `Flee.PublicTypes` |
+| [Calculation engine](../../calculation-engine/linked/) namespace | `Flee.CalcEngine.PublicTypes` |
+
+Use `using Flee.PublicTypes;` for expressions. Add
+`using Flee.CalcEngine.PublicTypes;` when working with named calculations.
+
+:::caution[Upgrading from Flee]
+Both `Flee` and `FleeNext` supply `Flee.dll`. Remove the old package
+reference and check transitive dependencies for a second copy.
+Keep your existing `Flee.*` namespace imports.
+:::
+
+## Verify the installation
+
+In a console project with the reference above, use this as `Program.cs`
+and run `dotnet run`.
+
+<Code lang="csharp" code={verification} title="Program.cs" />
+
+Expected output
+
+<Code lang="text" code={output.trimEnd()} />
+
+This checks that the application can load the assembly, compile an
+expression and evaluate it on the current runtime.
+
+## Trusted expressions
+
+:::caution[Control who can edit formulas]
+Expressions can invoke methods on exposed objects. Accept expression
+text from trusted sources and pass user data as [typed inputs](../../developer-guide/variables/).
+Review the [trust boundary](../../developer-guide/security/) before deploying.
+:::
+
+## Next steps
+
+[Compile a shipping formula and evaluate it twice](../first-expression/#compile-once-evaluate-twice)
+in the same console project, or [start a new project](../first-expression/).

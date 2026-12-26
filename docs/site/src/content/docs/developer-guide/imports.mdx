@@ -1,0 +1,189 @@
+---
+title: Imports and namespaces
+description: Expose static .NET members, select overloads and organize functions under application-defined names.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/DeveloperGuide/Imports.cs?raw';
+import { region } from '../../../region';
+
+## How imports work
+
+A C# `using` directive affects your C# source. FleeNext resolves names
+in formula text using the expression context. Register a type on
+`context.Imports` to make its public static members available.
+
+Each of these alternatives exposes the C# call `Math.Sqrt(81)`.
+
+| Registration on `context.Imports` | Formula |
+| --- | --- |
+| `AddType(typeof(Math))` | `Sqrt(81)` |
+| `AddType(typeof(Math), "math")` | `math.Sqrt(81)` |
+| `AddType(typeof(Math), "calculator")` | `calculator.Sqrt(81)` |
+
+Your application chooses the prefix. It can differ from both the .NET
+type name and its namespace. See [the same formula in different contexts](../../language/functions/#namespaces).
+
+## Import a type
+
+This circle formula reads a static field, `Math.PI`, and a variable,
+`radius`. The same prefix also exposes public static methods.
+
+<Code code={region(source, 'Area')} lang="csharp" />
+
+`Area(3)` returns approximately `28.2743`. With the same import and
+[invariant parsing culture](../../language/culture/), you can also evaluate
+these expressions.
+
+| Formula | Result |
+| --- | --- |
+| `math.Sqrt(81)` | `9` |
+| `math.Abs(-7)` | `7` |
+| `math.Max(12, 8)` | `12` |
+| `math.PI` | Approximately `3.14159` |
+
+## Expose application-specific functions
+
+A store keeps its discount and shipping rules in C#. The formula decides
+how to combine them. The type also exposes a static property that a formula
+can read as `pricing.FreeShippingThreshold`.
+
+<Code code={region(source, 'Pricing')} lang="csharp" />
+
+<Code code={region(source, 'PriceOrder')} lang="csharp" />
+
+Call `var price = CompilePrice();` once. Each call to `price` updates the
+amount and evaluates the same compiled expression. Use it sequentially
+because the calls share a variable collection.
+
+| Call | Discount | Shipping | Total |
+| --- | --- | --- | --- |
+| `price(1200m)` | 120 | 0 | 1080 |
+| `price(500m)` | 0 | 0 | 500 |
+| `price(400m)` | 0 | 49 | 449 |
+
+## Import individual methods and overloads
+
+Use `AddMethod` to expose selected public static methods. The name
+overload works for `Math.Sqrt`. For an overloaded method such as
+`Math.Abs`, select the parameter types with reflection and pass the
+resulting `MethodInfo`.
+
+<Code code={region(source, 'SelectedMethods')} lang="csharp" />
+
+| Formula | Outcome |
+| --- | --- |
+| `math.Sqrt(81)` | `9` |
+| `math.Abs(-7)` | `7` |
+| `math.Abs(-7m)` | `UndefinedName` |
+| `math.PI` | `UndefinedName` |
+
+Only the integer overload of `Abs` is available. The decimal overload and
+the field `PI` were never imported.
+
+Calling `context.Imports.AddMethod(nameof(Math.Abs), typeof(Math), "math")`
+throws `System.Reflection.AmbiguousMatchException` **during registration**.
+Reflection has no argument types to choose between signatures. If you want
+all overloads, import the type and let the expression compiler
+[select an overload](../../language/functions/#overloads) from the argument types.
+
+## Import built-in types
+
+A type name in a [cast](../../language/conversions/) does not automatically
+expose the type's static members. In a fresh context, `int.MaxValue`
+fails with `UndefinedName`. To enable these members, call
+
+```csharp
+context.Imports.ImportBuiltinTypes();
+```
+
+| Prefixes | .NET types in the same order |
+| --- | --- |
+| `boolean`, `char`, `string`, `object` | `Boolean`, `Char`, `String`, `Object` |
+| `byte`, `sbyte`, `short`, `ushort` | `Byte`, `SByte`, `Int16`, `UInt16` |
+| `int`, `uint`, `long`, `ulong` | `Int32`, `UInt32`, `Int64`, `UInt64` |
+| `single`, `double`, `decimal` | `Single`, `Double`, `Decimal` |
+
+For C# developers, the prefixes for `bool` and `float` are `boolean`
+and `single`. Examples include `boolean.TrueString` and `single.MaxValue`.
+
+| Formula | Result |
+| --- | --- |
+| `int.MaxValue` | `2147483647` |
+| `string.Empty` | `""` |
+| `double.NaN` | `NaN` |
+
+## Avoid name collisions
+
+Suppose a second class, `WholesalePricing`, also defines
+`Discount(decimal)` and always gives a 15% discount. Importing both
+classes at the root makes `Discount(amount)` ambiguous. Registration
+succeeds, but compilation throws `ExpressionCompileException` with
+reason [AmbiguousMatch](../../language/diagnostics/#ambiguousmatch).
+
+<Code code={region(source, 'Wholesale')} lang="csharp" />
+
+Give each class its own prefix to make the choice explicit.
+
+<Code code={region(source, 'SeparateNames')} lang="csharp" />
+
+| Formula | Discount on 1200 |
+| --- | --- |
+| `retail.Discount(amount)` | `120` |
+| `wholesale.Discount(amount)` | `180` |
+
+## Build nested namespaces
+
+Build a hierarchy with `NamespaceImport`. Here `tools` is the outer
+namespace. The `TypeImport` adds the name `Math` as a second level.
+
+<Code code={region(source, 'Nested')} lang="csharp" />
+
+Passing `"tools.math"` to `AddType` registers a single name. It does
+not create two levels, so `tools.math.Sqrt(81)` fails with `UndefinedName`
+in that configuration.
+
+## Manage imports
+
+`context.Imports.RootImport` is a `NamespaceImport` implementing
+`ICollection<ImportBase>`. Each namespace manages its direct children.
+
+| Member | Purpose |
+| --- | --- |
+| `Add(import)` | Attach a namespace, type or method import. |
+| `Contains(import)` | Check whether this import is present. |
+| `Remove(import)` | Detach an import, such as the `tools` instance above. |
+| `Clear()` | Remove all children of this namespace. |
+| `Count` | Count direct children. |
+
+<Code code={region(source, 'Clear')} lang="csharp" />
+
+Compiling `math.Sqrt(81)` again now fails with `UndefinedName`. The
+previous expression keeps its compiled call to `Math.Sqrt`.
+
+## Choose an extension mechanism
+
+| Requirement | API |
+| --- | --- |
+| Public static members of a type | `AddType` |
+| One public static method with a unique name | `AddMethod` by name |
+| One specific overload | `AddMethod` with a `MethodInfo` |
+| Instance members | [Object variable or expression owner](../owners/) |
+| Functions resolved at runtime | [Function callbacks](../callbacks/) |
+| A result calculated by another formula | [Linked expressions](../../calculation-engine/linked/) |
+
+## Limit the exposed API
+
+Prefer small helper classes or individual methods. Check what callers can
+reach through returned objects as well as which methods they can call
+directly. A prefix organizes names. It does not restrict member access.
+
+When permissions change, stop using previously compiled expressions
+that relied on the old access policy. Evict them from caches and compile
+against the revised imports.
+
+## Related topics
+
+- [Trust boundaries](../security/) covers the objects and methods available to a formula.
+- [Reuse, caching and performance](../reuse/) explains when to invalidate cached expressions.
+- [Check delivery eligibility](../../cookbook/dispatch/) uses an application-defined helper.

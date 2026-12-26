@@ -1,0 +1,150 @@
+---
+title: SimpleCalcEngine
+description: Register named formulas in dependency order, update their inputs and evaluate linked results on demand.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/CalculationEngine/LinkedOrder.cs?raw';
+
+## Register named expressions
+
+`SimpleCalcEngine` compiles each formula when you add it. Register
+`subtotal` and `freight` first so the compiler can resolve both names
+inside `total`. Evaluation happens when you ask for a result.
+
+<Code code={source} lang="csharp" title="LinkedOrder.cs" />
+
+`LinkedOrder.Run()` returns `(29, 41)`. Changing the quantity from two
+to three adds 12 to the next total. There is no separate refresh call.
+
+## Generic and dynamic expressions
+
+The indexer returns `IExpression` for a registered name. Use the interface
+matching the registration to call `Evaluate()`.
+
+| Registration | Cast the indexer result to | Evaluation result |
+| --- | --- | --- |
+| `AddGeneric<decimal>("subtotal", ...)` | `IGenericExpression<decimal>` | `decimal` |
+| `AddDynamic("freight", "5m")` | `IDynamicExpression` | `object` containing a boxed `decimal` |
+
+See [choosing a compilation API](../../developer-guide/compilation/#choose-a-compilation-api)
+for the difference between type inference and a required result type.
+
+## Supply inputs for registration
+
+Use `engine.Context.Variables` to prepare inputs for the **next** expression.
+A successful registration copies the inputs into the expression's context
+and clears the collection on the engine. Options and imports remain available.
+
+```text
+engine.Context.Variables
+    └── Inputs for the next registration
+
+engine["subtotal"].Context.Variables
+    └── units = 2
+
+engine["total"].Context.Variables
+    ├── subtotal → compiled expression
+    └── freight  → compiled expression
+```
+
+The collections are separate. Objects stored in them can still be
+[shared by reference](../../developer-guide/cloning/#mutable-reference-types).
+
+## Update registered expressions
+
+After registration, update an input on the expression that reads it.
+The following steps use the order above, starting with two units.
+
+| Operation | Next `total.Evaluate()` |
+| --- | --- |
+| Evaluate the original order | `29` |
+| `engine.Context.Variables["units"] = 3` | `29` |
+| `engine["subtotal"].Context.Variables["units"] = 3` | `41` |
+
+The assignment in the second row prepares a new input for a future
+registration. It does not update the existing subtotal.
+
+## Link dependencies
+
+If two calculations should share a changing quantity, register it once
+as a named expression. Both consumers can then refer to that name.
+
+```csharp
+var engine = new SimpleCalcEngine();
+engine.Context.Variables["units"] = 2;
+engine.AddGeneric<int>("quantity", "units");
+engine.AddGeneric<int>("twice", "quantity * 2");
+engine.AddGeneric<int>("triple", "quantity * 3");
+
+engine["quantity"].Context.Variables["units"] = 4;
+```
+
+The next evaluations of `twice` and `triple` return 8 and 12.
+For independent quantities, supply the input separately before each
+registration. A repeated reference can evaluate a dependency
+[more than once](../linked/#repeated-dependencies).
+
+## Name resolution and case sensitivity
+
+With `engine.Context.Options.CaseSensitive = true` set before registration,
+formula references must match the registered spelling. The registry and
+indexer currently compare expression names without regard to case.
+
+After registering `subtotal`, with no other input named `SUBTOTAL`,
+the following differences apply.
+
+| Reference in a new formula | Outcome when adding it |
+| --- | --- |
+| `subtotal` | Success |
+| `SUBTOTAL` | `InvalidOperationException` |
+
+Both `engine["subtotal"]` and `engine["SUBTOTAL"]` return the same
+expression. Trying to register `SUBTOTAL` as a second name throws
+`InvalidOperationException`. Use consistent spelling and avoid names
+that differ only in case. See [issue #122](https://github.com/Liwoj/Flee/issues/122).
+
+## Manage registered expressions
+
+A missing indexer entry returns `null`. Use `Clear()` to remove all
+registrations. To remove an individual calculation and its dependents,
+consider the [dependency graph](../graph/#remove-expressions).
+
+```csharp
+var saved = (IGenericExpression<decimal>)engine["total"];
+engine.Clear();
+decimal amount = saved.Evaluate(); // 41 after the subtotal update
+```
+
+The engine no longer finds `total`, but the retained expression still
+references its dependencies. `Clear()` also leaves any pending inputs
+on `engine.Context.Variables` intact.
+
+## Handle errors
+
+| Operation | Exception | Reason when available |
+| --- | --- | --- |
+| Reference an unknown dependency | `InvalidOperationException` | — |
+| Register a duplicate name with a valid formula | `InvalidOperationException` | — |
+| Add `1 +` | `ExpressionCompileException` | `SyntaxError` |
+| Add `true` with `AddGeneric<int>` | `ExpressionCompileException` | `TypeMismatch` |
+| Evaluate a registered integer formula `12 / 0` | `DivideByZeroException` | — |
+
+The failed registrations above preserve pending inputs and existing
+definitions. Correct the formula and retry, or clear the pending variables
+before preparing a different rule. A successful registration can still
+fail later when the expression runs.
+
+## Concurrent access
+
+Synchronize graph construction and changes, including pending inputs,
+registration and clearing. Once the graph is stable, workers can evaluate
+the retrieved expressions concurrently under the
+[same conditions as other compiled expressions](../../developer-guide/reuse/#concurrent-evaluation).
+Check shared inputs and callbacks throughout the dependency chain.
+
+## Related topics
+
+- [Choosing a calculation engine](../linked/) compares on-demand evaluation with stored results.
+- [CalculationEngine](../graph/) explains selective updates.
+- [Handling errors](../../developer-guide/errors/) separates compilation and evaluation failures.

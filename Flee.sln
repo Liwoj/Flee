@@ -14,6 +14,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flee.Documentation.Tests", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flee.FirstExpression", "test\Flee.FirstExpression\Flee.FirstExpression.csproj", "{62577339-B9CB-4DDC-AA26-0981B790FF46}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Flee.InstallationCheck", "test\Flee.InstallationCheck\Flee.InstallationCheck.csproj", "{FD636117-1A99-4CB8-B741-17AB188BA927}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -24,6 +26,7 @@ Global
 		{7C2B9FF7-8310-48A3-B6FE-125B8A0CD04C} = {27702D54-E6F5-4E37-A3FE-6B5FBD5AB138}
 		{47D67154-B633-4AE1-9B0A-2D9D282EAE9B} = {5CE8E52D-A8AF-340A-4033-B85429601BE7}
 		{62577339-B9CB-4DDC-AA26-0981B790FF46} = {5CE8E52D-A8AF-340A-4033-B85429601BE7}
+		{FD636117-1A99-4CB8-B741-17AB188BA927} = {5CE8E52D-A8AF-340A-4033-B85429601BE7}
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{9D5D3F0D-037A-4816-AF3E-C394A496D625}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -39,8 +42,12 @@ Global
 		{47D67154-B633-4AE1-9B0A-2D9D282EAE9B}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{47D67154-B633-4AE1-9B0A-2D9D282EAE9B}.Release|Any CPU.Build.0 = Release|Any CPU
 		{62577339-B9CB-4DDC-AA26-0981B790FF46}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FD636117-1A99-4CB8-B741-17AB188BA927}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{62577339-B9CB-4DDC-AA26-0981B790FF46}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FD636117-1A99-4CB8-B741-17AB188BA927}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{62577339-B9CB-4DDC-AA26-0981B790FF46}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FD636117-1A99-4CB8-B741-17AB188BA927}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{62577339-B9CB-4DDC-AA26-0981B790FF46}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FD636117-1A99-4CB8-B741-17AB188BA927}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

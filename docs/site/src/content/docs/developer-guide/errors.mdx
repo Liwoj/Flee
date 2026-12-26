@@ -1,0 +1,171 @@
+---
+title: Handling errors
+description: Classify compilation failures, handle bad inputs and reuse a shipping rule after an evaluation fails.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/DeveloperGuide/Errors.cs?raw';
+import rows from '@examples/csharp/DeveloperGuide/errors.json';
+import { region } from '../../../region';
+
+## Identify the failure stage
+
+A rejected formula needs a different response from a valid formula given
+bad data. Keep configuration, compilation and evaluation in separate
+error-handling scopes so you know which operation failed.
+
+| Stage | Example | Exception |
+| --- | --- | --- |
+| Configuration | [Import an overloaded method by name](../imports/#import-individual-methods-and-overloads) | `AmbiguousMatchException` |
+| Input assignment | [Assign `7m` to an `int` variable](../variables/#declared-types-and-assignment-compatibility) | `ArgumentException` |
+| Compilation | Invalid syntax, unknown name or incompatible result type | `ExpressionCompileException` |
+| Evaluation | Divide an integer by zero | `DivideByZeroException` |
+| Evaluation | Overflow in checked integer arithmetic | `OverflowException` |
+| Evaluation | Read past the end of an array | `IndexOutOfRangeException` |
+
+Application code can also throw during [compilation or evaluation](#exceptions-from-application-code).
+
+## Handle compilation errors
+
+A shipping rule divides a shipment of 12 items among boxes. Compile the
+trusted formula when loading the rule. For each shipment, supply the
+current box count and evaluate the same expression.
+
+<Code code={region(source, 'Rule')} lang="csharp" />
+
+The application can reject a proposed rule before it handles any shipments.
+Here `report` receives a message for the formula editor. A `null` return
+means the caller should keep the last accepted rule, if still valid.
+
+<Code code={region(source, 'Load')} lang="csharp" />
+
+Validate a replacement against the same input types, imports, owner
+and settings it will use in production. Follow compilation with
+representative evaluation checks before activation.
+
+## Classify errors with CompileExceptionReason
+
+| Property on `ExpressionCompileException` | Use |
+| --- | --- |
+| `Reason` | Choose an application response using the enum value. |
+| `Message` | Read a diagnostic description when investigating the failure. |
+| `InnerException` | Inspect additional details when available. |
+
+Use `Reason` to select your own messages. Include a fallback for other
+[compilation errors](../../language/diagnostics/#compilation-errors).
+
+<Code code={region(source, 'Describe')} lang="csharp" />
+
+A syntax error message can include a line and column. The current public
+exception API does not expose these coordinates as structured properties.
+Avoid parsing localized messages to classify errors or position an editor
+cursor.
+
+## Handle evaluation errors
+
+The table uses `ShippingRule`, which requires an `int` result. Even
+`12 / 0` compiles. The division runs when the application calls
+`Evaluate()`.
+
+<table>
+  <thead><tr><th>Formula</th><th>Boxes</th><th>Compilation</th><th>Evaluation</th></tr></thead>
+  <tbody>
+    {rows.map(row => (
+      <tr><td><code>{row.expression}</code></td><td>{row.boxes ?? '—'}</td>
+        <td>{row.compilation}</td><td>{row.evaluation ?? '—'}</td></tr>
+    ))}
+  </tbody>
+</table>
+
+The last formula produces a `double`. It fails at compilation because
+the result cannot be [implicitly converted to an integer](../compilation/#result-type-conversion).
+
+For this rule the application knows how to handle division by zero.
+Return a nullable result to preserve the distinction between an unavailable
+calculation and a valid zero.
+
+<Code code={region(source, 'Evaluate')} lang="csharp" />
+
+## Exceptions from application code
+
+A formula can call your code. For example, an imported pricing method
+can reject a negative amount.
+
+<Code code={region(source, 'Discount')} lang="csharp" />
+
+```csharp
+var context = new ExpressionContext();
+context.Imports.AddType(typeof(DiscountRules));
+var discount = context.CompileGeneric<decimal>("Discount(-100m)");
+discount.Evaluate(); // Throws ArgumentOutOfRangeException
+```
+
+The original exception reaches the caller directly. You do not need to
+unwrap a `TargetInvocationException` for this call.
+
+| Source | Where the exception reaches your code |
+| --- | --- |
+| `ResolveVariableType`, `ResolveFunction` | `CompileGeneric<T>()` or `CompileDynamic()` |
+| `ResolveVariableValue`, `InvokeFunction` | `Evaluate()` |
+| Imported method, owner method or property getter | `Evaluate()` |
+
+A catch for `ExpressionCompileException` alone will miss an application
+exception thrown by a [resolver](../callbacks/#exceptions-thrown-by-handlers).
+Handle expected exceptions at the call site where you can act on them.
+
+## Reuse an expression after a failed evaluation
+
+A zero box count only affects the current calculation. Correct the input
+and reuse the compiled rule.
+
+<Code code={region(source, 'Retry')} lang="csharp" />
+
+The calls share mutable inputs, so run them sequentially. If an application
+method or callback changed external state before throwing, evaluation
+does not roll back those changes. Check whether retrying is appropriate.
+
+## Avoid silent failures
+
+Avoid swallowing every exception and returning a numeric fallback.
+
+```csharp
+// Avoid this pattern.
+try
+{
+    return expression.Evaluate();
+}
+catch (Exception)
+{
+    return 0;
+}
+```
+
+Returning zero can turn a failed price calculation into a free order.
+In the shipping example, `12 / 13` legitimately returns zero through
+integer division. Preserve the exception for diagnostics and distinguish
+failure from a successful calculation.
+
+Some mistakes produce a value without throwing. Check for
+[unchecked overflow](../../language/settings/#checked),
+[unassigned inputs](../variables/#null-nullable-and-default-values)
+and [omitted callback results](../callbacks/#handle-missing-and-invalid-values).
+
+## Logging and diagnostics
+
+Record the rule identifier, revision, configuration profile and failure
+stage. Include the exception type and, for compilation errors, the reason.
+These are two separate failures for an example shipping application.
+
+| Rule | Revision | Profile | Stage | Exception | Reason |
+| --- | --- | --- | --- | --- | --- |
+| `packing` | 42 | `warehouse-v1` | Compilation | `ExpressionCompileException` | `UndefinedName` |
+| `packing` | 41 | `warehouse-v1` | Evaluation | `DivideByZeroException` | — |
+
+Keep diagnostic details separate from messages shown to users. Formula
+text, input values and exception messages can contain sensitive data.
+
+## Related topics
+
+- [Errors and troubleshooting](../../language/diagnostics/) pairs failing formulas with corrections.
+- [Validate a rule before activation](../../cookbook/validation/) checks a candidate before activation.
+- [Trust boundaries](../security/) explains which formulas and members to expose.

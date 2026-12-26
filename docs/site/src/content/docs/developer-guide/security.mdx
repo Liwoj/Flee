@@ -1,0 +1,179 @@
+---
+title: Trust boundaries
+description: Decide who can supply formulas, limit the application capabilities they can reach and validate inputs and results.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import source from '@examples/csharp/DeveloperGuide/TrustExamples.cs?raw';
+import { region } from '../../../region';
+
+## Understand the trust model
+
+:::caution[FleeNext is not a security sandbox]
+FleeNext compiles expressions to executable .NET code. A formula can
+invoke methods and read data through the objects and functions available
+to it. Only let authors use capabilities you trust them to exercise.
+:::
+
+A shipping customer can provide a parcel weight without having permission
+to change the shipping formula. Keep these two operations separate from
+the point where data enters the application through to evaluation.
+
+## Separate rule authors from input providers
+
+| Source | Application responsibility |
+| --- | --- |
+| Formulas in application code | Review changes with the code that exposes their inputs. |
+| Stored formulas edited by administrators | Authorize edits, review revisions and control activation. |
+| Customer-supplied values | Validate them and assign typed variables. |
+| Customer-authored formulas | Decide which capabilities each author is trusted to use and isolate execution accordingly. |
+| Arbitrary public submissions | Offer a restricted rule language enforced by the host or isolate compilation and execution outside the application. |
+
+Storing a formula in a database does not establish who approved it.
+Check who can write the record and which revision the application loads.
+
+## Treat input values as data
+
+In [Your first expression](../../getting-started/first-expression/), the
+carrier sets the rate and the customer supplies the weight. Interpolating
+raw input into the formula would let customer text become part of the program.
+
+```csharp
+// Avoid inserting user input into the expression source.
+var formula = $"3.00m + {userInput} * 1.25m";
+```
+
+Parse the input as a decimal in the application and reject invalid text.
+Keep the formula fixed and pass the weight through a [typed variable](../variables/).
+This example accepts parcels up to 30 kg and requires manual review for
+quotes above 40. These limits are example business rules.
+
+<Code code={region(source, 'Shipping')} lang="csharp" />
+
+| Input | Application decision |
+| --- | --- |
+| `"heavy"` | Reject during input parsing. |
+| `-5m` or `0m` | Reject before evaluation. Both are valid decimals but invalid weights here. |
+| `2m` | Accept the quote of `5.50`. |
+| `29.6m` | Accept the quote at the limit of `40.00`. |
+| `30m` | Weight passes. The quote of `40.50` exceeds the automatic approval limit. |
+
+Reuse this instance sequentially. The weight changes with every call.
+
+## Review reachable objects
+
+Review every path through which a formula can reach data or operations.
+Start with what the application supplies and follow the objects returned
+by properties and methods.
+
+| Mechanism | What to review |
+| --- | --- |
+| [Variables](../variables/) | Declared types, current values and missing inputs |
+| [Object variables](../variables/#use-objects-as-variables) | Public members, getters and returned objects |
+| [Expression owners](../owners/) | Directly accessible instance and static members |
+| [Type imports](../imports/#import-a-type) | All exposed public static members |
+| [Method imports](../imports/#import-individual-methods-and-overloads) | Selected overloads and return types |
+| [Variable callbacks](../callbacks/#resolve-variables-on-demand) | Data sources and captured state |
+| [Function callbacks](../callbacks/#define-custom-functions) | Accepted signatures, operations and side effects |
+| [Linked expressions](../cloning/#expression-valued-variables) | Dependencies and the contexts they still use |
+
+:::caution[Check every access path]
+Restricting direct access to an owner member may leave the same data
+available through a named variable or a returned object. See
+[the limits of owner access rules](../owners/#understand-the-limits-of-owner-access-rules).
+:::
+
+## Design a dedicated input model
+
+A pricing rule may need only three facts about an order. Project those
+facts into a small object. Keep the database context, service container
+and unrelated customer details outside the model.
+
+<Code code={region(source, 'Input')} lang="csharp" />
+
+<Code code={region(source, 'Price')} lang="csharp" />
+
+For an amount of 100, a preferred customer pays 90 and another customer
+pays 100. The model also gives stored formulas a stable set of names
+even when the internal order model changes.
+
+## Limit imported functionality
+
+Importing the whole [RetailPricing class](../imports/#expose-application-specific-functions)
+exposes both discount and shipping operations. If a formula needs only the
+discount, register that method individually.
+
+<Code code={region(source, 'Select')} lang="csharp" />
+
+| Formula | Outcome in this context |
+| --- | --- |
+| `pricing.Discount(1200m)` | `120` |
+| `pricing.Shipping(1200m)` | `UndefinedName` |
+
+The method selection limits the import. The `pricing` prefix simply
+organizes names. Review any objects the selected method returns as well.
+
+## Understand validation limits
+
+With `weight = 2m`, both formulas below produce the same result and
+the same list from `expression.Info.GetReferencedVariables()`. Only the
+second calls the application's shipping method.
+
+| Formula | Referenced variables | Result |
+| --- | --- | --- |
+| `3.00m + weight * 1.25m` | `weight` | `5.50` |
+| `shipping.Quote(weight)` | `weight` | `5.50` |
+
+| Check | What it establishes |
+| --- | --- |
+| Successful compilation | Syntax, binding and type compatibility for the selected context |
+| [Referenced variables](../../cookbook/inputs/) | The input names recorded during compilation |
+| Successful sample evaluations | Behavior for those inputs and that application state |
+| Review of exposed members | Which application capabilities the formula can reach |
+| Business validation | Whether inputs and results satisfy the application's rules |
+
+Neither a successful compilation nor a list of input names establishes
+that a formula is safe to run.
+
+## Side effects and resource consumption
+
+Methods, property getters and callbacks can change state, access databases
+or external services, allocate memory, consume CPU time and throw
+[application exceptions](../errors/#exceptions-from-application-code).
+Prefer deterministic functions without side effects. Load external data
+before evaluation when a consistent snapshot matters.
+
+The public compilation and evaluation APIs provide no built-in execution
+timeout, cancellation token or CPU and memory budgets. If untrusted authors
+can submit arbitrary formulas, isolate both compilation and evaluation
+with minimum privileges and externally enforced resource limits. See
+[Microsoft's guidance on operating-system security boundaries](https://learn.microsoft.com/en-us/dotnet/core/porting/net-framework-tech-unavailable#code-access-security-cas).
+
+## Tenant isolation and cached expressions
+
+Keep cached rules within the tenant, configuration and permissions under
+which they were approved. Retire affected expressions when permissions
+change. Removing an import does not revoke a previously compiled call.
+
+Check the last input values, owner and callback targets retained by a
+[cache entry](../reuse/#memory-and-object-lifetime). A [clone](../cloning/)
+can still reference the same mutable objects and dependent expressions.
+Keep request-specific services out of long-lived rules.
+
+## Publish a formula revision
+
+1. Authenticate the author and check their permission to edit this rule.
+2. Select the intended tenant and configuration profile.
+3. Review the data and operations available to the formula.
+4. [Compile the candidate](../../cookbook/validation/) under that configuration.
+5. Exercise representative inputs and boundary cases.
+6. Validate the returned results against business limits.
+7. Record the approved revision and its configuration.
+8. Activate the revision and invalidate obsolete cache entries.
+9. Retain the previous revision for rollback only if current policy permits it.
+
+## Related topics
+
+- [Handling errors](../errors/) separates rejected formulas from bad inputs.
+- [Stored configurations](../configuration/#store-expressions-with-their-configuration) associate rule text with a profile.
+- [Concurrent evaluation](../reuse/#concurrent-evaluation) covers independent inputs and synchronization.
