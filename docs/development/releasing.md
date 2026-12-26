@@ -12,8 +12,9 @@ To upgrade a tool, update its version and both SHA-256 hashes per platform in
 
 ## Propose a release
 
-Use full history and up-to-date tags. Keep [issue references and release notes](../../AGENTS.md)
-in the final commit message when squashing.
+Use full history and up-to-date tags. The release proposal reads
+[issue references and release notes](../../AGENTS.md) from individual commits
+and ignores merge commits.
 
 ```powershell
 ./tools/Restore-Tools.ps1 -Tool git-cliff
