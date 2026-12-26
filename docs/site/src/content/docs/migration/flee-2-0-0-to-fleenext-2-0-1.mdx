@@ -1,0 +1,283 @@
+---
+title: Migrate from Flee 2.0.0 to FleeNext 2.0.1
+description: Replace the package, find competing copies of Flee.dll and compare saved formulas before deploying FleeNext 2.0.1.
+sidebar:
+  label: Flee 2.0.0 → FleeNext 2.0.1
+---
+
+import { Code } from '@astrojs/starlight/components';
+import MigrationTable from '@components/Flee201Comparison.astro';
+import data from '@examples/migration/flee-2-0-0-to-fleenext-2-0-1.json';
+
+FleeNext 2.0.1 aims to preserve the public API, binary compatibility and
+target frameworks of [Flee 2.0.0](https://www.nuget.org/packages/Flee/2.0.0).
+This goal applies to the upgrade described here. Future major versions
+may introduce breaking changes.
+
+## Migration at a glance
+
+| Question | Answer |
+| --- | --- |
+| Which package do I install? | [Replace](#replace-the-package) `Flee` with `FleeNext` version `2.0.1`. |
+| Do I need to change namespaces or rewrite my integration? | Usually no. Keep the existing `using Flee.*` directives. |
+| Can both packages stay in the application? | Avoid this. [Both supply Flee.dll](#check-the-dependency-graph). |
+| Do I need to rewrite my formulas? | Most should carry over. [Recompile](#expressions-that-may-no-longer-compile) them with their original settings. |
+| Can a successful formula return something different? | Yes. Compare [values](#changed-evaluation-results) and [types](#changed-result-types) separately. |
+| Can exceptions change? | Yes. Check [where the failure occurs](#changed-exception-types-and-timing) and which exception reaches the caller. |
+
+## Compatibility and assembly identity
+
+| Item | Flee 2.0.0 | FleeNext 2.0.1 |
+| --- | --- | --- |
+| NuGet package ID | `Flee` | `FleeNext` |
+| Assembly | `Flee.dll` | `Flee.dll` |
+| Assembly version | `1.0.0.0` | `1.0.0.0` |
+| Expression namespace | `Flee.PublicTypes` | `Flee.PublicTypes` |
+| Calculation namespace | `Flee.CalcEngine.PublicTypes` | `Flee.CalcEngine.PublicTypes` |
+| .NET Standard builds | 2.0, 2.1 | 2.0, 2.1 |
+| .NET builds | 5, 6 | 5, 6, 10 |
+
+Package validation compares the public API with Flee 2.0.0 and checks
+that each original target framework is present. A .NET 10 application
+moves from the `net6.0` build to `net10.0`. See [package selection](../../reference/runtime/#package-selection-and-runtime-coverage).
+
+The compatibility goal includes valid existing expressions. API checks
+cannot detect changes in the meaning of a saved formula. In particular,
+a corrected calculation may still return the same .NET type.
+
+## Capture a baseline
+
+export const division = data.groups.unsigned.examples.find(row => row.expression === 'n / b');
+
+Before changing references, run representative **trusted** formulas in
+the existing application. Record the text, settings, imports, owner,
+input types and values, requested result type and actual result. Include
+boundary values. For example, this division succeeds under both versions.
+
+<Code lang="json" code={JSON.stringify({
+  expression: division.expression,
+  variables: data.groups.unsigned.variables,
+  ...division.before
+}, null, 2)} />
+
+For failures, record the operation, exception type and
+`ExpressionCompileException.Reason` when available. Keep the previous
+deployment, configuration and saved rules together for rollback.
+
+## Replace the package
+
+In each project with a direct dependency, run these commands or edit
+the project file.
+
+```sh
+dotnet remove package Flee
+dotnet add package FleeNext --version 2.0.1
+```
+
+Remove the old reference.
+
+```xml
+<PackageReference Include="Flee" Version="2.0.0" />
+```
+
+Add the new reference.
+
+```xml
+<PackageReference Include="FleeNext" Version="2.0.1" />
+```
+
+### Central Package Management
+
+Set the version in `Directory.Packages.props`.
+
+```xml
+<PackageVersion Include="FleeNext" Version="2.0.1" />
+```
+
+Use the matching package ID in the application project.
+
+```xml
+<PackageReference Include="FleeNext" />
+```
+
+Remove the old version entry once no project needs it. Check direct
+file references and custom copy steps as well.
+
+## Check the dependency graph
+
+NuGet treats the two package IDs as distinct dependencies. An application
+can still pull in the original package through another library.
+
+```text
+Application
+├── FleeNext 2.0.1
+└── ReportingLibrary
+    └── Flee 2.0.0
+```
+
+Run these commands from the application project directory with the .NET 10 SDK.
+
+```sh
+dotnet restore
+dotnet list package --include-transitive
+```
+
+If `Flee` still appears, run `dotnet nuget why Flee`. Update or rebuild
+the dependency that requests it. Check every application target and
+plugin before deploying. Copying one DLL over another can hide an
+unresolved dependency. Both assemblies have the same identity, so
+`typeof(ExpressionContext).Assembly.FullName` alone cannot distinguish them.
+
+## Changed evaluation results
+
+The examples compare both libraries in separate .NET 10 processes.
+They use `CompileDynamic`, invariant culture and default options unless
+stated otherwise. **Details** links to the issue or commit behind each case.
+Error cells give the failing operation and either the compiler reason
+or the exception type. A reason such as `SyntaxError` means the caller
+received an `ExpressionCompileException`.
+
+### Unsigned arithmetic and comparisons
+
+Compare the result of `n / b` with the [baseline](#capture-a-baseline).
+The result type stays `UInt32`, so a type check alone misses the change.
+Check high-bit inputs, negative values converted to unsigned types and
+the width of intermediate results after bitwise `not`.
+
+<MigrationTable group="unsigned" />
+
+Ordering comparisons also change for enums backed by `uint` or `ulong`.
+Here `Priority` is an enum backed by `uint`.
+
+<MigrationTable group="enumOrder" />
+
+### Escaped text
+
+String and character literals decode escapes in one pass. The expression
+column shows the stored formula. Results use JSON quoting so a newline
+and a literal backslash followed by `n` are distinguishable. Check saved
+paths and templates before changing their escaping.
+
+<MigrationTable group="escapes" />
+
+### Reflected values and other inputs
+
+Instance calls on a value type now use the value as the receiver.
+
+<MigrationTable group="reflected" />
+
+- Recheck literals with time-zone specifiers. The emitted date now retains
+  the parsed `DateTimeKind`. [#109](https://github.com/Liwoj/Flee/issues/109)
+- For `IDictionary<TKey, TValue>`, `in` searches keys with `ContainsKey`.
+  Check rules that rely on collection membership. [b161d62](https://github.com/Liwoj/Flee/commit/b161d62916d1b72a24477117eb4aa9aaa273719f)
+- Mutating methods called on readonly struct fields operate on a defensive
+  copy. Make state changes explicitly in application code. [#82](https://github.com/Liwoj/Flee/issues/82)
+- Keyword and identifier handling uses invariant casing. Try stored
+  formulas under cultures such as `tr-TR` if casing matters. [#11](https://github.com/Liwoj/Flee/issues/11)
+
+## Changed result types
+
+Recheck code that unboxes dynamic results or requests a narrow type.
+The `2 ^ 17` row confirms that literal exponents above 16 still work.
+For negative hexadecimal constants check the magnitude as well.
+
+<MigrationTable group="types" />
+
+## Expressions that may no longer compile
+
+### Requested types and conversions
+
+With `CompileGeneric<byte>`, the same power now fails even though the
+value fits in a byte. Request `int` and check the range before narrowing.
+
+<MigrationTable group="typed" />
+
+A `short` or `sbyte` no longer converts implicitly to `uint`. Check the
+range before using an [explicit cast](../../language/conversions/).
+[#44](https://github.com/Liwoj/Flee/issues/44)
+
+For an enum with an `Int32` underlying type, cast to `int` before
+negation if the rule needs a signed number.
+
+<MigrationTable group="day" />
+
+### Floating-point and duration literals
+
+<MigrationTable group="literals" />
+
+- Replace floating-point literals outside the target type's range. The
+  old infinity results depend on the runtime. They do not apply to .NET Framework 4.8.
+- For **24 hours** write `##1.00:00:00#`. If the previous result of
+  **24 days** was intentional, write `##24.00:00:00#`. Confirm the
+  intended unit before converting data.
+
+### Name resolution and method calls
+
+<MigrationTable group="names" />
+
+Use `x` to read the variable. Qualified names must resolve through the
+named import. Check calls such as `math.CustomRate()` that formerly
+fell back to a callback. [#93](https://github.com/Liwoj/Flee/issues/93)
+
+Call ordinary imported static helpers by their exposed name. Instance
+syntax requires an instance method or a matching [extension method](../../developer-guide/imports/).
+An incompatible extension receiver with explicit arguments can now
+produce `UndefinedName` in place of `TypeMismatch`.
+[#3](https://github.com/Liwoj/Flee/issues/3) · [#60](https://github.com/Liwoj/Flee/issues/60) · [#105](https://github.com/Liwoj/Flee/issues/105)
+
+## Changed exception types and timing
+
+### Checked arithmetic
+
+<MigrationTable group="checked" />
+
+With `Checked` enabled, widen the operand **before** negating the
+minimum `Int32` value. Casting the result afterwards is too late.
+Check numeric ranges before casting to `char`.
+
+### Variable assignment and removal
+
+Each row starts with a fresh `int` input named `count`. In the last two
+rows the expression is compiled before the assignment or removal.
+
+<MigrationTable group="slots" />
+
+Supply `7` for an `int` input. Handle assignment failures separately
+from formula errors. To distinguish an absent input from zero, track
+whether it has been supplied or use a
+[nullable input](../../developer-guide/variables/#null-nullable-and-default-values).
+
+### Variable collection pairs
+
+When accessing variables through `ICollection<KeyValuePair<string, object>>`,
+both `Contains` and `Remove` now match the name and value. The following
+operations each use a stale value for an existing key.
+
+<MigrationTable group="pairs" />
+
+## Calculation engine changes
+
+<MigrationTable group="engine" />
+
+Catch syntax errors at registration. Supply a configured context to
+`SimpleCalcEngine` and call `Recalculate()` without arguments for a full
+refresh. Check [batch collection and loading](../../calculation-engine/batches/#handle-loading-failures)
+separately. A failure during initial evaluation can leave the engine empty.
+Keep the active graph available while [validating its replacement](../../calculation-engine/batches/#protect-the-active-graph).
+
+## Verify the deployed application
+
+1. Clean, restore and rebuild. Inspect `obj/project.assets.json` for each
+   target and confirm which package supplied `Flee.dll`.
+2. Publish to a fresh directory. Check for stale files loaded by plugins
+   or deployment scripts. Run the [deployment check](../../reference/runtime/#verify-the-published-application).
+3. Recompile saved formulas under the original configuration. Compare
+   values, types and failures with the baseline. For each difference,
+   confirm the intended behavior before updating expectations.
+4. Rebuild cached expressions and calculation graphs. Switch over only
+   after [the candidate rules pass](../../cookbook/validation/).
+
+## Related topics
+
+- [FleeNext 2.0.1 compatibility and release tracking](https://github.com/Liwoj/Flee/issues/131) lists the fixes behind this upgrade.
+- [Release notes](https://github.com/Liwoj/Flee/releases) cover individual releases.

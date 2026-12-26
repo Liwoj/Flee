@@ -1,0 +1,14 @@
+---
+import options from '@examples/options.json';
+
+interface Props { name: string }
+const { name } = Astro.props;
+const property = Object.values(options).flat().find(row => row.name === name);
+if (!property) throw Error('Unknown option ' + name);
+const rebuild = options.ExpressionParserOptions.includes(property) && name !== 'DateTimeFormat';
+const applies = name === 'ParseCulture' ? 'Rebuilds the parser immediately'
+  : name === 'CaseSensitive' ? 'Changes name lookup immediately'
+  : rebuild ? 'Next compilation after RecreateParser()'
+  : 'Next compilation';
+---
+<p><small>Type <code>{property.type}</code> · Default <code>{property.default}</code> · {applies}</small></p>

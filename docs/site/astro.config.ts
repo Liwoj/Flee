@@ -49,6 +49,8 @@ export default defineConfig({
         items: ['calculation-engine/linked', 'calculation-engine/simple', 'calculation-engine/graph', 'calculation-engine/batches'],
       },
       { label: 'Cookbook', items: [{ autogenerate: { directory: 'cookbook' } }] },
+      { label: 'Reference', items: ['reference/options', 'reference/errors', 'reference/runtime'] },
+      { label: 'Migration', items: [{ autogenerate: { directory: 'migration' } }] },
     ],
   })],
 });

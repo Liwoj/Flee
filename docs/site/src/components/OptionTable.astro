@@ -1,0 +1,18 @@
+---
+import options from '@examples/options.json';
+
+interface Props { group: keyof typeof options }
+const { group } = Astro.props;
+---
+<table>
+  <thead><tr><th>Property</th><th>.NET type</th><th>Default</th></tr></thead>
+  <tbody>
+    {options[group].map(row => (
+      <tr>
+        <td><a href={'#' + row.name.toLowerCase()}><code>{row.name}</code></a></td>
+        <td><code>{row.type}</code></td>
+        <td><code>{row.default}</code></td>
+      </tr>
+    ))}
+  </tbody>
+</table>

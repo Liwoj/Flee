@@ -27,7 +27,7 @@ names it can resolve. Start with `new ExpressionContext()`, or pass an
 2. Set `Options.ParseCulture` to establish the parsing defaults.
 3. Set language and compilation options, especially `CaseSensitive`.
 4. Apply any individual parser overrides.
-5. Call `ParserOptions.RecreateParser()` once if you applied overrides.
+5. Call `ParserOptions.RecreateParser()` once if you changed a separator or the leading-digit rule.
 6. Register imports, variable types and callbacks.
 7. Compile the formulas.
 8. Supply the current inputs before each evaluation.
@@ -42,23 +42,9 @@ It needs no manual parser rebuild because it sets only the culture.
 
 ## Expression options
 
-The defaults below apply to a fresh context. Follow the links for
-examples of how each setting affects a formula.
-
-| Property on `context.Options` | Default | Effect |
-| --- | --- | --- |
-| [`ParseCulture`](../../language/settings/#parseculture) | Current culture at creation | Supplies separators and a date pattern. |
-| [`CaseSensitive`](../../language/settings/#casesensitive) | `false` | Controls identifier matching. |
-| [`StringComparison`](../../language/settings/#stringcomparison) | `Ordinal` | Controls comparisons of string values. |
-| [`Checked`](../../language/settings/#checked) | `false` | Enables integer overflow checks. |
-| [`IntegersAsDoubles`](../../language/settings/#integersasdoubles) | `false` | Treats plain integer literals as doubles when enabled. |
-| [`RealLiteralDataType`](../../language/settings/#realliteraldatatype) | `Double` | Selects the type of unsuffixed fractional literals. |
-| [`ResultType`](../compilation/#specify-a-result-type-at-runtime) | `null` | Dynamic compilation infers the type unless you supply one. |
-| [`OwnerMemberAccess`](../owners/#control-member-access) | `BindingFlags.Public` | Sets default member visibility for the owner type and derived types. Member attributes take precedence. |
-| `EmitToAssembly` | `false` | Also emits the expression into a dynamic assembly in memory. |
-
-Leave `EmitToAssembly` off for normal evaluation. Enabling it adds an
-emission step and does not save a DLL for later use.
+Choose the name matching and arithmetic rules before compiling. See the
+[expression options reference](../../reference/options/#expression-options-at-a-glance)
+for property types, defaults and interactions.
 
 :::caution[Set CaseSensitive before registering variables]
 Changing `CaseSensitive` currently clears the variable collection.
@@ -82,12 +68,8 @@ compilation](../variables/#removing-variables-after-compilation).
 
 ## Parser options
 
-| Property on `context.ParserOptions` | Default | Effect |
-| --- | --- | --- |
-| [`DecimalSeparator`](../../language/settings/#decimalseparator) | Culture's decimal separator | Separates the integer and fractional parts. |
-| [`FunctionArgumentSeparator`](../../language/settings/#functionargumentseparator) | Culture's list separator | Separates function arguments. |
-| [`DateTimeFormat`](../../language/settings/#datetimeformat) | Culture's short date pattern | Interprets date literals. |
-| [`RequireDigitsBeforeDecimalPoint`](../../language/settings/#requiredigitsbeforedecimalpoint) | `false` | When enabled, requires a leading digit, as in `0.5`. |
+Use [parser options](../../reference/options/#parser-options-at-a-glance) when
+the syntax of stored formulas differs from the culture defaults.
 
 ## Culture and parser overrides
 
@@ -108,8 +90,12 @@ settings and rebuilds the parser, even when you assign the same culture.
 
 ## Recreate the parser
 
-After editing `ParserOptions` directly, call `RecreateParser()` once
-after the last change. For example, start with the invariant culture
+After overriding a separator or `RequireDigitsBeforeDecimalPoint`, call
+`RecreateParser()` once after the last change. Changing only
+[`DateTimeFormat`](../../reference/options/#datetimeformat) takes effect on
+the next compilation without a rebuild.
+
+For example, start with the invariant culture
 and set the two separators as in `Create()`.
 
 | When you compile `if(true; 1,5m; 0m)` | Outcome |

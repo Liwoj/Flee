@@ -1,0 +1,16 @@
+---
+import info from '@examples/package-info.json';
+---
+<table>
+  <thead><tr><th>Build</th><th>Target framework</th><th>Applications tested in CI</th></tr></thead>
+  <tbody>
+    {info.targets.map(target => (
+      <tr>
+        <td>{target.name}</td>
+        <td><code>{target.tfm}</code></td>
+        <td>{info.applications.filter(app => app.asset === target.tfm && app.tested.length)
+          .map(app => app.tfm + ' (' + app.tested.join(', ') + ')').join(' · ') || '—'}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

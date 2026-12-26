@@ -1,0 +1,19 @@
+{
+  "ExpressionOptions": [
+    { "name": "CaseSensitive", "type": "Boolean", "default": "false" },
+    { "name": "Checked", "type": "Boolean", "default": "false" },
+    { "name": "EmitToAssembly", "type": "Boolean", "default": "false" },
+    { "name": "IntegersAsDoubles", "type": "Boolean", "default": "false" },
+    { "name": "OwnerMemberAccess", "type": "BindingFlags", "default": "Public" },
+    { "name": "ParseCulture", "type": "CultureInfo", "default": "CultureInfo.CurrentCulture" },
+    { "name": "RealLiteralDataType", "type": "RealLiteralDataType", "default": "Double" },
+    { "name": "ResultType", "type": "Type", "default": "null" },
+    { "name": "StringComparison", "type": "StringComparison", "default": "Ordinal" }
+  ],
+  "ExpressionParserOptions": [
+    { "name": "DateTimeFormat", "type": "String", "default": "DateTimeFormat.ShortDatePattern" },
+    { "name": "DecimalSeparator", "type": "Char", "default": "NumberFormat.NumberDecimalSeparator" },
+    { "name": "FunctionArgumentSeparator", "type": "Char", "default": "TextInfo.ListSeparator" },
+    { "name": "RequireDigitsBeforeDecimalPoint", "type": "Boolean", "default": "false" }
+  ]
+}

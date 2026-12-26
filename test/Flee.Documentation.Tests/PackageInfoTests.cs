@@ -1,12 +1,38 @@
 using System.Text.Json;
 using System.Xml.Linq;
 using Flee.PublicTypes;
+using NuGet.Frameworks;
 using NUnit.Framework;
 
 namespace Flee.Documentation.Tests;
 
 public class PackageInfoTests
 {
+    [Test]
+    public void ConsumerTargetsSelectTheDocumentedBuild()
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "package-info.json")));
+        var info = document.RootElement;
+        var builds = info.GetProperty("targets").EnumerateArray()
+            .Select(target => NuGetFramework.ParseFolder(target.GetProperty("tfm").GetString()!)).ToArray();
+        var reducer = new FrameworkReducer();
+        foreach (var consumer in info.GetProperty("applications").EnumerateArray())
+        {
+            var tfm = consumer.GetProperty("tfm").GetString()!;
+            var nearest = reducer.GetNearest(NuGetFramework.ParseFolder(tfm), builds);
+            Assert.That(nearest?.GetShortFolderName(), Is.EqualTo(consumer.GetProperty("asset").GetString()), tfm);
+        }
+    }
+
+    [Test]
+    public void DeploymentExampleIdentifiesAndExercisesTheLoadedAssembly()
+    {
+        var (name, framework) = DeploymentCheck.IdentifyAssembly();
+        Assert.That(name, Does.StartWith("Flee, Version=1.0.0.0,"));
+        Assert.That(framework, Is.EqualTo(".NETCoreApp,Version=v10.0"));
+        DeploymentCheck.Verify();
+    }
+
     [Test]
     public void InstallationPageMatchesLibraryProject()
     {

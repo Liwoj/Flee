@@ -2,11 +2,14 @@ import { guideData, uniqueKeys } from './check-guide-data.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { parse } from 'parse5';
+import { parse as parseYaml } from 'yaml';
 import { installationCommands } from './src/installation.mjs';
 
 const base = new URL('https://liwoj.github.io/Flee/');
 const pages = new Map();
 const links = [];
+const indexRows = [];
+const migrationRows = [];
 
 function text(node) {
   return node.value ?? node.childNodes.map(text).join('');
@@ -20,6 +23,25 @@ function inspect(node, page) {
   if (node.tagName === 'pre') page.blocks.push(text(node).trim());
   if (node.tagName === 'pre' && attrs['data-language'] === 'csharp')
     page.samples.push(text(node).replaceAll('\r', '').replaceAll('\n', '').trim());
+  if (attrs['data-migration-group']) {
+    const cells = node.childNodes.filter(n => n.tagName === 'td');
+    migrationRows.push({
+      page: page.url, group: attrs['data-migration-group'], cells: cells.slice(0, 3).map(text),
+      details: cells[3].childNodes.filter(n => n.tagName === 'a').map(a =>
+        [text(a), a.attrs.find(attr => attr.name === 'href')?.value])
+    });
+  }
+  if (attrs['data-error-stage']) {
+    const [identifier, meaning, example] = node.childNodes.filter(n => n.tagName === 'th' || n.tagName === 'td');
+    const link = identifier.childNodes.find(n => n.tagName === 'a');
+    const href = link?.attrs.find(a => a.name === 'href')?.value;
+    assert(href, 'Missing error index link for ' + text(identifier));
+    indexRows.push({
+      page: page.url, stage: attrs['data-error-stage'], name: text(identifier), meaning: text(meaning),
+      formula: text(example.childNodes.find(n => n.tagName === 'code')), target: new URL(href, page.url).href,
+      context: example.childNodes.filter(n => n.tagName === 'div').map(text)
+    });
+  }
   if (node.tagName === 'tr')
     page.rows.push(node.childNodes.filter(n => n.tagName === 'td' ||
       (n.tagName === 'th' && n.attrs.some(a => a.name === 'scope' && a.value === 'row'))).map(text));
@@ -136,6 +158,122 @@ checkRow('language/settings', '0.5', '0.5', '0.5');
 checkRow('language/settings', 'PRICE', '12', 'UndefinedName');
 checkRow('language/diagnostics', '1 +', 'SyntaxError', '1 + 2', '3');
 checkRow('language/diagnostics', '10 / n', 'DivideByZeroException', 'if(n = 0, 0, 10 / n)', '0');
+const optionPage = pages.get(base.pathname + 'reference/options/');
+const optionTables = JSON.parse(readFileSync('../examples/options.json', 'utf8'));
+for (const row of Object.values(optionTables).flat()) {
+  checkRow('reference/options', row.name, row.type, row.default);
+  const target = new URL('#' + row.name.toLowerCase(), optionPage.url);
+  assert(links.some(([from, href]) => from === optionPage.url && new URL(href, from).href === target.href),
+    'Missing option link for ' + row.name);
+}
+checkRow('reference/options', '7 + 0.5', 'TypeMismatch', 'Compilation');
+checkRow('reference/options', '7.0 + 0.5', '7.5', 'Decimal');
+checkRow('reference/options', '#01 ledna 2026#.Month', 'InvalidFormat', 'Compilation');
+for (const name of [...settings, 'RecreateParser'])
+  assert(optionPage.ids.has(name.toLowerCase()), 'Missing option reference for ' + name);
+
+const index = pages.get(base.pathname + 'reference/errors/');
+const diagnostics = JSON.parse(readFileSync('../examples/language/diagnostics.json', 'utf8'));
+const indexed = Object.values(diagnostics.groups).flatMap(({ examples, context }) =>
+  examples.filter(item => item.indexMeaning !== undefined).map(item => ({ ...item, context })));
+assert.equal(indexed.length, errors.length, 'Expected one selected example per error');
+assert.equal(indexRows.length, errors.length, 'Unexpected number of rendered errors');
+for (const name of errors) {
+  const stage = definitions.evaluationError.enum.includes(name) ? 'evaluationError' : 'compileError';
+  const example = indexed.find(item => item[stage] === name);
+  assert(example?.indexMeaning.trim(), 'Missing explanation for ' + name);
+  checkRow('language/diagnostics', example.expression, name);
+  const row = indexRows.find(item => item.name === name);
+  assert(row && row.page === index.url, 'Missing error index row for ' + name);
+  assert.equal(row.stage, stage, name);
+  assert.equal(row.meaning, example.indexMeaning, name);
+  assert.equal(row.formula, example.expression, name);
+  assert.equal(row.target, new URL('language/diagnostics/#' + name.toLowerCase(), base).href, name);
+  for (const [key, input] of Object.entries(example.context?.variables ?? {}))
+    assert(row.context.some(line => line.startsWith(key + ' = ') && line.endsWith('(' + input.type + ')')),
+      'Missing input ' + key + ' for ' + name);
+  for (const [key, value] of Object.entries(example.context?.options ?? {}))
+    assert(row.context.includes(key[0].toUpperCase() + key.slice(1) + ' = ' + value),
+      'Missing option ' + key + ' for ' + name);
+}
+
+const transition = 'flee-2-0-0-to-fleenext-2-0-1';
+const migration = JSON.parse(readFileSync('../examples/migration/' + transition + '.json', 'utf8'));
+const upgrade = pages.get(base.pathname + 'migration/' + transition + '/');
+assert.equal(migration.from, 'Flee 2.0.0');
+assert.equal(migration.to, 'FleeNext 2.0.1');
+for (const command of [
+  '<PackageReference Include="Flee" Version="2.0.0" />',
+  '<PackageReference Include="FleeNext" Version="2.0.1" />',
+  '<PackageVersion Include="FleeNext" Version="2.0.1" />',
+  '<PackageReference Include="FleeNext" />',
+  'dotnet add package FleeNext --version 2.0.1'
+]) assert(upgrade.blocks.some(block => block.includes(command)), 'Missing migration step ' + command);
+
+function outcome(value) {
+  if (value.error) {
+    assert(value.stage && value.result === undefined && value.type === undefined);
+    return value.stage + ' · ' + value.error;
+  }
+  assert.equal(typeof value.result, 'string');
+  if (value.type === 'String')
+    return JSON.stringify(value.result) + ' (String, length ' + value.result.length + ')';
+  return value.type ? value.result + ' (' + value.type + ')' : value.result;
+}
+
+const repo = 'https://github.com/Liwoj/Flee/';
+for (const [group, { examples }] of Object.entries(migration.groups)) {
+  uniqueKeys(examples, 'expression');
+  const rendered = migrationRows.filter(row => row.page === upgrade.url && row.group === group);
+  assert.equal(rendered.length, examples.length, 'Missing or repeated migration group ' + group);
+  for (const [i, row] of examples.entries()) {
+    const expected = [];
+    for (const issue of row.issues ?? []) {
+      assert(Number.isSafeInteger(issue) && issue > 0, 'Invalid issue for ' + row.expression);
+      expected.push(['#' + issue, repo + 'issues/' + issue]);
+    }
+    for (const sha of row.commits ?? []) {
+      assert.match(sha, /^[0-9a-f]{40}$/);
+      expected.push([sha.slice(0, 7), repo + 'commit/' + sha]);
+    }
+    assert(expected.length, 'Missing change details for ' + row.expression);
+    assert.deepEqual(rendered[i].details, expected, 'Unexpected links for ' + row.expression);
+    assert.deepEqual(rendered[i].cells, [row.expression, outcome(row.before), outcome(row.after)]);
+  }
+}
+for (const [from, href] of links) {
+  if (from === upgrade.url && (href.startsWith(repo + 'issues') || href.startsWith(repo + 'commit')))
+    assert.match(href.slice(repo.length), /^(issues\/[1-9]\d*|commit\/[0-9a-f]{40})$/);
+}
+const info = JSON.parse(readFileSync('../examples/package-info.json', 'utf8'));
+uniqueKeys(info.applications, 'tfm');
+const workflow = parseYaml(readFileSync('../../.github/workflows/ci.yml', 'utf8'));
+const matrix = workflow.jobs.test.strategy.matrix;
+assert.deepEqual(Object.keys(matrix).sort(), ['framework', 'include', 'os'], 'Review the runtime matrix expansion');
+const runners = { 'windows-latest': 'Windows', 'ubuntu-latest': 'Linux' };
+const jobs = matrix.framework.flatMap(framework => matrix.os.map(os => ({ framework, os })))
+  .concat(matrix.include);
+const coverage = jobs.map(({ framework, os }) => {
+  assert(runners[os], 'Unknown runtime test runner ' + os);
+  return framework + '/' + runners[os];
+});
+assert.deepEqual(info.applications.flatMap(app => app.tested.map(os => app.tfm + '/' + os)).sort(),
+  coverage.sort(), 'Documented runtime tests differ from CI');
+for (const app of info.applications)
+  checkRow('reference/runtime', app.tfm, app.asset, app.tested.join(', ') || '—');
+for (const target of info.targets) {
+  const tests = info.applications.filter(app => app.asset === target.tfm && app.tested.length)
+    .map(app => app.tfm + ' (' + app.tested.join(', ') + ')').join(' · ');
+  checkRow('getting-started/installation', target.name, target.tfm, tests || '—');
+}
+const runtime = pages.get(base.pathname + 'reference/runtime/');
+const deployment = readFileSync('../examples/csharp/Reference/DeploymentCheck.cs', 'utf8');
+for (const region of ['Identity', 'Verify']) {
+  const source = deployment.split('#region ' + region)[1].split('#endregion')[0].trim();
+  const compact = code => code.replace(/\s+/g, '');
+  assert(runtime.samples.some(code => compact(code).includes(compact(source))), 'Missing deployment example ' + region);
+}
+
 // Check all command variants even when only one site variant is built.
 function expectedCommands(version) {
   return {

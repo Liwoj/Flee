@@ -7,15 +7,19 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="NuGet.Frameworks" Version="7.9.0" />
     <PackageReference Include="NUnit" Version="5.0.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
     <ProjectReference Include="../../src/Flee/Flee.csproj" Condition="'$(FleeDocumentationVersion)' == ''" />
     <PackageReference Include="FleeNext" Version="[$(FleeDocumentationVersion)]" Condition="'$(FleeDocumentationVersion)' != ''" />
+    <ProjectReference Include="../Flee.Migration/Before/Flee.Migration.Before.csproj;../Flee.Migration/After/Flee.Migration.After.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="MigrationRunner" />
     <ProjectReference Include="../Flee.FirstExpression/Flee.FirstExpression.csproj" />
     <ProjectReference Include="../Flee.InstallationCheck/Flee.InstallationCheck.csproj" />
     <Compile Include="../../docs/examples/csharp/**/*.cs" Exclude="../../docs/examples/csharp/GettingStarted/Program.cs;../../docs/examples/csharp/GettingStarted/VerifyInstallation.cs" />
     <None Include="../../src/Flee/Flee.csproj" Link="Flee.csproj.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/examples/package-info.json" Link="package-info.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../docs/examples/options.json" Link="options.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/examples/csharp/GettingStarted/verification.txt" Link="InstallationOutput.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/examples/csharp/GettingStarted/output.txt" Link="ShippingOutput.txt" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/examples/csharp/CalculationEngine/graph-results.json" Link="graph-results.json" CopyToOutputDirectory="PreserveNewest" />
@@ -36,6 +40,9 @@
     <None Include="../../docs/examples/numeric-promotions.json" Link="numeric-promotions.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../docs/examples/language/**/*.json" Link="Examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <Target Name="LocateMigrationRunners" AfterTargets="Build">
+    <WriteLinesToFile File="$(TargetDir)MigrationRunners.txt" Lines="@(MigrationRunner->'%(FullPath)')" Overwrite="true" />
+  </Target>
   <Target Name="RequireExamples" BeforeTargets="PrepareForBuild">
     <Error Condition="'@(Content)' == ''" Text="Missing documentation examples." />
   </Target>

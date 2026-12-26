@@ -3,6 +3,7 @@ title: Objects and expression owners
 description: Choose between named and implicit receivers, replace an owner and control direct member access.
 ---
 
+import ErrorLink from '@components/ErrorLink.astro';
 import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/DeveloperGuide/Owners.cs?raw';
 import tables from '@examples/csharp/DeveloperGuide/owners.json';
@@ -93,7 +94,7 @@ type as the store's method.
   <thead><tr><th>Additional source</th><th>Formula</th><th>Outcome</th></tr></thead>
   <tbody>
     {tables.collisions.map(row => (
-      <tr><td>{row.source}</td><td><code>{row.expression}</code></td><td><code>{row.result}</code></td></tr>
+      <tr><td>{row.source}</td><td><code>{row.expression}</code></td><td><ErrorLink name={row.result} /></td></tr>
     ))}
   </tbody>
 </table>
@@ -131,7 +132,7 @@ context.Options.OwnerMemberAccess = BindingFlags.Public | BindingFlags.NonPublic
   <tbody>
     {tables.access.map(row => (
       <tr><td><code>{row.member}</code></td><td>{row.declaration}</td>
-        <td><code>{row.standard}</code></td><td><code>{row.expanded}</code></td></tr>
+        <td><ErrorLink name={row.standard} /></td><td><ErrorLink name={row.expanded} /></td></tr>
     ))}
   </tbody>
 </table>

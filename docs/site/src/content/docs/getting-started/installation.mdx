@@ -4,6 +4,7 @@ description: Choose a FleeNext build, install from NuGet or source and verify ru
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import RuntimeTargets from '@components/RuntimeTargets.astro';
 import info from '@examples/package-info.json';
 import data from '@examples/language/installation.json';
 import order from '@examples/csharp/DeveloperGuide/order.json';
@@ -46,20 +47,12 @@ For an existing application, choose **one** of the two reference options below.
 The examples use the .NET 10 SDK. The table lists the builds produced by
 this revision and the runtimes exercised by the library's automated tests.
 
-<table>
-  <thead><tr><th>Build</th><th>Target framework</th><th>Automated runtime tests</th></tr></thead>
-  <tbody>
-    {info.targets.map(target => (
-      <tr><td>{target.name}</td><td><code>{target.tfm}</code></td><td>{target.tested}</td></tr>
-    ))}
-  </tbody>
-</table>
+<RuntimeTargets />
 
-A dash means no dedicated runtime test in this matrix. NuGet can select
-a compatible build when your exact target is absent. For example, .NET
-Framework 4.8 uses the .NET Standard 2.0 build. With the targets above,
-.NET 8 and 9 applications can use the .NET 6 build. Check the selected
-asset in `obj/project.assets.json` for your application.
+A dash means no dedicated runtime test for that build. NuGet can select
+a compatible build when your exact target is absent. See [package selection
+and runtime coverage](../../reference/runtime/#package-selection-and-runtime-coverage)
+to look up your application target and verify the selected DLL.
 
 ### Dynamic code generation and Native AOT
 
@@ -141,10 +134,10 @@ dotnet add reference ../src/Flee/Flee.csproj
 Use `using Flee.PublicTypes;` for expressions. Add
 `using Flee.CalcEngine.PublicTypes;` when working with named calculations.
 
-:::caution[Upgrading from Flee]
-Both `Flee` and `FleeNext` supply `Flee.dll`. Remove the old package
-reference and check transitive dependencies for a second copy.
-Keep your existing `Flee.*` namespace imports.
+:::caution[Upgrading from Flee 2.0.0 to FleeNext 2.0.1]
+Both packages supply `Flee.dll`. Follow the
+[migration checklist](../../migration/flee-2-0-0-to-fleenext-2-0-1/) to replace the reference,
+check transitive dependencies and verify your formulas.
 :::
 
 ## Verify the installation

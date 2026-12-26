@@ -314,6 +314,7 @@
               "type": "string",
               "pattern": "\\S"
             },
+            "indexMeaning": { "type": "string", "pattern": "\\S" },
             "compileError": {
               "enum": [
                 "SyntaxError",
@@ -341,6 +342,7 @@
               "type": "string",
               "pattern": "\\S"
             },
+            "indexMeaning": { "type": "string", "pattern": "\\S" },
             "evaluationError": { "$ref": "#/definitions/evaluationError" }
           },
           "required": [

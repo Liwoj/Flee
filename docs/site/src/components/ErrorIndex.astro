@@ -1,0 +1,64 @@
+---
+import examples from '@examples/language/diagnostics.json';
+import ErrorLink from './ErrorLink.astro';
+import { display } from './display';
+
+interface Props { stage: 'compileError' | 'evaluationError' }
+interface Context {
+  imports?: string[];
+  sampleOwner?: string;
+  options?: Record<string, boolean | string>;
+  variables?: Record<string, { type: string; value: string | null }>;
+}
+
+function conditions(context: Context = {}) {
+  const lines = [];
+  if (context.imports) lines.push('Import ' + context.imports.join(', '));
+  if (context.sampleOwner) lines.push('Owner ' + context.sampleOwner);
+  for (const [key, value] of Object.entries(context.options ?? {}))
+    lines.push(key[0].toUpperCase() + key.slice(1) + ' = ' + value);
+  for (const [name, input] of Object.entries(context.variables ?? {}))
+    lines.push(name + ' = ' + display(input.value, input.type) + ' (' + input.type + ')');
+  return lines;
+}
+
+const { stage } = Astro.props;
+const rows = [];
+for (const group of Object.values(examples.groups)) {
+  for (const example of group.examples) {
+    if (!('indexMeaning' in example)) continue;
+    const name = stage === 'compileError'
+      ? ('compileError' in example && example.compileError)
+      : ('evaluationError' in example && example.evaluationError);
+    if (!name) continue;
+    rows.push({ name, example, inputs: conditions('context' in group ? group.context : undefined) });
+  }
+}
+rows.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+---
+<table>
+  <thead>
+    <tr>
+      <th>{stage === 'compileError' ? 'Reason' : 'Exception'}</th>
+      <th>{stage === 'compileError' ? 'Meaning' : 'Typical cause'}</th>
+      <th>Failing example</th>
+    </tr>
+  </thead>
+  <tbody>
+    {rows.map(({ name, example, inputs }) => (
+      <tr data-error-stage={stage}>
+        <th scope="row"><ErrorLink name={name} /></th>
+        <td>{example.indexMeaning}</td>
+        <td>
+          <code>{example.expression}</code>
+          {inputs.map(line => <div><small>{line}</small></div>)}
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+<style>
+  small {
+    overflow-wrap: anywhere;
+  }
+</style>

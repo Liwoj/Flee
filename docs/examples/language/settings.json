@@ -115,6 +115,19 @@
         { "expression": "7.0 / 2", "result": "3.5", "type": "Double" }
       ]
     },
+    "mixedLiterals": {
+      "context": { "options": { "integersAsDoubles": true, "realLiteralDataType": "Decimal" } },
+      "examples": [
+        { "expression": "7", "result": "7", "type": "Double" },
+        { "expression": "7L", "result": "7", "type": "Int64" },
+        { "expression": "0x7", "result": "7", "type": "Int32" },
+        { "expression": "7.0", "result": "7.0", "type": "Decimal" },
+        { "expression": "7.0d", "result": "7", "type": "Double" },
+        { "expression": "7 / 2", "result": "3.5", "type": "Double" },
+        { "expression": "7 + 0.5", "compileError": "TypeMismatch" },
+        { "expression": "7.0 + 0.5", "result": "7.5", "type": "Decimal" }
+      ]
+    },
     "optionalLeadingDigit": {
       "context": { "parserOptions": { "requireDigitsBeforeDecimalPoint": false } },
       "examples": [
