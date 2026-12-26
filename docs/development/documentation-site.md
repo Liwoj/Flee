@@ -6,6 +6,7 @@ Run these commands from the repository root. Use the Node version in
 
 ```sh
 pnpm --dir docs/site install --frozen-lockfile
+pnpm --dir docs/site audit signatures
 pnpm --dir docs/site build
 pnpm --dir docs/site preview
 ```
@@ -13,6 +14,26 @@ pnpm --dir docs/site preview
 Open the printed address under `/Flee/`. Use the built preview to check
 Pagefind. Try searching for `UInt64` and following the result to Data types
 and literals. For live editing run `pnpm --dir docs/site dev`.
+
+## Update site dependencies
+
+The [pnpm workspace policy](../site/pnpm-workspace.yaml) requires registry
+releases to be at least 72 hours old. A missing publication date or a drop
+in publisher trust fails installation. The policy also applies to the
+committed lockfile. Transitive dependencies cannot introduce arbitrary Git
+or tarball URLs. Dependency build scripts require explicit approval.
+
+Update dependencies in `docs/site/` using the pinned pnpm version. Review
+changes to the manifest, workspace settings and both documents in the lockfile.
+Run the commands above before submitting an update. If a release is too new,
+wait for it or choose an older compatible version. Investigate unexpected
+publishers, source changes or build scripts before granting any exception.
+
+The [shared CI build](../../.github/actions/build-docs/action.yml) verifies
+registry signatures before running the site build. A signed package can
+still contain a known vulnerability. Run `pnpm --dir docs/site audit` to
+check advisories and `pnpm --dir docs/site why <package>` to identify
+the dependency path. See [pnpm supply chain security](https://pnpm.io/supply-chain-security).
 
 ## Which version to document
 
