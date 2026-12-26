@@ -1,6 +1,8 @@
 import { guideData, uniqueKeys } from './check-guide-data.mjs';
+import { checkLive, checkSearch } from '../../test/check-live-docs.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { parse } from 'parse5';
 import { parse as parseYaml } from 'yaml';
 import { installationCommands } from './src/installation.mjs';
@@ -18,6 +20,9 @@ function text(node) {
 function inspect(node, page) {
   const attrs = Object.fromEntries((node.attrs ?? []).map(a => [a.name, a.value]));
   if (attrs.id) page.ids.add(attrs.id);
+  if ('data-version-label' in attrs) page.label = text(node);
+  if (attrs['data-flee-version']) page.version = attrs['data-flee-version'];
+  if (attrs['data-docs-revision']) page.revision = attrs['data-docs-revision'];
   if (attrs.href && node.tagName === 'a' || attrs.src)
     links.push([page.url, attrs.src ?? attrs.href]);
   if (node.tagName === 'pre') page.blocks.push(text(node).trim());
@@ -430,5 +435,30 @@ for (const row of pricing.rounding)
   priceRow(String(row.quantity), row.unitPrice.toFixed(3), row.raw.toFixed(3), row.even.toFixed(2), row.away.toFixed(2));
 priceRow('Round each line', '21.10 + 21.10', pricing.invoice.perLine.toFixed(2));
 priceRow('Round once at the end', 'Round(21.105 + 21.105, 2)', pricing.invoice.atEnd.toFixed(2));
-assert(existsSync('dist/pagefind/pagefind-entry.json'));
-console.log('Checked rendered examples and local links on ' + pages.size + ' pages.');
+const revision = process.env.PUBLIC_DOCS_REVISION;
+async function localFile(url) {
+  assert.equal(url.origin, base.origin);
+  assert(url.pathname.startsWith(base.pathname));
+  const file = url.pathname.slice(base.pathname.length) + (url.pathname.endsWith('/') ? 'index.html' : '');
+  return new Response(await readFile('dist/' + file));
+}
+if (revision) {
+  assert.match(revision, /^[a-f0-9]{40}$/);
+  assert(version, 'A release artifact must identify the verified package');
+  await checkLive({ version, revision }, localFile);
+} else {
+  await checkSearch(localFile);
+}
+for (const page of pages.values()) {
+  assert.equal(page.label, version || 'Development', page.url.href);
+  assert.equal(page.version, version || undefined, page.url.href);
+  assert.equal(page.revision, revision, page.url.href);
+  assert(links.some(([from, href]) => from === page.url && new URL(href, from).pathname === '/Flee/licensing/'),
+    'Missing licensing link on ' + page.url.href);
+}
+assert(readFileSync('dist/third-party-notices.txt', 'utf8').includes('MIT License'));
+const licensing = readFileSync('dist/licensing/index.html', 'utf8');
+for (const term of ['CC BY 4.0', 'MIT-0', 'LGPL-3.0-only', '/Flee/third-party-notices.txt'])
+  assert(licensing.includes(term), 'Missing reuse information ' + term);
+
+console.log('Checked rendered examples, links, search and licensing on ' + pages.size + ' pages.');
