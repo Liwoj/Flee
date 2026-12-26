@@ -113,6 +113,26 @@ test('publication listens for the actual release workflow and consumes its recor
   assert(build.steps.find(step => step.id === 'select').env.RECORD.includes(artifact.with.path));
 });
 
+test('publication steps use optional version and revision outputs and skip an empty selection', () => {
+  const { steps, outputs } = pages.jobs.build;
+  const select = steps.findIndex(step => step.id === 'select');
+  assert(select >= 0);
+  for (const step of steps.slice(select + 1))
+    assert.equal(step.if, 'steps.select.outputs.selection');
+
+  const version = '${{ steps.select.outputs.version }}';
+  const revision = '${{ steps.select.outputs.revision }}';
+  const examples = steps.find(step => step.run?.includes('Test-DocumentationPackage.ps1'));
+  const site = steps.find(step => step.uses === './.github/actions/build-docs');
+  assert.equal(steps.find(step => step.id === 'verify').env.VERSION, version);
+  assert.equal(examples.env.VERSION, version);
+  assert.equal(examples.env.REVISION, revision);
+  assert.equal(site.env.PUBLIC_FLEE_VERSION, version);
+  assert.equal(site.env.PUBLIC_DOCS_REVISION, revision);
+  assert.equal(outputs.selection, '${{ steps.select.outputs.selection }}');
+  assert.equal(pages.jobs.deploy.if, 'needs.build.outputs.selection');
+});
+
 test('PRs are read-only and only the protected deployment can write Pages', () => {
   const checks = workflow('docs');
   const rendering = checks.jobs.site.steps.find(step => step.env?.PUBLIC_FLEE_VERSION);

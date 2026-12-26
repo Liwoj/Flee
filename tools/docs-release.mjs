@@ -79,7 +79,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (process.env.EXPECTED) {
     requireCurrent(selection, JSON.parse(process.env.EXPECTED));
   } else if (selection) {
-    appendFileSync(process.env.GITHUB_OUTPUT, 'selection=' + JSON.stringify(selection) + '\n');
+    // Actions evaluates step environments even when a skipped run has no selection to parse.
+    appendFileSync(process.env.GITHUB_OUTPUT,
+      `version=${selection.version}\nrevision=${selection.revision}\nselection=${JSON.stringify(selection)}\n`);
     console.log(selection);
   } else if (process.env.RECORD) {
     console.log('No eligible publication from this release run.');
