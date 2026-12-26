@@ -21,3 +21,19 @@ Fixes #4
 ```
 
 See the [release checklist](docs/development/releasing.md) for a local preview.
+
+# Issues and milestones
+
+Use exactly one label for the minimum release a change requires:
+
+- `PATCH COMPATIBLE` for compatible fixes with no public API changes.
+- `MINOR REQUIRED` for backward-compatible additions.
+- `BREAKING CHANGE` for incompatible API or behavior changes (major only).
+
+Omit these labels for unassessed changes, documentation, release coordination
+and internal work.
+
+Set a milestone only for a planned stable release (e.g. `2.1.0`). Respect the
+minimum above and any dependencies. Leave backlog issues without a milestone.
+Keep target versions out of issue titles unless the issue tracks the release itself.
+Use the same milestone for previews and RCs. Close it after the stable release.
