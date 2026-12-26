@@ -16,7 +16,7 @@
                       ReferenceOutputAssembly="false" OutputItemType="MigrationRunner" />
     <ProjectReference Include="../Flee.FirstExpression/Flee.FirstExpression.csproj" />
     <ProjectReference Include="../Flee.InstallationCheck/Flee.InstallationCheck.csproj" />
-    <Compile Include="../../docs/examples/csharp/**/*.cs" Exclude="../../docs/examples/csharp/GettingStarted/Program.cs;../../docs/examples/csharp/GettingStarted/VerifyInstallation.cs" />
+    <Compile Include="../../docs/examples/csharp/**/*.cs" Exclude="../../docs/examples/csharp/GettingStarted/Program.cs;../../docs/examples/csharp/GettingStarted/VerifyInstallation.cs;../../docs/examples/csharp/Reference/TrimmedRound.cs;../../docs/examples/csharp/Reference/TrimmedMath.cs" />
     <None Include="../../src/Flee/Flee.csproj" Link="Flee.csproj.xml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/examples/package-info.json" Link="package-info.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../docs/examples/options.json" Link="options.json" CopyToOutputDirectory="PreserveNewest" />

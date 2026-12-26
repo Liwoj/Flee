@@ -9,6 +9,7 @@
     <ItemGroup>
         <Compile Include="Program.cs" Condition="'$(PublishTrimmed)' != 'true'" />
         <Compile Include="$(TrimmedCheck).cs" Condition="'$(PublishTrimmed)' == 'true'" />
+        <Compile Include="DeploymentCheck.cs" Condition="'$(PublishTrimmed)' == 'true' and ('$(TrimmedCheck)' == 'TrimmedRound' or '$(TrimmedCheck)' == 'TrimmedMath')" />
         <PackageReference Include="FleeNext" Version="[$(FleeVersion)]" />
     </ItemGroup>
 </Project>

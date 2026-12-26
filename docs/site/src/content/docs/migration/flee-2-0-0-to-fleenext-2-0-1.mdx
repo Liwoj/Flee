@@ -277,6 +277,13 @@ Keep the active graph available while [validating its replacement](../../calcula
 4. Rebuild cached expressions and calculation graphs. Switch over only
    after [the candidate rules pass](../../cookbook/validation/).
 
+For [trimmed deployments](../../reference/runtime/#trimming), FleeNext 2.0.1
+preserves parser operator constructors ([#146](https://github.com/Liwoj/Flee/issues/146)),
+members imported by `ImportBuiltinTypes()` ([#148](https://github.com/Liwoj/Flee/issues/148))
+and decimal operators and conversions ([#150](https://github.com/Liwoj/Flee/issues/150)).
+Check any existing preservation rules against your saved formulas before
+removing them.
+
 ## Related topics
 
 - [FleeNext 2.0.1 compatibility and release tracking](https://github.com/Liwoj/Flee/issues/131) lists the fixes behind this upgrade.

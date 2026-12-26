@@ -82,8 +82,11 @@ else { dotnet "$bin/Consumer.dll" | Add-Content -LiteralPath $log -PassThru }
 if ($LASTEXITCODE) { throw "Consumer failed on $Framework." }
 
 if (!$PublishedHash -and $IsWindows -and $Framework -eq 'net10.0') {
-    # ImportBuiltinTypes can preserve operators that would otherwise be trimmed.
-    foreach ($check in 'TrimmedOperators', 'TrimmedBuiltinImports') {
+    $examples = "$PSScriptRoot/../docs/examples/csharp/Reference"
+    Copy-Item -LiteralPath "$examples/DeploymentCheck.cs", "$examples/TrimmedRound.cs", "$examples/TrimmedMath.cs" -Destination $work
+
+    # Keep imports and each set of DynamicDependency attributes in separate publishes.
+    foreach ($check in 'TrimmedOperators', 'TrimmedBuiltinImports', 'TrimmedRound', 'TrimmedMath') {
         $trimmed = "$work/$check"
         dotnet publish @consumerArgs -r win-x64 --self-contained true -p:PublishTrimmed=true -p:TrimMode=full `
             "-p:TrimmedCheck=$check" --artifacts-path "$work/artifacts/$check" -o $trimmed 2>&1 | Add-Content -LiteralPath $log
@@ -103,7 +106,7 @@ if (!$PublishedHash -and $IsWindows -and $Framework -eq 'net10.0') {
         Add-Content -LiteralPath $log -PassThru
     if ($withoutImports -ge $withImports) { throw 'Expected fewer Int32 methods without built-in imports.' }
     if ($env:GITHUB_STEP_SUMMARY) {
-        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- Trimmed operator and built-in import checks passed on $Framework (win-x64)."
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- Trimmed operator, built-in import and documentation checks passed on $Framework (win-x64)."
     }
 }
 

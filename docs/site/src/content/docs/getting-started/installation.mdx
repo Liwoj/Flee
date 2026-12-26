@@ -68,10 +68,11 @@ expressions in a Native AOT application.
 
 ### Trimming
 
-FleeNext uses reflection to find properties, fields and methods.
-A trimmer may remove a member referenced only in expression text.
-Preserve the required members and exercise representative expressions
-in the published application, including calls to your own types.
+FleeNext preserves its parser operators, decimal operations and built-in
+imports. Preserve members that formulas access on your own objects and
+separately imported types. Test representative formulas in the published
+application. See [Trimming](../../reference/runtime/#trimming) for examples
+that preserve an entire type or a single overload.
 
 ## Install from NuGet
 

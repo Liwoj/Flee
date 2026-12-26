@@ -6,6 +6,8 @@ description: Find the Flee.dll selected for an application, check dynamic code s
 import { Code } from '@astrojs/starlight/components';
 import info from '@examples/package-info.json';
 import source from '@examples/csharp/Reference/DeploymentCheck.cs?raw';
+import allMath from '@examples/csharp/Reference/TrimmedMath.cs?raw';
+import roundOnly from '@examples/csharp/Reference/TrimmedRound.cs?raw';
 import { region } from '../../../region';
 
 ## Target frameworks
@@ -103,40 +105,72 @@ another machine.
 
 ## Trimming
 
-The trimmer can remove code reached only through reflection. For example,
-the application below sets `Order.Quantity` in C# but reads it only in
-the formula `round(order.Quantity * 12.50m, 2)`. The setter can survive
-while the getter disappears.
+The trimmer cannot see a call made only in a formula string. For example,
+the [deployment check](#verify-the-published-application) sets `Order.Quantity`
+in C# and evaluates `round(order.Quantity * 12.50m, 2)`. The setter can
+survive trimming while the getter and the required overload of
+`Math.Round` disappear.
 
-A trimmed .NET 10 Windows x64 publish of this example built with warnings.
-At runtime, compilation failed because FleeNext could no longer resolve
-`Quantity`. Preserving the public properties of `Order` with
-`DynamicDependency` allowed lookup to proceed, but compilation then threw
-`MissingMethodException` for a constructor used inside FleeNext.
+### What FleeNext preserves
 
-For example, this attribute on a method called at startup preserves the
-properties of the sample input. It addresses only the first failure.
+- The parser can construct its operator nodes for expressions such as `40 + 2`.
+- Decimal arithmetic, comparisons and conversions such as `price * quantity`
+  and `cast(price, int)` work without importing built-in types.
+- Calling [`ImportBuiltinTypes()`](../../developer-guide/imports/#import-built-in-types)
+  preserves public methods, fields and properties of the built-in types.
+  On .NET 10 this covers both `int.MaxValue` and `int.PopCount(42)`.
 
-```csharp
-[System.Diagnostics.CodeAnalysis.DynamicDependency(
-    System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties,
-    typeof(DeploymentCheck.Order))]
-static void Run() => DeploymentCheck.Verify();
-```
+### What the application must preserve
 
-Keeping the entire Flee assembly as well still left a missing numeric
-operation in this test. The sample passed after also preserving the
-public methods of `Decimal` and `Math`. Other formulas can reach different
-types and members.
+Keep the members that formulas use on variables, owners and separately
+imported types, including custom operators and conversions. Follow the
+entire path. For `order.Customer.Address.Country`, preserve the getters
+on the order, customer and address types.
 
-Review [trim warnings](https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/prepare-libraries-for-trimming)
-for the library, application types and imported methods. Preserving one
-input type alone does not cover the entire formula. Leave trimming
-disabled if you cannot verify all required code paths.
+Calling `context.Imports.AddType(typeof(Math))` lets the compiler resolve
+names such as `round`. The trimmer still needs to know which members to keep.
+Choose **one** of the following versions of `Program.cs` to run the
+[deployment check](#verify-the-published-application) with trimming enabled.
+
+### Keep the entire Math type
+
+If formulas come from a database and can change between deployments,
+you can preserve all members of `Math` with one attribute. Adding a formula
+that uses `sqrt` or `abs` then requires no additional preservation rule.
+
+<Code code={allMath} lang="csharp" />
+
+Keeping all members can increase the published size. If formulas only call
+public methods, replace `DynamicallyAccessedMemberTypes.All` with
+`DynamicallyAccessedMemberTypes.PublicMethods` to keep every public overload.
+For public fields such as `Math.PI`, include `PublicFields` as well.
+These attributes control trimming. The application's imports still determine
+which names a formula can use.
+
+### Keep one overload
+
+If the only call is `round(decimalValue, 2)`, keep just
+`Math.Round(decimal, int)`. Update the signature if a formula starts using
+a different overload.
+
+<Code code={roundOnly} lang="csharp" />
+
+Both entry points run in separate .NET 10 Windows x64 CI publishes with
+`PublishTrimmed=true` and `TrimMode=full`. The checks exercise this formula
+and its two inputs. Test the published application with your own formulas.
+
+Review [trim warnings](https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/prepare-libraries-for-trimming#dynamicdependency)
+even when the check passes. `DynamicDependency` preserves members without
+suppressing warnings. Leave trimming disabled if you cannot verify all
+required code paths.
 
 ## Verify the published application
 
 Add this check to a .NET 10 console project that references FleeNext.
+With trimming disabled, use the code below as `Program.cs`. For a trimmed
+publish, save it as `DeploymentCheck.cs`, remove the top-level call to
+`DeploymentCheck.Verify()` and use one of the
+[entry points above](#what-the-application-must-preserve) as `Program.cs`.
 Run the published application on the target machine. The check throws
 if dynamic code is unavailable, the formula fails, or either result
 has the wrong value or type.
