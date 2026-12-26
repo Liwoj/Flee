@@ -12,5 +12,8 @@ runs:
         package_json_file: docs/site/package.json
     - shell: bash
       run: pnpm --dir docs/site install --frozen-lockfile
+    - name: Verify registry signatures
+      shell: bash
+      run: pnpm --dir docs/site audit signatures
     - shell: bash
       run: pnpm --dir docs/site build
