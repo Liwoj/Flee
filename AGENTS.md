@@ -1,3 +1,22 @@
+# Pull requests
+
+Start a short-lived branch from the latest `origin/master`. Open pull requests
+against `Liwoj/Flee:master` (this repository is a fork). Never push directly
+to `master`. Summarize the change and how you verified it in the PR.
+
+- For routine, low-risk fixes with no public API or compatibility changes,
+  you may enable auto-merge after local verification. If all requirements
+  already pass, you may merge directly through the PR.
+- For larger changes, public API changes, breaking changes or uncertain scope,
+  open a draft PR and leave auto-merge off. Wait for the maintainer's explicit
+  decision before marking it ready or merging. If a routine fix grows beyond
+  that scope, disable auto-merge and return the PR to draft before pushing.
+
+Keep the branch up to date with `master`, resolve review conversations and
+let all required CI checks pass. Prefer **Rebase and merge** to preserve
+individual commits. Use **Squash and merge** only for a single logical change
+and check the final commit message against the rules below.
+
 # Commits and release notes
 
 Use Conventional Commits. Choose `fix`, `perf`, `feat` or `build(package)` for changes
