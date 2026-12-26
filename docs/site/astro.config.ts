@@ -21,7 +21,10 @@ export default defineConfig({
     favicon: '/mark.svg',
     social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Liwoj/Flee' }],
     editLink: { baseUrl: 'https://github.com/Liwoj/Flee/edit/master/docs/site/' },
-    components: { Footer: './src/components/Footer.astro' },
+    components: {
+      SiteTitle: './src/components/SiteTitle.astro',
+      Footer: './src/components/Footer.astro',
+    },
     customCss: ['./src/styles.css'],
     sidebar: [
       { label: 'Getting Started', items: ['getting-started/installation', 'getting-started/first-expression'] },

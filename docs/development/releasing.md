@@ -42,6 +42,21 @@ $release.Notes
 - Start preview and RC numbering at 1 for each target, e.g. `2.0.1-preview.1` → `2.0.1-rc.1` → `2.0.1`.
   Use immutable `v<version>` tags. Never reuse a published version or publish `0.0.0-local`.
 
+## Check the documentation for a stable release
+
+- Before tagging, confirm **Check documentation** passed for the release revision
+  on Linux and Windows. Review the guide and migration notes for changed behavior.
+  For the first release, complete the setup in [#152](https://github.com/Liwoj/Flee/issues/152).
+- After publication, check **Publish documentation** for the selected version,
+  revision, exact NuGet package tests and live site checks. Only the highest
+  stable version updates the site. Preview and RC releases skip deployment.
+- If Pages fails, resolve the reported problem and rerun **Publish documentation**
+  on master. Keep the NuGet release and tag intact. For a guide correction,
+  start from the published tag and follow [the correction procedure](documentation-site.md#retry-or-correct-the-guide).
+- Once 2.0.1 is available, [pin the migration runner](documentation-site.md#migration-guides)
+  to that package and run the documentation tests before developing the next release.
+  Verify the public site and licensing before linking it from the README.
+
 ## Prepare a draft
 
 Run **Actions → Prepare release → Run workflow** on `master`. Keep **Dry run** checked first.

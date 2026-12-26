@@ -1,5 +1,11 @@
 ---
 import Footer from '@astrojs/starlight/components/Footer.astro';
+import { packageVersion, versionLabel } from '../release';
+
+const revision = import.meta.env.PUBLIC_DOCS_REVISION;
 ---
 <Footer />
-<small>FleeNext contributors · <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/licensing/'}>Guide CC BY 4.0 · Examples MIT-0</a></small>
+<small data-pagefind-ignore>
+  <span data-flee-version={packageVersion} data-docs-revision={revision}>FleeNext · {versionLabel}</span>
+  · FleeNext contributors · <a href={import.meta.env.BASE_URL.replace(/\/$/, '') + '/licensing/'}>Guide CC BY 4.0 · Examples MIT-0</a>
+</small>

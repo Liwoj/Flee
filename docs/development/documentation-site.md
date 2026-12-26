@@ -21,10 +21,11 @@ examples together with changes to the library. A local build uses the source
 project in the getting-started instructions and shows “Development build”.
 Leave `PUBLIC_FLEE_VERSION` unset for everyday work.
 
-The [publication plan](https://github.com/Liwoj/Flee/issues/72) calls for one
-public site. Plan the first publication for when a stable FleeNext package is
-available on NuGet. Publish against the latest stable release and keep
-earlier sources in Git tags.
+The public documentation follows the latest stable FleeNext release.
+Keep earlier sources in Git tags. Preview and RC releases never update
+the public site. The first publication waits for a verified stable package
+on NuGet. See [the rollout checklist](https://github.com/Liwoj/Flee/issues/152).
+
 For a documentation-only correction, start from the revision for the published
 version, apply the correction and verify it against the same package.
 Preserve the release tag. Carry the correction forward where applicable.
@@ -82,6 +83,76 @@ try {
     Remove-Item Env:PUBLIC_FLEE_VERSION -ErrorAction SilentlyContinue
 }
 ```
+
+## Continuous verification
+
+[Check documentation](../../.github/workflows/docs.yml) runs for pull
+requests and pushes to master. The example jobs use the project on Windows
+and Linux. The site job installs with a frozen lockfile, validates the
+schemas and generated HTML, queries the built Pagefind index and runs
+the release selection tests. To reproduce the additional checks locally,
+run `node --test test/docs-release.test.mjs` after installing the site.
+
+## Publishing on GitHub Pages
+
+In the repository settings choose **Pages → Source → GitHub Actions**.
+Restrict the `github-pages` environment to `master`. Keep publication
+disabled until a release contains this documentation and its workflows.
+The site uses `https://liwoj.github.io/Flee/` and no publication branch.
+
+[Publish documentation](../../.github/workflows/pages.yml) listens for
+completion of [Prepare release](../../.github/workflows/release.yml).
+The release job publishes with `GITHUB_TOKEN`, which
+[limits follow-up event triggers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+Publication therefore uses `workflow_run` and checks the original repository,
+workflow, branch, conclusion and release record. Dry runs, drafts, failed
+runs and superseded releases cannot publish. Pages failures leave the
+NuGet release intact.
+
+One CI build uses a synthetic stable version to exercise the publication
+template and live checks locally. This artifact stays on the runner.
+
+Select the highest stable version by numeric version order, even after
+a maintenance release on an older line. The tag must point at the reviewed
+release commit on master. The workflow summary identifies the version,
+the selected commit and whether a documentation correction applies.
+
+The read-only build verifies the GitHub release, package listing, symbols
+and signed NuGet contents using the same checks as **Verify release**.
+It restores into a fresh directory, compares the downloaded package hash
+and runs the examples against the exact package. The deployment job
+queues pending deployments and rechecks the selected release and revision
+after waiting for the environment and earlier deployments. A superseded
+build fails before publishing. Only the deployment job gets Pages and
+OIDC write permissions.
+
+### Retry or correct the guide
+
+- Once a release is public and the package and symbols have propagated,
+  run **Publish documentation → Run workflow** on `master` to retry.
+  The workflow selects the current release again. Do not republish a
+  package to retry the site.
+- For a correction, branch from the matching release tag. Change only
+  `docs/` and the documentation test or sample projects allowed by
+  [the selector](../../tools/docs-release.mjs). Verify against the exact
+  package. Merge the reviewed correction into master preserving its commit
+  in history. If master has moved on, use a merge commit that preserves
+  the original correction as an ancestor.
+- In a separate reviewed change on master, set `correction` in
+  [pages.json](pages.json) to an object containing `version` without
+  the leading v and `revision` with that correction's full lowercase commit SHA.
+  CI rejects unknown keys, malformed versions and abbreviated hashes.
+  Keep `correction` set to `null` when publishing directly from a tag.
+  Dispatch the workflow on master. The selector checks ancestry from the
+  release tag, inclusion in master and the complete diff from the release.
+  It ignores overrides for other versions. Remove the override after the
+  next release includes the fix. Never move a release tag.
+- Wait for the live checks on the root, deep links, version, revision,
+  stylesheets, scripts and notices. The live job uses the Pagefind client
+  from the build artifact to query the deployed index for `2147483647`.
+  It expects the migration and error reference pages in the results.
+  Before adding the README link, also follow a search result and check
+  the licensing link on the public site.
 
 ## Add a chapter
 

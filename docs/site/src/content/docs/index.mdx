@@ -16,9 +16,9 @@ hero:
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
 
-import { packageVersion } from '../../release';
+import { versionLabel } from '../../release';
 
-**FleeNext · {packageVersion ? packageVersion + (packageVersion.includes('-') ? ' (prerelease)' : '') : 'Development build'}**
+**FleeNext · {versionLabel}**
 
 <CardGrid>
   <Card title="Writing expressions" icon="pencil">

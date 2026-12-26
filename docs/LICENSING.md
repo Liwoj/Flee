@@ -7,8 +7,8 @@ For example, “Adapted from [FleeNext Documentation](https://github.com/Liwoj/F
 by FleeNext contributors, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Translated and edited by Example Company.”
 
-Original snippets, formulas, sample configurations and the C# and JSON example
-data under `examples/csharp/` and `examples/language/` are [MIT-0](licenses/MIT-0.txt).
+Original snippets, formulas, sample configurations and example data
+under `examples/` (excluding schemas) are [MIT-0](licenses/MIT-0.txt).
 You can reuse them without attribution. Using the library itself remains subject
 to its own license.
 
