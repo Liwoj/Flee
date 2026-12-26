@@ -37,6 +37,8 @@ sort_commits = "oldest"
 commit_parsers = [
     { field = "merge_commit", pattern = "true", skip = true },
     { field = "breaking", pattern = "true", group = "Breaking changes" },
+    # Despite its feat prefix, #73 only shipped XML documentation for the existing API.
+    { sha = "2799e7cf496759252f0f1f6e3bd7693a0627a41c", group = "Packaging" },
     { message = '(?i)^feat(?:\(|:)', group = "Features" },
     { message = '(?i)^fix(?:\(|:)', group = "Bug fixes" },
     { message = '(?i)^perf(?:\(|:)', group = "Performance" },

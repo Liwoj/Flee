@@ -50,6 +50,15 @@ foreach ($issue in 1,2,3,4,6,7,8,9,10,11,12,13,15,21) {
     Assert-Equal $first.Notes.Contains("[#$issue](https://github.com/Liwoj/Flee/issues/$issue)") $true
 }
 
+# Replay #73 before adding any sample tags. Its feat prefix used to force a minor bump.
+$intelliSense = '2799e7cf496759252f0f1f6e3bd7693a0627a41c'
+$package = Get-SampleProposal -Target $intelliSense
+Assert-Equal $package.Version '2.0.1'
+Assert-Equal (Get-SampleProposal -Target $intelliSense -Bump patch).Version '2.0.1'
+$packaging = $package.Notes -split '\n### ' | Where-Object { $_.StartsWith("Packaging`n") }
+Assert-Equal $packaging.Contains('IntelliSense') $true
+Assert-Equal $packaging.Contains('[#73](https://github.com/Liwoj/Flee/issues/73)') $true
+
 Invoke-SampleGit tag -a v2.0.1 -m stable
 Assert-Equal (Get-SampleProposal).Bump 'none'
 foreach ($type in 'test', 'ci', 'docs', 'build') {
