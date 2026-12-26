@@ -490,6 +490,16 @@ namespace Flee.PublicTypes
         /// <summary>Defines a variable using the supplied value to determine its type.</summary>
         /// <param name="name">A new variable name.</param>
         /// <param name="value">The initial value or a compiled expression to evaluate on demand.</param>
+        /// <remarks>
+        /// An expression variable takes the compiled result type. Each read in another formula
+        /// evaluates the expression in its own context. Pass its evaluated result to store a single value.
+        /// <para>
+        /// To register or replace an expression variable, use an expression returned by
+        /// <see cref="ExpressionContext.CompileDynamic"/> or <see cref="ExpressionContext.CompileGeneric{TResultType}"/>,
+        /// or a clone of one. Custom implementations of <see cref="IExpression"/>, including
+        /// decorators, are unsupported. Use the indexer to replace an existing expression.
+        /// </para>
+        /// </remarks>
         /// <exception cref="ArgumentNullException">The name or value is null.</exception>
         /// <exception cref="ArgumentException">The name is already defined or the value type is inaccessible.</exception>
         public void Add(string name, object value)
@@ -551,9 +561,18 @@ namespace Flee.PublicTypes
         /// <summary>Gets or sets a stored value, defining the variable if necessary on assignment.</summary>
         /// <param name="name">The variable name.</param>
         /// <remarks>
-        /// Reading an expression variable returns the expression itself. Assigning null to an ordinary
-        /// variable resets it to the default for its declared type. New variables and expression
-        /// variables require a non-null value.
+        /// The getter returns the stored expression itself. A formula reading the same variable
+        /// evaluates that expression in its own context.
+        /// <para>
+        /// When defining or replacing an expression variable, use an expression returned by
+        /// <see cref="ExpressionContext.CompileDynamic"/> or <see cref="ExpressionContext.CompileGeneric{TResultType}"/>,
+        /// or a clone of one. Custom implementations of <see cref="IExpression"/>, including
+        /// decorators, are unsupported. A replacement must be compatible with the original definition.
+        /// </para>
+        /// <para>
+        /// Assigning null to an ordinary variable resets it to the default for its declared type.
+        /// New variables and expression variables require a non-null value.
+        /// </para>
         /// </remarks>
         /// <exception cref="ArgumentException">The getter cannot find the variable or the new value is incompatible with its definition.</exception>
         /// <exception cref="ArgumentNullException">A new variable or an expression variable is assigned null.</exception>

@@ -22,6 +22,13 @@
 namespace Flee.PublicTypes
 {
     /// <summary>Exposes the text, context and binding information of a compiled expression.</summary>
+    /// <remarks>
+    /// Use this interface to inspect or clone a compiled expression. For expression variables,
+    /// FleeNext supports results of <see cref="ExpressionContext.CompileDynamic"/> and
+    /// <see cref="ExpressionContext.CompileGeneric{TResultType}"/> and their clones.
+    /// Custom implementations, including decorators around compiled expressions, are unsupported
+    /// when registering or replacing an expression variable.
+    /// </remarks>
     public interface IExpression
     {
         /// <summary>Copies the expression without recompiling it.</summary>
@@ -60,6 +67,11 @@ namespace Flee.PublicTypes
     }
 
     /// <summary>Represents a compiled expression that returns its result as an object.</summary>
+    /// <remarks>
+    /// Use this interface to evaluate the result of <see cref="ExpressionContext.CompileDynamic"/>
+    /// or its clone. For expression variables, use the compiled expression or its clone directly.
+    /// Custom implementations and decorators are unsupported. See <see cref="IExpression"/>.
+    /// </remarks>
     public interface IDynamicExpression : IExpression
     {
         /// <summary>Evaluates the expression with its current owner and variable values.</summary>
@@ -75,6 +87,11 @@ namespace Flee.PublicTypes
 
     /// <summary>Represents a compiled expression with a specified result type.</summary>
     /// <typeparam name="T">The type returned by <see cref="Evaluate"/>.</typeparam>
+    /// <remarks>
+    /// Use this interface to evaluate the result of <see cref="ExpressionContext.CompileGeneric{TResultType}"/>
+    /// or its clone. For expression variables, use the compiled expression or its clone directly.
+    /// Custom implementations and decorators are unsupported. See <see cref="IExpression"/>.
+    /// </remarks>
     public interface IGenericExpression<T> : IExpression
     {
         /// <summary>Evaluates the expression with its current owner and variable values.</summary>

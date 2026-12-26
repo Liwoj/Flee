@@ -45,6 +45,57 @@ public class VariableExamplesTests
         Assert.That(v["available"], Is.EqualTo(7));
     }
 
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    public void ExpressionVariablesReadTheirOwnInputsAndAllowReplacement(bool generic, bool clone)
+    {
+        var inputs = new ExpressionContext();
+        inputs.Variables["units"] = 2;
+        IExpression Compile(string formula)
+        {
+            IExpression expression = generic
+                ? inputs.CompileGeneric<decimal>(formula)
+                : inputs.CompileDynamic(formula);
+            return clone ? expression.Clone() : expression;
+        }
+
+        var context = new ExpressionContext();
+        var subtotal = Compile("units * 12m");
+        context.Variables.Add("subtotal", subtotal);
+        var total = context.CompileGeneric<decimal>("subtotal + 5m");
+        Assert.That(total.Evaluate(), Is.EqualTo(29m));
+
+        subtotal.Context.Variables["units"] = 3;
+        Assert.That(context.Variables["subtotal"], Is.SameAs(subtotal));
+        Assert.That(context.Variables.GetVariableType("subtotal"), Is.EqualTo(typeof(decimal)));
+        Assert.That(context.CompileDynamic("subtotal").Evaluate(), Is.EqualTo(36m));
+        Assert.That(total.Evaluate(), Is.EqualTo(41m));
+
+        var replacement = Compile("10m");
+        context.Variables["subtotal"] = replacement;
+        Assert.That(context.Variables["subtotal"], Is.SameAs(replacement));
+        Assert.That(total.Evaluate(), Is.EqualTo(15m));
+    }
+
+    [Test]
+    public void OnlyTheExpressionIsReevaluatedOnEveryRead()
+    {
+        var counter = new FormulaExamples.CalculationModels.Counter();
+        var context = new ExpressionContext(counter);
+        var item = context.CompileGeneric<int>("Read()");
+        context.Variables["item"] = item;
+        Assert.That(context.Variables["item"], Is.SameAs(item));
+        Assert.That(counter.Calls, Is.Zero);
+
+        context.Variables["saved"] = item.Evaluate();
+        var total = context.CompileGeneric<int>("item + item + saved + saved");
+        Assert.That(counter.Calls, Is.EqualTo(1));
+        Assert.That(total.Evaluate(), Is.EqualTo(20));
+        Assert.That(counter.Calls, Is.EqualTo(3));
+    }
+
     [Test]
     public void AssignmentCompatibility()
     {
