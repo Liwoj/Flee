@@ -13,9 +13,10 @@ to `master`. Summarize the change and how you verified it in the PR.
   that scope, disable auto-merge and return the PR to draft before pushing.
 
 Keep the branch up to date with `master`, resolve review conversations and
-let all required CI checks pass. Prefer **Rebase and merge** to preserve
-individual commits. Use **Squash and merge** only for a single logical change
-and check the final commit message against the rules below.
+let all required CI checks pass. Prefer **Rebase and merge** for routine fixes.
+Use **Create a merge commit** to preserve the original commit IDs or mark
+the PR boundary in history. Squash merging is disabled because release
+versioning and notes depend on individual commit messages.
 
 # Commits and release notes
 
@@ -28,8 +29,8 @@ explain the migration in a `BREAKING CHANGE:` footer.
   Write one sentence in English with a concrete example when useful. Omit it when
   the subject already works for users or the change is internal.
 - Keep issue links separate. Use one `Fixes #N` per resolved issue and `Refs #N`
-  for related work. Use full URLs for upstream issues. Preserve these lines and
-  the release note in squash commits. Merge commits are ignored.
+  for related work. Use full URLs for upstream issues. Keep these lines and
+  the release note on the relevant commit. Merge commits are ignored.
 - Separate the footer block from the subject or body with a blank line.
 
 ```text
