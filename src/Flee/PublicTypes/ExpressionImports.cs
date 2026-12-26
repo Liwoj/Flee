@@ -238,6 +238,12 @@ namespace Flee.PublicTypes
         /// Imports the public static members of built-in types under their expression names, such as
         /// <c>int.MaxValue</c>.
         /// </summary>
+        /// <remarks>
+        /// In trimmed applications targeting .NET 5 or later, calling this method preserves public
+        /// methods, fields and properties of the built-in types. Ordinary numeric casts and decimal
+        /// arithmetic work without this import. Preserve members of separately imported types
+        /// that are accessed only through expression text.
+        /// </remarks>
 #if NET5_0_OR_GREATER
         [DynamicDependency(BuiltinMembers, typeof(bool))]
         [DynamicDependency(BuiltinMembers, typeof(byte))]

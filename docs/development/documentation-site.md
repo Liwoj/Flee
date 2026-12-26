@@ -250,7 +250,11 @@ with `Flee.csproj`. For each application TFM in `applications`, record the
 selected build and the operating systems covered by the CI test job.
 NUnit checks the nearest build with NuGet's framework reducer and runs
 [DeploymentCheck.cs](../examples/csharp/Reference/DeploymentCheck.cs).
-The site checks coverage against the test matrix in
+The Windows .NET 10 [consumer check](../../test/Test-Consumer.ps1) publishes
+the same class with each of the two entry points in `examples/csharp/Reference/`.
+Keep the publishes separate so preserving all of `Math` cannot mask a missing
+overload in the narrower example. The site compares both rendered snippets
+with those source files and checks coverage against the test matrix in
 [ci.yml](../../.github/workflows/ci.yml). Keep one-off publish results
 separate from that matrix and repeat them before changing the deployment
 guidance.

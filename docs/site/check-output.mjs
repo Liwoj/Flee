@@ -276,10 +276,15 @@ for (const target of info.targets) {
 }
 const runtime = pages.get(base.pathname + 'reference/runtime/');
 const deployment = readFileSync('../examples/csharp/Reference/DeploymentCheck.cs', 'utf8');
+const compact = code => code.replace(/\s+/g, '');
 for (const region of ['Identity', 'Verify']) {
   const source = deployment.split('#region ' + region)[1].split('#endregion')[0].trim();
-  const compact = code => code.replace(/\s+/g, '');
   assert(runtime.samples.some(code => compact(code).includes(compact(source))), 'Missing deployment example ' + region);
+}
+
+for (const name of ['TrimmedMath', 'TrimmedRound']) {
+  const entry = readFileSync('../examples/csharp/Reference/' + name + '.cs', 'utf8');
+  assert(runtime.samples.some(code => compact(code) === compact(entry)), 'Missing trimmed entry point ' + name);
 }
 
 // Check all command variants even when only one site variant is built.
