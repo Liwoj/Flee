@@ -3,6 +3,7 @@ title: Validate a rule before activation
 description: Compile an inventory rule, check representative orders and keep the active revision if validation fails.
 ---
 
+import ErrorLink from '@components/ErrorLink.astro';
 import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/Cookbook/RuleValidation.cs?raw';
 import data from '@examples/csharp/Cookbook/validation.json';
@@ -64,7 +65,7 @@ catch (ExpressionCompileException error)
     ))}
     {data.checks.map(row => (
       <tr><td>—</td><td>{row.formula ? <code>{row.formula}</code> : 'Empty string'}</td>
-        <td><code>{row.reason}</code></td></tr>
+        <td>{row.reason === 'Success' ? row.reason : <ErrorLink name={row.reason} />}</td></tr>
     ))}
   </tbody>
 </table>
@@ -96,7 +97,7 @@ or an exception. The sample's `Validate` method stops at the first failure.
       <tr><td>{row.stock}</td><td>{row.requested}</td><td>{String(row.expected)}</td>
         {data.candidates.map(({id}) => {
           const result = Object.entries(row.results).find(([key]) => key === id)?.[1];
-          return <td>{result === String(row.expected) ? result : <strong style="color: var(--sl-color-red-high)">✗ {result}</strong>}</td>;
+          return <td>{result === String(row.expected) ? result : <strong style="color: var(--sl-color-red-high)">✗ {result?.endsWith('Exception') ? <ErrorLink name={result} /> : result}</strong>}</td>;
         })}
       </tr>
     ))}

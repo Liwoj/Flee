@@ -3,6 +3,7 @@ title: Variables
 description: Compile a rule with known input types, then supply fresh values each time you evaluate it.
 ---
 
+import ErrorLink from '@components/ErrorLink.astro';
 import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/DeveloperGuide/Inventory.cs?raw';
 import checks from '@examples/csharp/DeveloperGuide/StockChecks.cs?raw';
@@ -120,7 +121,7 @@ follow separate rules.
   <tbody>
     {assignments.map(row => (
       <tr><td><code>{row.type}</code></td><td><code>{row.value}</code></td>
-        <td>{row.accepted ? 'Accepted' : 'ArgumentException'}</td></tr>
+        <td>{row.accepted ? 'Accepted' : <ErrorLink name="ArgumentException" />}</td></tr>
     ))}
   </tbody>
 </table>

@@ -92,7 +92,8 @@ public record Settings(string? Culture = null, string[]? Imports = null,
 }
 
 public record Example(string Expression, JsonElement Result, string? Type,
-    string? CompileError, string? EvaluationError, string? Tolerance, string? Operation);
+    string? CompileError, string? EvaluationError, string? Tolerance, string? Operation,
+    string? IndexMeaning = null);
 public record CSharpResult(string? Type, string? Result, string? EvaluationError);
 public record Group(Settings? Context, Example[] Examples, CSharpResult? Csharp);
 public record TableRow(Dictionary<string, string?> Values, JsonElement Result);
@@ -156,6 +157,25 @@ public class Examples
         var headings = File.ReadLines(path).Where(line => line.StartsWith("### ", StringComparison.Ordinal))
             .Select(line => line[4..]).ToArray();
         Assert.That(headings, Is.SupersetOf(Enum.GetNames<CompileExceptionReason>()));
+    }
+
+    [Test]
+    public void ErrorIndexHasOneExamplePerReasonAndRuntimeException()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Examples", "diagnostics.json");
+        var document = JsonSerializer.Deserialize<Document>(File.ReadAllText(path), Json)!;
+        var examples = document.Groups!.Values.SelectMany(group => group.Examples).ToArray();
+        var indexed = examples.Where(item => item.IndexMeaning != null).ToArray();
+        foreach (var item in indexed)
+        {
+            Assert.That(item.IndexMeaning, Is.Not.Null.And.Not.WhiteSpace, item.Expression);
+            Assert.That(item.CompileError ?? item.EvaluationError, Is.Not.Null, item.Expression);
+        }
+
+        Assert.That(indexed.Select(item => item.CompileError).OfType<string>(),
+            Is.EquivalentTo(Enum.GetNames<CompileExceptionReason>()));
+        Assert.That(indexed.Select(item => item.EvaluationError).OfType<string>(),
+            Is.EquivalentTo(examples.Select(item => item.EvaluationError).OfType<string>().Distinct()));
     }
 
     [TestCase("Alice", true)]
@@ -307,9 +327,25 @@ public class Examples
     [TestCase("Flee.InstallationCheck.dll", "InstallationOutput.txt")]
     public async Task GettingStartedPrintsExpectedOutput(string program, string outputFile)
     {
+        var output = await RunExample(Path.Combine(AppContext.BaseDirectory, program));
+        var expected = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, outputFile));
+        Assert.That(output, Is.EqualTo(expected.ReplaceLineEndings()));
+    }
+
+    [TestCase("Before")]
+    [TestCase("After")]
+    public async Task MigrationMatchesDocumentedResults(string side)
+    {
+        var paths = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "MigrationRunners.txt"));
+        var program = paths.Single(path => Path.GetFileName(path) == $"Flee.Migration.{side}.dll");
+        TestContext.Out.WriteLine(await RunExample(program));
+    }
+
+    private static async Task<string> RunExample(string program)
+    {
         var start = new System.Diagnostics.ProcessStartInfo("dotnet")
         {
-            ArgumentList = { Path.Combine(AppContext.BaseDirectory, program) },
+            ArgumentList = { program },
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false
@@ -329,7 +365,6 @@ public class Examples
         }
         var output = await stdout;
         Assert.That(process.ExitCode, Is.Zero, await stderr);
-        var expected = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, outputFile));
-        Assert.That(output, Is.EqualTo(expected.ReplaceLineEndings()));
+        return output;
     }
 }

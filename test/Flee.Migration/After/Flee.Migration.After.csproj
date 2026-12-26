@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- Switch the default to the exact package once 2.0.1 ships. -->
+    <UseFlee201Source Condition="'$(UseFlee201Source)' == '' and '$(FleeDocumentationVersion)' == ''">true</UseFlee201Source>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Program.cs" />
+    <None Include="../../../docs/examples/migration/flee-2-0-0-to-fleenext-2-0-1.json" Link="migration.json" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../../../src/Flee/Flee.csproj" Condition="'$(UseFlee201Source)' == 'true'" />
+    <PackageReference Include="FleeNext" Version="[2.0.1]" Condition="'$(UseFlee201Source)' != 'true'" />
+  </ItemGroup>
+</Project>

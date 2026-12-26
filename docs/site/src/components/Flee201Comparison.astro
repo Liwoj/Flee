@@ -1,0 +1,59 @@
+---
+import data from '@examples/migration/flee-2-0-0-to-fleenext-2-0-1.json';
+import ErrorLink from './ErrorLink.astro';
+
+interface Props { group: keyof typeof data.groups }
+type Outcome = { result: string; type?: string } | { error: string; stage: string };
+interface Group {
+  variables?: Record<string, { type: string; value: string }>;
+  mathImport?: string;
+  checked?: boolean;
+  examples: {
+    expression: string;
+    action?: string;
+    before: Outcome;
+    after: Outcome;
+    issues?: number[];
+    commits?: string[];
+  }[];
+}
+
+const { group } = Astro.props;
+const selected: Group = data.groups[group];
+const inputs = Object.entries(selected.variables ?? {});
+const repo = 'https://github.com/Liwoj/Flee/';
+const operations = selected.examples.some(row => row.action && row.action !== 'byte');
+---
+{(selected.checked || selected.mathImport || inputs.length > 0) && <ul>
+  {selected.checked && <li><code>Checked = true</code></li>}
+  {selected.mathImport && <li>Import <code>System.Math</code> as <code>{selected.mathImport}</code></li>}
+  {inputs.map(([name, input]) =>
+    <li><code>{name} = {input.value}</code> ({input.type})</li>)}
+</ul>}
+<table>
+  <thead><tr><th>{operations ? 'Operation' : 'Expression'}</th><th>{data.from}</th><th>{data.to}</th><th>Details</th></tr></thead>
+  <tbody>
+    {selected.examples.map(row => (
+      <tr data-migration-group={group}>
+        <td>{operations ? row.expression : <code>{row.expression}</code>}</td>
+        {[row.before, row.after].map(value => (
+          <td>{'error' in value
+            ? <Fragment>{value.stage} · {(value.error === 'ArgumentException' && value.stage !== 'Assign') ||
+              (value.error === 'OverflowException' && value.stage === 'Compile')
+              ? <code>{value.error}</code> : <ErrorLink name={value.error} />}</Fragment>
+            : value.type === 'String'
+              ? <Fragment><code>{JSON.stringify(value.result)}</code> (String, length {value.result.length})</Fragment>
+              : value.result + (value.type ? ' (' + value.type + ')' : '')}</td>
+        ))}
+        <td>
+          {row.issues?.map(issue => <a href={repo + 'issues/' + issue}>#{issue}</a>)}
+          {row.commits?.map(sha => <a href={repo + 'commit/' + sha}>{sha.slice(0, 7)}</a>)}
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+<style>
+  td:last-child a { display: block; }
+  td { overflow-wrap: anywhere; }
+</style>

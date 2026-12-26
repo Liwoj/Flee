@@ -1,0 +1,18 @@
+---
+import schema from '@examples/schemas/expression-examples.schema.json';
+
+interface Props { name: string; batch?: boolean }
+const { name, batch } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const targets: Record<string, string> = {
+  ArgumentException: batch ? 'reference/errors/#batch-loading' : 'reference/errors/#input-assignment',
+  ExpressionCompileException: batch ? 'reference/errors/#batch-loading' : 'reference/errors/#compilation',
+  BatchLoadCompileException: 'reference/errors/#batch-loading',
+  CircularReferenceException: 'calculation-engine/batches/#circular-dependencies',
+};
+const { example, evaluationError } = schema.definitions;
+const known = evaluationError.enum.includes(name) ||
+  example.oneOf.some(item => item.properties.compileError?.enum.includes(name));
+const path = targets[name] ?? (known ? 'language/diagnostics/#' + name.toLowerCase() : undefined);
+---
+{path ? <a href={base + '/' + path}><code>{name}</code></a> : <code>{name}</code>}

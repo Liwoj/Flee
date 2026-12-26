@@ -3,6 +3,7 @@ title: Batch loading
 description: Load formulas in arbitrary order, diagnose failures and validate a replacement before activating it.
 ---
 
+import ErrorLink from '@components/ErrorLink.astro';
 import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/CalculationEngine/OrderBatch.cs?raw';
 import data from '@examples/csharp/CalculationEngine/batch.json';
@@ -160,7 +161,7 @@ and load the batch. The last row uses a fresh loader with no definitions.
       <tr>
         <td>{row.stage}</td>
         <td>{row.name ? <code>{row.name} = {row.expression}</code> : 'None'}</td>
-        <td>{row.error ? <code>{row.error}</code> : 'None'}{row.reason && <div><code>{row.reason}</code></div>}</td>
+        <td>{row.error ? <ErrorLink name={row.error} batch /> : 'None'}{row.reason && <div><ErrorLink name={row.reason} /></div>}</td>
         <td>{row.preserved ? 'Preserved' : 'Cleared'}</td>
       </tr>
     ))}

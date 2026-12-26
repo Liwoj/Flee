@@ -1,0 +1,106 @@
+{
+  "from": "Flee 2.0.0",
+  "to": "FleeNext 2.0.1",
+  "groups": {
+    "unsigned": {
+      "variables": {"n": {"type": "UInt32", "value": "4294967295"}, "b": {"type": "Byte", "value": "2"}},
+      "examples": [
+        {"expression": "n / b", "before": {"result": "0", "type": "UInt32"}, "after": {"result": "2147483647", "type": "UInt32"}, "issues": [30]},
+        {"expression": "(not b) + 0", "before": {"result": "-3", "type": "Int32"}, "after": {"result": "253", "type": "Int32"}, "issues": [47]},
+        {"expression": "cast(-1, ulong)", "before": {"result": "4294967295", "type": "UInt64"}, "after": {"result": "18446744073709551615", "type": "UInt64"}, "issues": [79]},
+        {"expression": "n > b", "before": {"result": "false", "type": "Boolean"}, "after": {"result": "true", "type": "Boolean"}, "issues": [29]},
+        {"expression": "9223372036854775808UL > 0U", "before": {"stage": "Compile", "error": "OverflowException"}, "after": {"result": "true", "type": "Boolean"}, "issues": [10, 29]}
+      ]
+    },
+    "enumOrder": {
+      "variables": {"high": {"type": "Priority", "value": "4294967295"}, "low": {"type": "Priority", "value": "1"}},
+      "examples": [
+        {"expression": "high > low", "before": {"result": "false", "type": "Boolean"}, "after": {"result": "true", "type": "Boolean"}, "issues": [45]}
+      ]
+    },
+    "escapes": {
+      "examples": [
+        {"expression": "\"\\\\u0041\"", "before": {"result": "\\A", "type": "String"}, "after": {"result": "\\u0041", "type": "String"}, "issues": [48]},
+        {"expression": "\"\\u005cn\"", "before": {"result": "\n", "type": "String"}, "after": {"result": "\\n", "type": "String"}, "issues": [48]}
+      ]
+    },
+    "reflected": {
+      "mathImport": "math",
+      "examples": [
+        {"expression": "math.PI.GetType().Name", "before": {"result": "DefaultExpressionOwner", "type": "String"}, "after": {"result": "Double", "type": "String"}, "issues": [4]}
+      ]
+    },
+    "types": {
+      "variables": {"b": {"type": "Byte", "value": "3"}, "ch": {"type": "Char", "value": "A"}, "u": {"type": "UInt16", "value": "1"}},
+      "examples": [
+        {"expression": "b ^ 2", "before": {"result": "9", "type": "Byte"}, "after": {"result": "9", "type": "Int32"}, "issues": [43, 130]},
+        {"expression": "ch + u", "before": {"result": "66", "type": "UInt16"}, "after": {"result": "66", "type": "Int32"}, "issues": [80]},
+        {"expression": "2 ^ 17", "before": {"result": "131072", "type": "Int32"}, "after": {"result": "131072", "type": "Int32"}, "issues": [130]},
+        {"expression": "-0x2147483648", "before": {"result": "-2147483648", "type": "Int32"}, "after": {"result": "-142929835592", "type": "Int64"}, "issues": [32]}
+      ]
+    },
+    "typed": {
+      "variables": {"b": {"type": "Byte", "value": "3"}},
+      "examples": [
+        {"expression": "b ^ 2", "action": "byte", "before": {"result": "9", "type": "Byte"}, "after": {"stage": "Compile", "error": "TypeMismatch"}, "issues": [43]}
+      ]
+    },
+    "day": {
+      "variables": {"color": {"type": "DayOfWeek", "value": "Friday"}},
+      "examples": [
+        {"expression": "-color", "before": {"result": "-5", "type": "DayOfWeek"}, "after": {"stage": "Compile", "error": "TypeMismatch"}, "issues": [83]},
+        {"expression": "-cast(color, int)", "before": {"result": "-5", "type": "Int32"}, "after": {"result": "-5", "type": "Int32"}, "issues": [83]}
+      ]
+    },
+    "literals": {
+      "examples": [
+        {"expression": "1.0E+400", "before": {"result": "Infinity", "type": "Double"}, "after": {"stage": "Compile", "error": "ConstantOverflow"}, "issues": [108]},
+        {"expression": "1.0E+40f", "before": {"result": "Infinity", "type": "Single"}, "after": {"stage": "Compile", "error": "ConstantOverflow"}, "issues": [108]},
+        {"expression": "##24:00:00#", "before": {"result": "24.00:00:00", "type": "TimeSpan"}, "after": {"stage": "Compile", "error": "InvalidFormat"}, "issues": [132]},
+        {"expression": "##1.00:00:00#", "before": {"result": "1.00:00:00", "type": "TimeSpan"}, "after": {"result": "1.00:00:00", "type": "TimeSpan"}, "issues": [132]},
+        {"expression": "##24.00:00:00#", "before": {"result": "24.00:00:00", "type": "TimeSpan"}, "after": {"result": "24.00:00:00", "type": "TimeSpan"}, "issues": [132]}
+      ]
+    },
+    "names": {
+      "variables": {"x": {"type": "Int32", "value": "42"}},
+      "mathImport": "math",
+      "examples": [
+        {"expression": "math.x", "before": {"result": "42", "type": "Int32"}, "after": {"stage": "Compile", "error": "UndefinedName"}, "issues": [93]},
+        {"expression": "x", "before": {"result": "42", "type": "Int32"}, "after": {"result": "42", "type": "Int32"}, "issues": [93]}
+      ]
+    },
+    "checked": {
+      "variables": {"count": {"type": "Int32", "value": "-2147483648"}},
+      "checked": true,
+      "examples": [
+        {"expression": "-count", "before": {"result": "-2147483648", "type": "Int32"}, "after": {"stage": "Evaluate", "error": "OverflowException"}, "issues": [46]},
+        {"expression": "-(-2147483648)", "before": {"result": "-2147483648", "type": "Int32"}, "after": {"stage": "Evaluate", "error": "OverflowException"}, "issues": [74]},
+        {"expression": "-cast(count, long)", "before": {"result": "2147483648", "type": "Int64"}, "after": {"result": "2147483648", "type": "Int64"}, "issues": [46]},
+        {"expression": "cast(70000, char)", "before": {"result": "U+1170", "type": "Char"}, "after": {"stage": "Evaluate", "error": "OverflowException"}, "issues": [42]}
+      ]
+    },
+    "slots": {
+      "examples": [
+        {"expression": "Read count after DefineVariable", "action": "default", "before": {"result": "null"}, "after": {"result": "0", "type": "Int32"}, "issues": [78]},
+        {"expression": "Assign 7m, then evaluate count", "action": "assign", "before": {"stage": "Evaluate", "error": "InvalidCastException"}, "after": {"stage": "Assign", "error": "ArgumentException"}, "issues": [78]},
+        {"expression": "Remove count, add it as Decimal and evaluate the old expression", "action": "replace", "before": {"result": "0", "type": "Int32"}, "after": {"stage": "Evaluate", "error": "ArgumentException"}, "issues": [81]}
+      ]
+    },
+    "pairs": {
+      "variables": {"count": {"type": "Int32", "value": "7"}},
+      "examples": [
+        {"expression": "Contains((\"count\", 8))", "action": "containsPair", "before": {"result": "true", "type": "Boolean"}, "after": {"result": "false", "type": "Boolean"}, "commits": ["053c2bc9b52a184b2859fcdf01f52d5e3cbbc75f"]},
+        {"expression": "Remove((\"count\", 8))", "action": "removePair", "before": {"result": "true", "type": "Boolean"}, "after": {"result": "false", "type": "Boolean"}, "commits": ["053c2bc9b52a184b2859fcdf01f52d5e3cbbc75f"]}
+      ]
+    },
+    "engine": {
+      "examples": [
+        {"expression": "SimpleCalcEngine.AddGeneric<int>(\"a\", \"1 +\")", "action": "simple", "before": {"stage": "Register", "error": "ParserLogException"}, "after": {"stage": "Register", "error": "SyntaxError"}, "issues": [99]},
+        {"expression": "BatchLoader.Add(\"a\", \"1 +\", context)", "action": "batch", "before": {"stage": "Collect", "error": "ParserLogException"}, "after": {"stage": "Collect", "error": "SyntaxError"}, "issues": [99]},
+        {"expression": "CalculationEngine.Add(\"a\", \"a + 1m\", context)", "action": "cycle", "before": {"stage": "Register", "error": "ArgumentException"}, "after": {"stage": "Register", "error": "CircularReferenceException"}, "issues": [103]},
+        {"expression": "CalculationEngine.Recalculate(null)", "action": "nullRoots", "before": {"stage": "Recalculate", "error": "NullReferenceException"}, "after": {"stage": "Recalculate", "error": "ArgumentNullException"}, "issues": [112]},
+        {"expression": "Set SimpleCalcEngine.Context to null, then register a formula", "action": "nullContext", "before": {"stage": "Register", "error": "NullReferenceException"}, "after": {"stage": "Assign", "error": "ArgumentNullException"}, "issues": [112]}
+      ]
+    }
+  }
+}

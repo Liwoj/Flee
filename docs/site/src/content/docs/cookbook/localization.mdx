@@ -3,6 +3,7 @@ title: Load formulas with different separators
 description: Store a rate with its syntax, compile it independently of the server culture and format the result for display.
 ---
 
+import ErrorLink from '@components/ErrorLink.astro';
 import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/Cookbook/LocalizedRate.cs?raw';
 import data from '@examples/csharp/Cookbook/localization.json';
@@ -82,7 +83,7 @@ compilation error.
   <tbody>
     {data.formats.flatMap(stored => data.formats.map(parser => (
       <tr><td>{stored.format}</td><td>{parser.format}</td>
-        <td>{stored.format === parser.format ? 'Success' : 'SyntaxError'}</td></tr>
+        <td>{stored.format === parser.format ? 'Success' : <ErrorLink name="SyntaxError" />}</td></tr>
     )))}
   </tbody>
 </table>

@@ -3,7 +3,7 @@
   "groups": {
     "syntax": {
       "examples": [
-        { "expression": "1 +", "compileError": "SyntaxError" },
+        {"expression": "1 +", "compileError": "SyntaxError", "indexMeaning": "The parser cannot recognize the expression."},
         { "expression": "1 + 2", "result": "3", "type": "Int32" }
       ]
     },
@@ -14,7 +14,7 @@
         ]
       },
       "examples": [
-        { "expression": "sqrt(\"81\")", "compileError": "UndefinedName" },
+        {"expression": "sqrt(\"81\")", "compileError": "UndefinedName", "indexMeaning": "A name is unknown or no overload accepts the supplied arguments."},
         { "expression": "sqrt(81)", "result": "9", "type": "Double" },
         { "expression": "max(2)", "compileError": "UndefinedName" },
         { "expression": "max(2, 5)", "result": "5", "type": "Int32" }
@@ -22,7 +22,7 @@
     },
     "types": {
       "examples": [
-        { "expression": "1.0m + 2.0", "compileError": "TypeMismatch" },
+        {"expression": "1.0m + 2.0", "compileError": "TypeMismatch", "indexMeaning": "An operand, argument or result has an incompatible type."},
         { "expression": "1.0m + 2.0m", "result": "3.0", "type": "Decimal" },
         { "expression": "\"42\" = 42", "compileError": "TypeMismatch" },
         { "expression": "\"42\" = \"42\"", "result": "true", "type": "Boolean" },
@@ -34,19 +34,19 @@
     },
     "cast": {
       "examples": [
-        { "expression": "cast(\"42\", int)", "compileError": "InvalidExplicitCast" },
+        {"expression": "cast(\"42\", int)", "compileError": "InvalidExplicitCast", "indexMeaning": "The requested explicit conversion is unsupported."},
         { "expression": "42", "result": "42", "type": "Int32" }
       ]
     },
     "format": {
       "examples": [
-        { "expression": "##24:00:00#", "compileError": "InvalidFormat" },
+        {"expression": "##24:00:00#", "compileError": "InvalidFormat", "indexMeaning": "A literal has an invalid format or component value."},
         { "expression": "##1.00:00:00#", "result": "1.00:00:00", "type": "TimeSpan" }
       ]
     },
     "constant": {
       "examples": [
-        { "expression": "18446744073709551616UL", "compileError": "ConstantOverflow" },
+        {"expression": "18446744073709551616UL", "compileError": "ConstantOverflow", "indexMeaning": "A literal exceeds the range of its type."},
         { "expression": "18446744073709551615UL", "result": "18446744073709551615", "type": "UInt64" }
       ]
     },
@@ -57,7 +57,7 @@
         ]
       },
       "examples": [
-        { "expression": "abs(1U)", "compileError": "AmbiguousMatch" },
+        {"expression": "abs(1U)", "compileError": "AmbiguousMatch", "indexMeaning": "Multiple candidates match the call equally well."},
         { "expression": "abs(cast(1U, long))", "result": "1", "type": "Int64" }
       ]
     },
@@ -71,7 +71,7 @@
         }
       },
       "examples": [
-        { "expression": "items.Clear()", "compileError": "FunctionHasNoReturnValue" },
+        {"expression": "items.Clear()", "compileError": "FunctionHasNoReturnValue", "indexMeaning": "The selected method returns void."},
         { "expression": "items.Count", "result": "2", "type": "Int32" }
       ]
     },
@@ -82,7 +82,7 @@
       "examples": [
         { "expression": "InternalCost()", "compileError": "UndefinedName" },
         { "expression": "ListPrice()", "result": "12", "type": "Decimal" },
-        { "expression": "pricing.InternalCost()", "compileError": "AccessDenied" },
+        {"expression": "pricing.InternalCost()", "compileError": "AccessDenied", "indexMeaning": "A matching member exists but is inaccessible."},
         { "expression": "pricing.ListPrice()", "result": "12", "type": "Decimal" }
       ]
     },
@@ -96,7 +96,7 @@
         }
       },
       "examples": [
-        { "expression": "10 / n", "evaluationError": "DivideByZeroException" },
+        {"expression": "10 / n", "evaluationError": "DivideByZeroException", "indexMeaning": "An integer or decimal divisor is zero."},
         { "expression": "if(n = 0, 0, 10 / n)", "result": "0", "type": "Int32" }
       ]
     },
@@ -113,7 +113,7 @@
         }
       },
       "examples": [
-        { "expression": "count + 1", "evaluationError": "OverflowException" },
+        {"expression": "count + 1", "evaluationError": "OverflowException", "indexMeaning": "The result exceeds the numeric range in a checked operation."},
         { "expression": "count + 1L", "result": "2147483648", "type": "Int64" }
       ]
     },
@@ -127,7 +127,7 @@
         }
       },
       "examples": [
-        { "expression": "name.Length", "evaluationError": "NullReferenceException" },
+        {"expression": "name.Length", "evaluationError": "NullReferenceException", "indexMeaning": "The receiver of a member access is null."},
         { "expression": "if(name = null, 0, name.Length)", "result": "0", "type": "Int32" }
       ]
     },
@@ -145,7 +145,7 @@
         }
       },
       "examples": [
-        { "expression": "scores[i]", "evaluationError": "IndexOutOfRangeException" },
+        {"expression": "scores[i]", "evaluationError": "IndexOutOfRangeException", "indexMeaning": "An array index is outside the array bounds."},
         { "expression": "if(i >= 0 and i < scores.Length, scores[i], 0)", "result": "0", "type": "Int32" }
       ]
     },
@@ -163,7 +163,7 @@
         }
       },
       "examples": [
-        { "expression": "items[i]", "evaluationError": "ArgumentOutOfRangeException" },
+        {"expression": "items[i]", "evaluationError": "ArgumentOutOfRangeException", "indexMeaning": "A list index is negative or at least the list count."},
         { "expression": "if(i >= 0 and i < items.Count, items[i], \"missing\")", "result": "missing", "type": "String" }
       ]
     },
@@ -181,7 +181,7 @@
         }
       },
       "examples": [
-        { "expression": "prices[key]", "evaluationError": "KeyNotFoundException" },
+        {"expression": "prices[key]", "evaluationError": "KeyNotFoundException", "indexMeaning": "The requested dictionary key is missing."},
         { "expression": "if(key in prices, prices[key], 0)", "result": "0", "type": "Int32" }
       ]
     },

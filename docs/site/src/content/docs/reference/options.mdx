@@ -1,0 +1,225 @@
+---
+title: Expression and parser options
+description: Look up property types, defaults and when to rebuild the parser or recompile a formula.
+---
+
+import OptionDetails from '@components/OptionDetails.astro';
+import OptionTable from '@components/OptionTable.astro';
+import Examples from '@components/Examples.astro';
+import settings from '@examples/language/settings.json';
+import culture from '@examples/language/culture.json';
+
+These defaults apply to a new `ExpressionContext`. Select a property for
+its effect on compilation or evaluation.
+
+## Expression options at a glance
+
+Use `context.Options` to configure name lookup, types and code generation.
+
+<OptionTable group="ExpressionOptions" />
+
+## Parser options at a glance
+
+Use `context.ParserOptions` to override individual syntax rules. The
+culture-dependent defaults below come from [ParseCulture](#parseculture).
+
+<OptionTable group="ExpressionParserOptions" />
+
+## When changes take effect
+
+| Change | Call `RecreateParser()`? | Next step |
+| --- | --- | --- |
+| Create a context | No | Configure it, register inputs and compile |
+| Assign `ParseCulture` | No, it rebuilds automatically | Reapply any overrides before compiling |
+| Change `DecimalSeparator`, `FunctionArgumentSeparator` or `RequireDigitsBeforeDecimalPoint` | Yes, once after the last edit | Compile again |
+| Change only `DateTimeFormat` | No | Compile again |
+| Change `CaseSensitive` | No | Register variables again and recompile |
+| Change another expression option such as `Checked` | No | Compile again |
+| Assign a compatible value to an existing variable | No | Call `Evaluate()` again |
+
+Previously compiled expressions keep their compiled code and still read
+shared inputs. Keep settings stable during [concurrent use](../../developer-guide/reuse/#thread-safety).
+
+## ExpressionOptions
+
+### CaseSensitive
+
+<OptionDetails name="CaseSensitive" />
+
+Set `context.Options.CaseSensitive = true;` before registering variables.
+
+:::caution[Set the naming policy first]
+Changing its value currently [clears the variable collection](../../developer-guide/configuration/#expression-options).
+An existing expression can then silently read a default value.
+:::
+
+| What is being compared? | What controls the comparison? |
+| --- | --- |
+| An identifier such as `price` or `Price` | [CaseSensitive](../../language/settings/#casesensitive) |
+| String values in `"abc" = "ABC"` | [StringComparison](#stringcomparison) |
+| Strings inside an imported method or a [callback](../../developer-guide/callbacks/) | Application code |
+| Names registered in a calculation engine | The [engine's lookup rules](../../calculation-engine/simple/#name-resolution-and-case-sensitivity) |
+
+### Checked
+
+<OptionDetails name="Checked" />
+
+```csharp
+context.Options.Checked = true;
+context.Variables["count"] = int.MaxValue;
+var next = context.CompileGeneric<int>("count + 1");
+next.Evaluate(); // Throws OverflowException
+```
+
+Enables overflow checks for supported integer operations and numeric
+[conversions](../../language/conversions/). An [overflow](../../language/diagnostics/#overflowexception)
+can depend on the input at evaluation. An out-of-range literal can fail
+during compilation with [`ConstantOverflow`](../../language/diagnostics/#constantoverflow)
+even with checks disabled. See [arithmetic overflow](../../language/arithmetic/#arithmetic-overflow).
+
+### EmitToAssembly
+
+<OptionDetails name="EmitToAssembly" />
+
+```csharp
+context.Options.EmitToAssembly = true;
+```
+
+Compilation also emits the expression into a run-only dynamic assembly
+in memory. Leave this off for normal evaluation. It writes no DLL to
+disk. [Native AOT](../runtime/#native-aot) remains unsupported
+because FleeNext generates IL when it compiles a formula.
+To reuse formulas across restarts, [store their text and configuration](../../developer-guide/configuration/#store-expressions-with-their-configuration).
+
+### IntegersAsDoubles
+
+<OptionDetails name="IntegersAsDoubles" />
+
+Enabling this option makes unsuffixed base-10 integer literals such as
+`7` compile as `Double`. In `7 / 2` the result changes from 3 to 3.5.
+Hexadecimal literals, explicit integer suffixes and [declared variable types](../../language/settings/#integersasdoubles)
+keep their usual meaning. See the [combined example](#realliteraldatatype).
+
+### OwnerMemberAccess
+
+<OptionDetails name="OwnerMemberAccess" />
+
+Sets the default member visibility on the owner type and its derived
+types. An explicit `ExpressionOwnerMemberAccessAttribute` on a member
+takes precedence. Review the [access matrix](../../developer-guide/owners/#control-member-access)
+before widening access.
+
+### ParseCulture
+
+<OptionDetails name="ParseCulture" />
+
+The context starts with the current culture at creation. Assigning a
+culture, even the same one again, resets these three properties and
+automatically rebuilds the parser.
+
+| Source on `CultureInfo` | Property on `ParserOptions` | Invariant value |
+| --- | --- | --- |
+| `NumberFormat.NumberDecimalSeparator` | [DecimalSeparator](#decimalseparator) | `.` |
+| `TextInfo.ListSeparator` | [FunctionArgumentSeparator](#functionargumentseparator) | `,` |
+| `DateTimeFormat.ShortDatePattern` | [DateTimeFormat](#datetimeformat) | `MM/dd/yyyy` |
+
+`RequireDigitsBeforeDecimalPoint` stays unchanged. Assigning `null`
+throws `ArgumentNullException`. Each separator must be a single character
+or assignment throws `FormatException`.
+
+### RealLiteralDataType
+
+<OptionDetails name="RealLiteralDataType" />
+
+Selects `Double`, `Single` or `Decimal` for unsuffixed real literals.
+[Explicit suffixes](../../language/literals/#numeric-suffixes) take precedence.
+
+```csharp
+context.Options.IntegersAsDoubles = true;
+context.Options.RealLiteralDataType = RealLiteralDataType.Decimal;
+```
+
+With these settings, `7 + 0.5` mixes `Double` and `Decimal`. Writing
+`7.0 + 0.5` makes both operands decimal.
+
+<Examples group={settings.groups.mixedLiterals} />
+
+### ResultType
+
+<OptionDetails name="ResultType" />
+
+By default, `CompileDynamic` infers the result type. Set
+`context.Options.ResultType = typeof(double);` to require an implicit
+conversion of the final result. Integer division still happens first,
+so `7 / 2` yields 3 as a `Double`. [`CompileGeneric<T>`](../../developer-guide/compilation/#result-type-conversion)
+uses `T` instead.
+
+The initial value is `null`, but assigning `null` throws
+`ArgumentNullException`. Use a fresh context to restore inference.
+
+### StringComparison
+
+<OptionDetails name="StringComparison" />
+
+Controls [comparisons of string values](../../language/settings/#stringcomparison)
+inside formulas. For example, `StringComparison.OrdinalIgnoreCase` makes
+`"abc" = "ABC"` true. See [CaseSensitive](#casesensitive) for identifier lookup.
+
+## ExpressionParserOptions
+
+### DateTimeFormat
+
+<OptionDetails name="DateTimeFormat" />
+
+Sets the exact pattern for [date literals](../../language/culture/#dates).
+The compiler reads the pattern on the next compilation. Month names
+follow invariant culture even when the pattern comes from another culture.
+
+<Examples group={culture.groups.monthNames} />
+
+### DecimalSeparator
+
+<OptionDetails name="DecimalSeparator" />
+
+Separates the fractional part of a number. Choose a different character
+for arguments. Otherwise the same [sequence of digits](../../language/culture/#the-same-expression-can-mean-different-things)
+may represent a different number of arguments.
+
+### FunctionArgumentSeparator
+
+<OptionDetails name="FunctionArgumentSeparator" />
+
+Separates arguments in calls, `if`, `cast`, lists after `in` and custom
+indexers with multiple parameters. With a decimal comma and a semicolon
+as the argument separator, write `if(true; 1,5m; 0m)`. For a C# indexer
+declared as `this[int row, int column]`, write `matrix[row; column]`.
+
+### RequireDigitsBeforeDecimalPoint
+
+<OptionDetails name="RequireDigitsBeforeDecimalPoint" />
+
+Set this to `true` to require `0.5` instead of allowing `.5` with a
+decimal point. [Compare both settings](../../language/settings/#requiredigitsbeforedecimalpoint).
+
+## Applying parser changes
+
+### RecreateParser
+
+Set the culture first. If you then override either separator or the
+leading-digit rule, rebuild once before compiling.
+
+```csharp
+context.Options.ParseCulture = CultureInfo.InvariantCulture;
+context.ParserOptions.DecimalSeparator = ',';
+context.ParserOptions.FunctionArgumentSeparator = ';';
+context.ParserOptions.RecreateParser();
+var price = context.CompileGeneric<decimal>("if(true; 1,5m; 0m)");
+```
+
+See the [before and after example](../../developer-guide/configuration/#recreate-the-parser).
+
+## Related topics
+
+- [Configuring a context](../../developer-guide/configuration/) shows a reusable factory.
+- [Language settings](../../language/settings/) compares results under different settings.
+- [Load formulas with different separators](../../cookbook/localization/) covers stored formulas.

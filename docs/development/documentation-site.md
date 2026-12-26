@@ -29,6 +29,32 @@ For a documentation-only correction, start from the revision for the published
 version, apply the correction and verify it against the same package.
 Preserve the release tag. Carry the correction forward where applicable.
 
+### Migration guides
+
+Keep one page per upgrade path in `docs/site/src/content/docs/migration/`.
+The sidebar lists those pages automatically. Include the source and target
+products and versions in the title, sidebar label and URL. Pin package
+examples to that target independently of `PUBLIC_FLEE_VERSION`. Scope
+compatibility statements to the releases they describe.
+
+For a new major version, add a separate guide for its breaking changes.
+Keep historical comparisons tied to the versions tested. The
+[2.0.1 examples](../examples/migration/flee-2-0-0-to-fleenext-2-0-1.json)
+supply the web tables and both [migration runners](../../test/Flee.Migration/Program.cs).
+Each row needs expected results or failures for both versions, plus
+`issues` (positive issue numbers) or `commits` (full lowercase hashes).
+Verify the references on GitHub when adding them. The site checks the
+rendered links offline. Use an `action` for operations beyond dynamic
+compilation and add its implementation to the shared runner.
+
+The documentation tests launch separate processes for the two assemblies
+named `Flee.dll`. Before publication the target uses this branch by default.
+A package verification run selects exactly FleeNext 2.0.1 for this guide,
+independently of the site's version. **When 2.0.1 ships**, change the
+default in [the target project](../../test/Flee.Migration/After/Flee.Migration.After.csproj)
+to the pinned package before developing a later release. To exercise that
+path explicitly, use `-p:UseFlee201Source=false` once the package is available.
+
 ## Verify examples
 
 Use the .NET 10 SDK or a compatible later SDK and the .NET 10 runtime.
@@ -114,6 +140,12 @@ expression immediately before its successful alternative in the same
 group. Both run against the same input definitions and settings. The site
 rejects incomplete or reversed pairs.
 
+In [diagnostics.json](../examples/language/diagnostics.json), add a short
+`indexMeaning` to exactly one failing example per compiler reason and per
+documented runtime exception. This selects the example for the
+[error index](../site/src/content/docs/reference/errors.mdx) regardless of
+group order. The index uses the same inputs and settings as the test.
+
 Keep the error names as level-three headings. NUnit checks the compilation
 reasons against these headings. The site checks rendered anchors for all
 errors and settings in the expression schema, including the culture setting
@@ -143,7 +175,14 @@ The Getting Started tests run the installation check and the shipping
 example as separate console programs. Each program links the exact source
 shown on its page. The tests compare invariant output with the displayed
 text files. Keep [package metadata](../examples/package-info.json) aligned
-with `Flee.csproj` and review runtime coverage when the CI matrix changes.
+with `Flee.csproj`. For each application TFM in `applications`, record the
+selected build and the operating systems covered by the CI test job.
+NUnit checks the nearest build with NuGet's framework reducer and runs
+[DeploymentCheck.cs](../examples/csharp/Reference/DeploymentCheck.cs).
+The site checks coverage against the test matrix in
+[ci.yml](../../.github/workflows/ci.yml). Keep one-off publish results
+separate from that matrix and repeat them before changing the deployment
+guidance.
 The site checks installation commands for development and release versions
 and verifies the selected variant in the rendered pages.
 

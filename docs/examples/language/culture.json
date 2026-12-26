@@ -121,6 +121,13 @@
         { "expression": "max(1;2)", "result": "2", "type": "Int32" }
       ]
     },
+    "monthNames": {
+      "context": { "culture": "cs-CZ", "parserOptions": { "dateTimeFormat": "dd MMMM yyyy" } },
+      "examples": [
+        { "expression": "#01 January 2026#.Month", "result": "1", "type": "Int32" },
+        { "expression": "#01 ledna 2026#.Month", "compileError": "InvalidFormat" }
+      ]
+    },
     "month": {
       "context": {
         "parserOptions": {

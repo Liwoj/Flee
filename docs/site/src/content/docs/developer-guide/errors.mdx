@@ -3,10 +3,13 @@ title: Handling errors
 description: Classify compilation failures, handle bad inputs and reuse a shipping rule after an evaluation fails.
 ---
 
+import ErrorLink from '@components/ErrorLink.astro';
 import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/DeveloperGuide/Errors.cs?raw';
 import rows from '@examples/csharp/DeveloperGuide/errors.json';
 import { region } from '../../../region';
+
+For a specific error, look it up in the [error index](../../reference/errors/).
 
 ## Identify the failure stage
 
@@ -72,7 +75,8 @@ The table uses `ShippingRule`, which requires an `int` result. Even
   <tbody>
     {rows.map(row => (
       <tr><td><code>{row.expression}</code></td><td>{row.boxes ?? '—'}</td>
-        <td>{row.compilation}</td><td>{row.evaluation ?? '—'}</td></tr>
+        <td>{row.compilation === 'Success' ? row.compilation : <ErrorLink name={row.compilation} />}</td>
+        <td>{row.evaluation?.endsWith('Exception') ? <ErrorLink name={row.evaluation} /> : (row.evaluation ?? '—')}</td></tr>
     ))}
   </tbody>
 </table>

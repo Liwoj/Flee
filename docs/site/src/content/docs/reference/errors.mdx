@@ -1,0 +1,100 @@
+---
+title: Error index
+description: Look up a compiler reason or exception by failure stage and see which expression and inputs triggered it.
+---
+
+import ErrorIndex from '@components/ErrorIndex.astro';
+
+## Find the failure stage
+
+Start with the call that threw. Select a reason or exception in the
+compilation and evaluation tables for the full example and possible changes.
+
+| Operation | What to look for |
+| --- | --- |
+| [Configure a context](#configuration) | `ArgumentNullException`, `FormatException`, `AmbiguousMatchException` |
+| [Assign an input](#input-assignment) | `ArgumentException` |
+| [Compile a formula](#compilation) | `ExpressionCompileException.Reason` |
+| [Evaluate a formula](#evaluation) | The runtime exception and current inputs |
+| [Call application code](#exceptions-from-application-code) | An exception from a resolver, callback or member |
+| [Load a batch](#batch-loading) | The failing stage, atom name and inner exception, if available |
+
+If no exception was thrown, see [unexpected results](../../language/diagnostics/#unexpected-results).
+
+## Configuration
+
+| Exception | Example |
+| --- | --- |
+| `ArgumentNullException` | Assigning `null` to [ResultType](../options/#resulttype) or [ParseCulture](../options/#parseculture) |
+| `FormatException` | Assigning a [culture](../options/#parseculture) with a multi-character decimal or list separator |
+| `AmbiguousMatchException` | [Importing an overloaded method by name](../../developer-guide/imports/#import-individual-methods-and-overloads) |
+
+## Input assignment
+
+An incompatible value can throw `ArgumentException` when you set
+`context.Variables[name]`, before the next evaluation. For a variable
+declared as `int`, supply `7` instead of `7m`. If the type itself must
+change, [update the input contract](../../developer-guide/variables/#declared-types-and-assignment-compatibility)
+and recompile.
+
+## Compilation
+
+For formula errors from `CompileGeneric<T>` or `CompileDynamic`, inspect
+`ExpressionCompileException.Reason`. The table lists every
+`CompileExceptionReason` value. Message text can vary by language.
+
+<ErrorIndex stage="compileError" />
+
+The requested result type also matters. `12 / 2.0` yields a `Double`
+with dynamic type inference. Requesting `Int32` produces
+[`TypeMismatch`](../../language/diagnostics/#typemismatch).
+
+## Evaluation
+
+`Evaluate()` runs with the current inputs. The same compiled expression
+can succeed for one order and fail for another. These examples cover
+common runtime failures. Application code can throw other exceptions.
+
+<ErrorIndex stage="evaluationError" />
+
+## Commonly confused errors
+
+| Identifiers | How to tell them apart |
+| --- | --- |
+| [UndefinedName](../../language/diagnostics/#undefinedname) and [TypeMismatch](../../language/diagnostics/#typemismatch) | With `System.Math` imported, `sqrt("81")` finds no matching overload. In `1.0m + 2.0`, the operands have incompatible numeric types. |
+| [UndefinedName](../../language/diagnostics/#undefinedname) and [AccessDenied](../../language/diagnostics/#accessdenied) | In the pricing example, implicit owner lookup skips the hidden `InternalCost()`. Explicit lookup through `pricing.InternalCost()` finds the member and denies access. |
+| [ConstantOverflow](../../language/diagnostics/#constantoverflow) and [OverflowException](../../language/diagnostics/#overflowexception) | An out-of-range literal fails at compilation. [Checked arithmetic](../options/#checked) can overflow during evaluation with valid inputs. |
+| [AmbiguousMatch](../../language/diagnostics/#ambiguousmatch) and [AmbiguousMatchException](../../developer-guide/imports/#import-individual-methods-and-overloads) | The first is a compiler reason for a formula. The second is a .NET reflection exception that can occur when registering an import. |
+
+## Exceptions from application code
+
+An application exception can reach the caller directly. A catch for
+`ExpressionCompileException` alone can miss an exception thrown by
+a resolver during compilation.
+
+| Application code | Call that can throw |
+| --- | --- |
+| `ResolveVariableType`, `ResolveFunction` | `CompileGeneric<T>()` or `CompileDynamic()` |
+| `ResolveVariableValue`, `InvokeFunction` | `Evaluate()` |
+| Imported method, owner method or property getter | `Evaluate()` |
+
+See [handling application exceptions in C#](../../developer-guide/errors/#exceptions-from-application-code).
+
+## Batch loading
+
+| Operation | Failure |
+| --- | --- |
+| Collect definitions with `BatchLoader.Add()` | `ExpressionCompileException` for invalid syntax or `ArgumentException` for a duplicate name |
+| Order dependencies | [CircularReferenceException](../../calculation-engine/batches/#circular-dependencies) |
+| Compile during `CalculationEngine.BatchLoad()` | `BatchLoadCompileException`. Inspect `AtomName`, `ExpressionText` and the inner `ExpressionCompileException`. |
+| Evaluate initial values | The runtime exception propagates directly. |
+
+Collection and dependency ordering failures leave the old graph intact.
+After ordering, the engine clears the old graph. A later failure does
+not restore it. See [handling batch failures](../../calculation-engine/batches/#handle-loading-failures).
+
+## Related topics
+
+- [Handling errors](../../developer-guide/errors/) covers C# exception handling and logging.
+- [Diagnostics](../../language/diagnostics/) pairs failing expressions with working alternatives.
+- [Troubleshooting checklist](../../language/diagnostics/#troubleshooting-checklist) helps investigate unexpected values.

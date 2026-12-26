@@ -15,20 +15,21 @@ cannot change these settings.
 
 `ParseCulture` supplies the default separators and date pattern.
 Individual parser settings can override those defaults. See
-[configuring a context](../../developer-guide/configuration/) for the C# setup.
+[configuring a context](../../developer-guide/configuration/) for the C# setup
+and the [options reference](../../reference/options/) for types and defaults.
 
-| Property | Default | What it affects |
-| --- | --- | --- |
-| [`Options.CaseSensitive`](#casesensitive) | `false` | Matching names |
-| [`Options.StringComparison`](#stringcomparison) | `Ordinal` | Comparing string values |
-| [`Options.Checked`](#checked) | `false` | Integer overflow |
-| [`Options.IntegersAsDoubles`](#integersasdoubles) | `false` | Plain integer literals |
-| [`Options.RealLiteralDataType`](#realliteraldatatype) | `Double` | Unsuffixed fractional literals |
-| [`Options.ParseCulture`](#parseculture) | Current culture when the context is created | Parsing conventions |
-| [`ParserOptions.DecimalSeparator`](#decimalseparator) | From the culture | Decimal point or comma |
-| [`ParserOptions.FunctionArgumentSeparator`](#functionargumentseparator) | From the culture | Where one argument ends and the next begins |
-| [`ParserOptions.DateTimeFormat`](#datetimeformat) | From the culture | How date literals are read |
-| [`ParserOptions.RequireDigitsBeforeDecimalPoint`](#requiredigitsbeforedecimalpoint) | `false` | Whether a fractional literal needs a leading digit |
+| Property | What it affects |
+| --- | --- |
+| [`Options.CaseSensitive`](#casesensitive) | Matching names |
+| [`Options.StringComparison`](#stringcomparison) | Comparing string values |
+| [`Options.Checked`](#checked) | Integer overflow |
+| [`Options.IntegersAsDoubles`](#integersasdoubles) | Plain integer literals |
+| [`Options.RealLiteralDataType`](#realliteraldatatype) | Unsuffixed fractional literals |
+| [`Options.ParseCulture`](#parseculture) | Parsing conventions |
+| [`ParserOptions.DecimalSeparator`](#decimalseparator) | Decimal point or comma |
+| [`ParserOptions.FunctionArgumentSeparator`](#functionargumentseparator) | Where one argument ends and the next begins |
+| [`ParserOptions.DateTimeFormat`](#datetimeformat) | How date literals are read |
+| [`ParserOptions.RequireDigitsBeforeDecimalPoint`](#requiredigitsbeforedecimalpoint) | Whether a fractional literal needs a leading digit |
 
 ## Names and text
 
@@ -68,7 +69,8 @@ first operand a `Double` under the default real literal setting.
 ### RealLiteralDataType
 
 The columns show the type of each literal. An explicit [suffix](../literals/)
-takes precedence. Here `IntegersAsDoubles` is off.
+takes precedence. Here `IntegersAsDoubles` is off. See what happens
+[when both options change](../../reference/options/#realliteraldatatype).
 
 <CompareExamples mode="types" columns={{
   Double: culture.groups.double, Single: culture.groups.single, Decimal: culture.groups.decimal

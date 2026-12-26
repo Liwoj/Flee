@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Text.Json;
 using Flee.PublicTypes;
 using FormulaExamples;
 using NUnit.Framework;
@@ -8,26 +9,107 @@ namespace Flee.Documentation.Tests;
 
 public class ConfigurationExamplesTests
 {
-    [Test]
-    public void FreshContextDefaults()
+    private record Option(string Name, string Type, string Default);
+
+    [TestCase("en-US")]
+    [TestCase("cs-CZ")]
+    public void ReferenceMatchesPublicPropertiesAndDefaults(string cultureName)
     {
-        var context = new ExpressionContext();
-        var culture = CultureInfo.CurrentCulture;
-        var options = context.Options;
-        var parser = context.ParserOptions;
-        Assert.That(options.ParseCulture, Is.EqualTo(culture));
-        Assert.That(options.Checked, Is.False);
-        Assert.That(options.CaseSensitive, Is.False);
-        Assert.That(options.StringComparison, Is.EqualTo(StringComparison.Ordinal));
-        Assert.That(options.IntegersAsDoubles, Is.False);
-        Assert.That(options.RealLiteralDataType, Is.EqualTo(RealLiteralDataType.Double));
-        Assert.That(options.ResultType, Is.Null);
-        Assert.That(options.OwnerMemberAccess, Is.EqualTo(BindingFlags.Public));
-        Assert.That(options.EmitToAssembly, Is.False);
-        Assert.That(parser.RequireDigitsBeforeDecimalPoint, Is.False);
-        Assert.That(parser.DecimalSeparator.ToString(), Is.EqualTo(culture.NumberFormat.NumberDecimalSeparator));
-        Assert.That(parser.FunctionArgumentSeparator.ToString(), Is.EqualTo(culture.TextInfo.ListSeparator));
-        Assert.That(parser.DateTimeFormat, Is.EqualTo(culture.DateTimeFormat.ShortDatePattern));
+        var tables = JsonSerializer.Deserialize<Dictionary<string, Option[]>>(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "options.json")),
+            new JsonSerializerOptions(JsonSerializerOptions.Strict) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })!;
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            var culture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
+            var context = new ExpressionContext();
+            foreach (object target in new object[] { context.Options, context.ParserOptions })
+            {
+                var type = target.GetType();
+                var properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Public);
+                var rows = tables[type.Name];
+                Assert.That(rows.Select(r => r.Name), Is.EqualTo(properties.Select(p => p.Name).Order(StringComparer.Ordinal)),
+                    $"Missing, extra or unordered properties on {type.Name}");
+                foreach (var row in rows)
+                {
+                    var property = type.GetProperty(row.Name)!;
+                    var label = $"{type.Name}.{row.Name}";
+                    Assert.That(property.PropertyType.Name, Is.EqualTo(row.Type), label);
+                    object? expected = row.Default switch
+                    {
+                        "CultureInfo.CurrentCulture" => culture,
+                        "DateTimeFormat.ShortDatePattern" => culture.DateTimeFormat.ShortDatePattern,
+                        "NumberFormat.NumberDecimalSeparator" => Convert.ToChar(culture.NumberFormat.NumberDecimalSeparator),
+                        "TextInfo.ListSeparator" => Convert.ToChar(culture.TextInfo.ListSeparator),
+                        "null" => null,
+                        "false" => false,
+                        "true" => true,
+                        _ => Enum.Parse(property.PropertyType, row.Default)
+                    };
+                    Assert.That(property.GetValue(target), Is.EqualTo(expected), label);
+                }
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
+    }
+
+    [Test]
+    public void RejectInvalidOptionAssignments()
+    {
+        var options = new ExpressionContext().Options;
+        options.ResultType = typeof(double);
+        Assert.Throws<ArgumentNullException>(() => options.ResultType = null!);
+        Assert.Throws<ArgumentNullException>(() => options.ParseCulture = null!);
+        var invalid = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        invalid.NumberFormat.NumberDecimalSeparator = "..";
+        Assert.Throws<FormatException>(() => options.ParseCulture = invalid);
+        invalid.NumberFormat.NumberDecimalSeparator = ".";
+        invalid.TextInfo.ListSeparator = ",,";
+        Assert.Throws<FormatException>(() => options.ParseCulture = invalid);
+    }
+
+    [Test]
+    public void DateFormatAppliesWithoutRebuildingTheParser()
+    {
+        var c = new ExpressionContext();
+        c.Options.ParseCulture = CultureInfo.InvariantCulture;
+        const string text = "#01/02/2026#.Month";
+        var first = c.CompileGeneric<int>(text);
+        c.ParserOptions.DateTimeFormat = "dd/MM/yyyy";
+        Assert.That(c.CompileGeneric<int>(text).Evaluate(), Is.EqualTo(2));
+        Assert.That(first.Evaluate(), Is.EqualTo(1));
+    }
+
+    public sealed class Matrix
+    {
+        public int this[int row, int column] => row * 10 + column;
+    }
+
+    [Test]
+    public void ParserChangesApplyToNewTokensAfterRecreation()
+    {
+        var c = new ExpressionContext();
+        c.Options.ParseCulture = CultureInfo.InvariantCulture;
+        var parser = c.ParserOptions;
+        c.Variables["matrix"] = new Matrix();
+        c.Variables["row"] = 1;
+        c.Variables["column"] = 2;
+        const string text = "matrix[row; column]";
+        parser.FunctionArgumentSeparator = ';';
+        Assert.That(Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic(text))!.Reason,
+            Is.EqualTo(CompileExceptionReason.SyntaxError));
+        parser.RecreateParser();
+        Assert.That(c.CompileGeneric<int>(text).Evaluate(), Is.EqualTo(12));
+        parser.RequireDigitsBeforeDecimalPoint = true;
+        Assert.That(c.CompileGeneric<double>(".5").Evaluate(), Is.EqualTo(0.5));
+        parser.RecreateParser();
+        Assert.That(Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic(".5"))!.Reason,
+            Is.EqualTo(CompileExceptionReason.SyntaxError));
+        c.Options.ParseCulture = CultureInfo.GetCultureInfo("cs-CZ");
+        Assert.That(parser.RequireDigitsBeforeDecimalPoint, Is.True);
     }
 
     [Test]

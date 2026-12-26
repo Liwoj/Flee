@@ -1,0 +1,168 @@
+---
+title: Runtime support and deployment
+description: Find the Flee.dll selected for an application, check dynamic code support and verify a published deployment.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import info from '@examples/package-info.json';
+import source from '@examples/csharp/Reference/DeploymentCheck.cs?raw';
+import { region } from '../../../region';
+
+## Target frameworks
+
+The FleeNext package contains one `Flee.dll` per target framework.
+This revision builds {info.targets.map(target => target.tfm).join(', ')}.
+NuGet selects a compatible build for each application target. The host
+must also allow [dynamic code generation](#dynamic-code-generation).
+
+## Package selection and runtime coverage
+
+The first column is the application's target framework moniker (TFM).
+The second identifies the folder under `lib/` in the package. The last
+column shows where CI runs the library tests for that application target.
+A dash means there is no dedicated test run for that target.
+
+<table>
+  <thead><tr><th>Application target</th><th>Selected build</th><th>Runtime tests in CI</th></tr></thead>
+  <tbody>
+    {info.applications.map(app => (
+      <tr>
+        <td><code>{app.tfm}</code></td>
+        <td><code>{app.asset}</code></td>
+        <td>{app.tested.join(', ') || '—'}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+For example, .NET Framework 4.8 uses the .NET Standard 2.0 build.
+A .NET 8 application uses the .NET 6 build even though the application
+runs on .NET 8.
+
+After restore, open the application's `obj/project.assets.json`. Under
+`targets`, select the application TFM and, if applicable, the runtime
+identifier. Find the `FleeNext/<version>` entry. For `net8.0`, expect
+these paths in its compile and runtime sections.
+
+```json
+{
+  "compile": { "lib/net6.0/Flee.dll": {} },
+  "runtime": { "lib/net6.0/Flee.dll": {} }
+}
+```
+
+## Identify the loaded assembly
+
+At runtime, call this helper with `Flee.PublicTypes`, `System.Reflection`
+and `System.Runtime.Versioning` in scope.
+
+<Code code={region(source, 'Identity')} lang="csharp" />
+
+For a .NET 10 application, the assembly name starts with
+`Flee, Version=1.0.0.0` and the target framework is
+`.NETCoreApp,Version=v10.0`. The assembly version can stay the same
+across package releases. To establish which package supplied the file,
+check the [dependency graph](../../migration/flee-2-0-0-to-fleenext-2-0-1/#check-the-dependency-graph)
+and the published output.
+
+## Dynamic code generation
+
+FleeNext parses a formula, resolves names and types, emits IL into a
+`DynamicMethod` and creates a delegate. Each `Evaluate()` calls that
+delegate with the current inputs.
+
+On modern .NET, [RuntimeFeature.IsDynamicCodeSupported](https://learn.microsoft.com/en-us/dotnet/api/system.runtime.compilerservices.runtimefeature.isdynamiccodesupported)
+provides an initial check. Even when it returns `true`, compile and run
+a representative formula in the deployed process. This also exercises
+member lookup and access to the types your application exposes.
+
+## Deployment models
+
+| Model | What to verify |
+| --- | --- |
+| Framework-dependent | The installed runtime supports dynamic code generation. |
+| Self-contained | The bundled runtime supports dynamic code on the target platform. |
+| Single-file | Run the published executable with the actual bundling and trimming settings. |
+| Trimmed | Verify all members needed by FleeNext and by the formulas. See [trimming](#trimming). |
+| Native AOT | [Unsupported](#native-aot). |
+| Restricted host | Check dynamic code support and access to application members inside the host. |
+
+The [deployment check](#verify-the-published-application) passed in
+framework-dependent, self-contained and self-contained single-file
+publishes on .NET 10 for Windows x64 with trimming disabled. These
+are individual checks outside the CI matrix above.
+
+## Native AOT
+
+[Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/#limitations-of-native-aot-deployment)
+does not support runtime IL generation through `System.Reflection.Emit`.
+FleeNext has no interpreter fallback. Compiling at startup still requires
+dynamic code. [EmitToAssembly](../options/#emittoassembly) creates an
+in-memory assembly and provides no portable output to distribute from
+another machine.
+
+## Trimming
+
+The trimmer can remove code reached only through reflection. For example,
+the application below sets `Order.Quantity` in C# but reads it only in
+the formula `round(order.Quantity * 12.50m, 2)`. The setter can survive
+while the getter disappears.
+
+A trimmed .NET 10 Windows x64 publish of this example built with warnings.
+At runtime, compilation failed because FleeNext could no longer resolve
+`Quantity`. Preserving the public properties of `Order` with
+`DynamicDependency` allowed lookup to proceed, but compilation then threw
+`MissingMethodException` for a constructor used inside FleeNext.
+
+For example, this attribute on a method called at startup preserves the
+properties of the sample input. It addresses only the first failure.
+
+```csharp
+[System.Diagnostics.CodeAnalysis.DynamicDependency(
+    System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties,
+    typeof(DeploymentCheck.Order))]
+static void Run() => DeploymentCheck.Verify();
+```
+
+Keeping the entire Flee assembly as well still left a missing numeric
+operation in this test. The sample passed after also preserving the
+public methods of `Decimal` and `Math`. Other formulas can reach different
+types and members.
+
+Review [trim warnings](https://learn.microsoft.com/en-us/dotnet/core/deploying/trimming/prepare-libraries-for-trimming)
+for the library, application types and imported methods. Preserving one
+input type alone does not cover the entire formula. Leave trimming
+disabled if you cannot verify all required code paths.
+
+## Verify the published application
+
+Add this check to a .NET 10 console project that references FleeNext.
+Run the published application on the target machine. The check throws
+if dynamic code is unavailable, the formula fails, or either result
+has the wrong value or type.
+
+<Code code={`using System;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using Flee.PublicTypes;
+
+DeploymentCheck.Verify();
+
+public static class DeploymentCheck
+{
+${region(source, 'Verify').split('\n').map(line => line ? '    ' + line : '').join('\n')}
+}`} lang="csharp" />
+
+This checks a property getter, an imported overload of `Math.Round` and
+two evaluations of one compiled expression. Quantities 3 and 5 should
+produce `37.50` and `62.50`, both as `Decimal`.
+
+Then repeat the check with trusted saved formulas, production parser
+settings, imports and input types. Include branches that access different
+members. A successful arithmetic check alone cannot reveal missing members.
+
+## Related topics
+
+- [Installation and requirements](../../getting-started/installation/) covers package installation and a minimal check.
+- [Configuring a context](../../developer-guide/configuration/) shows how to reproduce a formula's settings.
+- [Migrate from Flee 2.0.0 to FleeNext 2.0.1](../../migration/flee-2-0-0-to-fleenext-2-0-1/) covers conflicting DLLs.
