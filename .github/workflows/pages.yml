@@ -59,7 +59,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ fromJSON(steps.select.outputs.selection).version }}
+          VERSION: ${{ steps.select.outputs.version }}
         run: |
           for ($attempt = 1; ; $attempt++) {
             try {
@@ -75,8 +75,8 @@ jobs:
         if: steps.select.outputs.selection
         shell: pwsh
         env:
-          VERSION: ${{ fromJSON(steps.select.outputs.selection).version }}
-          REVISION: ${{ fromJSON(steps.select.outputs.selection).revision }}
+          VERSION: ${{ steps.select.outputs.version }}
+          REVISION: ${{ steps.select.outputs.revision }}
           HASH: ${{ steps.verify.outputs.package_hash }}
         run: |
           git checkout --detach $env:REVISION
@@ -85,8 +85,8 @@ jobs:
       - uses: ./.github/actions/build-docs
         if: steps.select.outputs.selection
         env:
-          PUBLIC_FLEE_VERSION: ${{ fromJSON(steps.select.outputs.selection).version }}
-          PUBLIC_DOCS_REVISION: ${{ fromJSON(steps.select.outputs.selection).revision }}
+          PUBLIC_FLEE_VERSION: ${{ steps.select.outputs.version }}
+          PUBLIC_DOCS_REVISION: ${{ steps.select.outputs.revision }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: steps.select.outputs.selection
         with:
