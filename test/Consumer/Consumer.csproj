@@ -2,8 +2,11 @@
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <TargetFramework>$(ConsumerFramework)</TargetFramework>
+        <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     </PropertyGroup>
     <ItemGroup>
+        <Compile Include="Program.cs" Condition="'$(PublishTrimmed)' != 'true'" />
+        <Compile Include="TrimmedOperators.cs" Condition="'$(PublishTrimmed)' == 'true'" />
         <PackageReference Include="FleeNext" Version="[$(FleeVersion)]" />
     </ItemGroup>
 </Project>

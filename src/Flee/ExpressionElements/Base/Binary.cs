@@ -44,19 +44,17 @@ namespace Flee.ExpressionElements.Base
         /// <summary>
         /// Converts a list of binary elements into a binary tree
         /// </summary>
-        /// <param name="childValues"></param>
-        /// <param name="elementType"></param>
-        /// <returns></returns>
-        public static BinaryExpressionElement CreateElement(IList childValues, Type elementType)
+        public static BinaryExpressionElement CreateElement<TElement>(IList childValues)
+            where TElement : BinaryExpressionElement, new()
         {
-            BinaryExpressionElement firstElement = (BinaryExpressionElement)Activator.CreateInstance(elementType);
+            var firstElement = new TElement();
             firstElement.Configure((ExpressionElement)childValues[0], (ExpressionElement)childValues[2], childValues[1]);
 
             BinaryExpressionElement lastElement = firstElement;
 
             for (int i = 3; i <= childValues.Count - 1; i += 2)
             {
-                BinaryExpressionElement element = (BinaryExpressionElement)Activator.CreateInstance(elementType);
+                var element = new TElement();
                 element.Configure(lastElement, (ExpressionElement)childValues[i + 1], childValues[i]);
                 lastElement = element;
             }

@@ -70,55 +70,55 @@ namespace Flee.Parsing
 
         public override Node ExitXorExpression(Production node)
         {
-            this.AddBinaryOp(node, typeof(XorElement));
+            this.AddBinaryOp<XorElement>(node);
             return node;
         }
 
         public override Node ExitOrExpression(Production node)
         {
-            this.AddBinaryOp(node, typeof(AndOrElement));
+            this.AddBinaryOp<AndOrElement>(node);
             return node;
         }
 
         public override Node ExitAndExpression(Production node)
         {
-            this.AddBinaryOp(node, typeof(AndOrElement));
+            this.AddBinaryOp<AndOrElement>(node);
             return node;
         }
 
         public override Node ExitNotExpression(Production node)
         {
-            this.AddUnaryOp(node, typeof(NotElement));
+            this.AddUnaryOp<NotElement>(node);
             return node;
         }
 
         public override Node ExitCompareExpression(Production node)
         {
-            this.AddBinaryOp(node, typeof(CompareElement));
+            this.AddBinaryOp<CompareElement>(node);
             return node;
         }
 
         public override Node ExitShiftExpression(Production node)
         {
-            this.AddBinaryOp(node, typeof(ShiftElement));
+            this.AddBinaryOp<ShiftElement>(node);
             return node;
         }
 
         public override Node ExitAdditiveExpression(Production node)
         {
-            this.AddBinaryOp(node, typeof(ArithmeticElement));
+            this.AddBinaryOp<ArithmeticElement>(node);
             return node;
         }
 
         public override Node ExitMultiplicativeExpression(Production node)
         {
-            this.AddBinaryOp(node, typeof(ArithmeticElement));
+            this.AddBinaryOp<ArithmeticElement>(node);
             return node;
         }
 
         public override Node ExitPowerExpression(Production node)
         {
-            this.AddBinaryOp(node, typeof(ArithmeticElement));
+            this.AddBinaryOp<ArithmeticElement>(node);
             return node;
         }
 
@@ -167,7 +167,7 @@ namespace Flee.Parsing
             }
 
             // Not a directly foldable integer literal, so add a regular negate
-            this.AddUnaryOp(node, typeof(NegateElement));
+            this.AddUnaryOp<NegateElement>(node);
             return node;
         }
 
@@ -360,13 +360,14 @@ namespace Flee.Parsing
             node.AddValue(this.GetChildAt(node, 0).Values[0]);
         }
 
-        private void AddUnaryOp(Production node, Type elementType)
+        private void AddUnaryOp<TElement>(Production node)
+            where TElement : UnaryElement, new()
         {
             IList childValues = this.GetChildValues(node);
 
             if (childValues.Count == 2)
             {
-                UnaryElement element = (UnaryElement)Activator.CreateInstance(elementType);
+                var element = new TElement();
                 element.SetChild((ExpressionElement)childValues[1]);
                 node.AddValue(element);
             }
@@ -376,14 +377,14 @@ namespace Flee.Parsing
             }
         }
 
-        private void AddBinaryOp(Production node, Type elementType)
+        private void AddBinaryOp<TElement>(Production node)
+            where TElement : BinaryExpressionElement, new()
         {
             IList childValues = this.GetChildValues(node);
 
             if (childValues.Count > 1)
             {
-                BinaryExpressionElement e = BinaryExpressionElement.CreateElement(childValues, elementType);
-                node.AddValue(e);
+                node.AddValue(BinaryExpressionElement.CreateElement<TElement>(childValues));
             }
             else if (childValues.Count == 1)
             {

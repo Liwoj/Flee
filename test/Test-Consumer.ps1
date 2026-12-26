@@ -15,7 +15,8 @@ $work = "$Output/consumer/$Framework"
 $packages = "$Output/packages/$Framework"
 $null = New-Item $work -ItemType Directory
 $null = New-Item $packages -ItemType Directory
-Copy-Item -LiteralPath "$PSScriptRoot/Consumer/Consumer.csproj", "$PSScriptRoot/Consumer/Program.cs" -Destination $work
+Copy-Item -LiteralPath "$PSScriptRoot/Consumer/Consumer.csproj", "$PSScriptRoot/Consumer/Program.cs",
+    "$PSScriptRoot/Consumer/TrimmedOperators.cs" -Destination $work
 if ($PublishedHash) {
     $source = 'https://api.nuget.org/v3/index.json'
     "<configuration><packageSources><clear /><add key='nuget.org' value='$source' /></packageSources></configuration>" |
@@ -29,8 +30,9 @@ if ($PublishedHash) {
     $expectedHash = (Get-FileHash -LiteralPath $package.FullName).Hash
 }
 $log = "$reports/consumer.log"
-dotnet build "$work/Consumer.csproj" -c Release "-p:ConsumerFramework=$Framework" "-p:FleeVersion=$Version" `
-    "-p:RestoreConfigFile=$work/NuGet.Config" "-p:RestorePackagesPath=$packages" -p:RestoreNoHttpCache=true 2>&1 |
+$consumerArgs = @("$work/Consumer.csproj", '-c', 'Release', "-p:ConsumerFramework=$Framework", "-p:FleeVersion=$Version",
+    "-p:RestoreConfigFile=$work/NuGet.Config", "-p:RestorePackagesPath=$packages", '-p:RestoreNoHttpCache=true')
+dotnet build @consumerArgs 2>&1 |
     Set-Content -LiteralPath $log
 if ($LASTEXITCODE) {
     Get-Content -LiteralPath $log -Tail 30
@@ -55,6 +57,22 @@ if ($expected.Hash -ne (Get-FileHash -LiteralPath "$bin/Flee.dll").Hash) { throw
 if ($Framework -eq 'net48') { & "$bin/Consumer.exe" | Add-Content -LiteralPath $log -PassThru }
 else { dotnet "$bin/Consumer.dll" | Add-Content -LiteralPath $log -PassThru }
 if ($LASTEXITCODE) { throw "Consumer failed on $Framework." }
+
+if (!$PublishedHash -and $IsWindows -and $Framework -eq 'net10.0') {
+    $trimmed = "$work/trimmed"
+    dotnet publish @consumerArgs -r win-x64 --self-contained true -p:PublishTrimmed=true -p:TrimMode=full -o $trimmed 2>&1 |
+        Add-Content -LiteralPath $log
+    if ($LASTEXITCODE) {
+        Get-Content -LiteralPath $log -Tail 30
+        throw 'Trimmed consumer publish failed.'
+    }
+    if ((Get-FileHash -LiteralPath "$trimmed/Flee.dll").Hash -eq $expected.Hash) { throw 'Flee.dll was not trimmed.' }
+    & "$trimmed/Consumer.exe" 2>&1 | Add-Content -LiteralPath $log -PassThru
+    if ($LASTEXITCODE) { throw 'Trimmed consumer failed.' }
+    if ($env:GITHUB_STEP_SUMMARY) {
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- Trimmed operator checks passed on $Framework (win-x64)."
+    }
+}
 
 if ($env:GITHUB_STEP_SUMMARY) {
     Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "- Passed on $Framework with FleeNext $Version using lib/$asset/Flee.dll."
