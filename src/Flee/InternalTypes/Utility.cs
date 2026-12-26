@@ -21,6 +21,7 @@
 
 using System.Collections;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
 using Flee.Resources;
@@ -252,6 +253,8 @@ namespace Flee.InternalTypes
             }
         }
 
+        // Decimal operators are resolved by name even when the host never calls ImportBuiltinTypes.
+        // Naming a conversion without its signature preserves all overloads.
         /// <summary>
         /// Find a simple (unary) overloaded operator
         /// </summary>
@@ -259,6 +262,10 @@ namespace Flee.InternalTypes
         /// <param name="sourceType">The type to convert from</param>
         /// <param name="destType">The type to convert to (can be null if it's not known beforehand)</param>
         /// <returns>The operator's method or null of no match is found</returns>
+#if NET5_0_OR_GREATER
+        [DynamicDependency("op_UnaryNegation", typeof(decimal))]
+        [DynamicDependency("op_Implicit", typeof(decimal))]
+#endif
         public static MethodInfo GetSimpleOverloadedOperator(string name, Type sourceType, Type destType)
         {
             Hashtable data = new Hashtable();
@@ -335,6 +342,20 @@ namespace Flee.InternalTypes
             return argumentMatch;
         }
 
+#if NET5_0_OR_GREATER
+        [DynamicDependency("op_Addition", typeof(decimal))]
+        [DynamicDependency("op_Subtraction", typeof(decimal))]
+        [DynamicDependency("op_Multiply", typeof(decimal))]
+        [DynamicDependency("op_Division", typeof(decimal))]
+        [DynamicDependency("op_Modulus", typeof(decimal))]
+        [DynamicDependency("op_Equality", typeof(decimal))]
+        [DynamicDependency("op_Inequality", typeof(decimal))]
+        [DynamicDependency("op_GreaterThan", typeof(decimal))]
+        [DynamicDependency("op_LessThan", typeof(decimal))]
+        [DynamicDependency("op_GreaterThanOrEqual", typeof(decimal))]
+        [DynamicDependency("op_LessThanOrEqual", typeof(decimal))]
+        [DynamicDependency("op_Explicit", typeof(decimal))]
+#endif
         public static MethodInfo GetOverloadedOperator(string name, Type sourceType, Binder binder, params Type[] argumentTypes)
         {
             name = string.Concat("op_", name);
