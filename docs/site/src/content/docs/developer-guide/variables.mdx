@@ -8,6 +8,7 @@ import { Code } from '@astrojs/starlight/components';
 import source from '@examples/csharp/DeveloperGuide/Inventory.cs?raw';
 import checks from '@examples/csharp/DeveloperGuide/StockChecks.cs?raw';
 import samples from '@examples/csharp/DeveloperGuide/VariableExamples.cs?raw';
+import models from '@examples/csharp/CalculationEngine/CalculationModels.cs?raw';
 import assignments from '@examples/csharp/DeveloperGuide/assignments.json';
 import { region } from '../../../region';
 import results from '@examples/csharp/DeveloperGuide/stock-results.json';
@@ -28,7 +29,7 @@ their **current values**.
 | A duplicate name would be an error. | Register it with `Add`. |
 | The value lives in an external source. | Resolve it on demand with [callbacks](../callbacks/). |
 | The input is a domain object. | [Register the object](#use-objects-as-variables) and access its members. |
-| Another formula calculates the input. | [Link the expressions](../../calculation-engine/linked/). |
+| Another formula calculates the input. | [Register the expression](#use-expressions-as-variables). |
 
 ## Register a variable
 
@@ -144,6 +145,50 @@ the inferred type is `PremiumCustomer`. A later assignment of a plain
 `Customer` then fails. Declare a base class or interface up front when
 implementations can vary.
 
+## Use expressions as variables
+
+An order total depends on a subtotal and a fixed shipping charge. Register
+the compiled `subtotal` before compiling `total` so FleeNext can bind the
+name to its result type, `decimal`.
+
+<Code code={region(models, 'Manual') + '\n\n' + region(models, 'Reevaluate')} lang="csharp" />
+
+Each time a formula reads `subtotal`, FleeNext evaluates it in the
+subtotal's own context. Changing `units` updates the next total without
+recompiling either expression. A formula such as `subtotal + subtotal`
+evaluates the inner expression twice.
+
+The C# indexer returns the expression without evaluating it. With
+`units` still set to three, compare these reads.
+
+| C# operation | Result |
+| --- | --- |
+| `context.Variables["subtotal"]` | The compiled expression itself |
+| `context.Variables.GetVariableType("subtotal")` | `typeof(decimal)` |
+| `context.CompileDynamic("subtotal").Evaluate()` | `36m` |
+
+The indexer can also register a new name. Choose what to store on the
+first assignment.
+
+<Code code={region(models, 'ExpressionOrResult')} lang="csharp" />
+
+If `units` changes to four, a formula reads `48m` from `current` and
+`36m` from `saved`. To change the calculation itself, assign a compatible
+compiled expression to the existing name through the indexer.
+
+:::note[Supported expressions]
+Use expressions returned by `CompileGeneric<T>()` or `CompileDynamic()`,
+including their clones. FleeNext does not support custom implementations
+of `IExpression`, `IGenericExpression<T>` or `IDynamicExpression` as expression
+variables, including decorators that forward calls to a compiled expression.
+This applies to both registration and replacement. For an application-defined
+calculation, use [callbacks](../callbacks/).
+:::
+
+See [cloning and shared dependencies](../cloning/#expression-valued-variables)
+before copying a linked expression. For more dependencies, compare
+[calculation engines](../../calculation-engine/linked/).
+
 ## Null, nullable and default values
 
 | Operation | Result |
@@ -189,7 +234,7 @@ if (context.Variables.TryGetValue("label", out var label))
 | --- | --- |
 | `ContainsKey(name)` | Returns `false` for a missing name. |
 | `TryGetValue(name, out value)` | Returns `false` for a missing name and `true` for a registered one. |
-| `[name]` getter | Reads the current value. A missing name throws `ArgumentException`. |
+| `[name]` getter | Returns the stored value or the compiled expression itself. A missing name throws `ArgumentException`. |
 | `GetVariableType(name)` | Reads the declared type. A missing name throws `ArgumentException`. |
 | `Remove(name)` | Removes one registration. |
 | `Clear()` | Removes all registrations. |

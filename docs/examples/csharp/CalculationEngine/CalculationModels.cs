@@ -17,18 +17,28 @@ public static class CalculationModels
         return (before, total.Evaluate());
     }
 
-    public static (decimal, decimal) Manual()
+    public static (decimal Before, decimal After, decimal Current, decimal Saved) Manual()
     {
         #region Manual
         var context = new ExpressionContext();
         context.Variables["units"] = 2;
         var subtotal = context.CompileGeneric<decimal>("units * 12m");
-        context.Variables["subtotal"] = subtotal;
+        context.Variables.Add("subtotal", subtotal);
         var total = context.CompileGeneric<decimal>("subtotal + 5m");
         #endregion
-        decimal before = total.Evaluate();
+        #region Reevaluate
+        decimal before = total.Evaluate(); // 29
         context.Variables["units"] = 3;
-        return (before, total.Evaluate());
+        decimal after = total.Evaluate();  // 41
+        #endregion
+        #region ExpressionOrResult
+        context.Variables["current"] = subtotal;          // Evaluate on each formula read.
+        context.Variables["saved"] = subtotal.Evaluate(); // Store 36m once.
+        #endregion
+        context.Variables["units"] = 4;
+        var current = context.CompileGeneric<decimal>("current");
+        var saved = context.CompileGeneric<decimal>("saved");
+        return (before, after, current.Evaluate(), saved.Evaluate());
     }
 
     public sealed class Counter

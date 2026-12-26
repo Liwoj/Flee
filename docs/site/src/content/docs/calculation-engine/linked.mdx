@@ -45,8 +45,9 @@ If the application only needs the final price, keep the arithmetic together.
 
 ### Manually linked expressions
 
-For a small number of dependencies, register the compiled subtotal as a
-variable. Evaluating `total` evaluates `subtotal` against its own context.
+For a small number of dependencies, [register the compiled subtotal as a
+variable](../../developer-guide/variables/#use-expressions-as-variables).
+Evaluating `total` evaluates `subtotal` against its own context.
 
 <Code code={region(source, 'Manual')} lang="csharp" />
 

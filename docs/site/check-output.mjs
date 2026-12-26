@@ -140,6 +140,9 @@ for (const { available, requested, canShip } of guideData('DeveloperGuide/stock-
   checkRow('developer-guide/variables', String(available), String(requested), String(canShip));
 for (const { type, value, accepted } of guideData('DeveloperGuide/assignments'))
   checkRow('developer-guide/variables', type, value, accepted ? 'Accepted' : 'ArgumentException');
+checkRow('developer-guide/variables', 'context.Variables["subtotal"]', 'The compiled expression itself');
+checkRow('developer-guide/variables', 'context.Variables.GetVariableType("subtotal")', 'typeof(decimal)');
+checkRow('developer-guide/variables', 'context.CompileDynamic("subtotal").Evaluate()', '36m');
 checkRow('developer-guide/variables', 'if(show, label, null)', 'null');
 checkRow('developer-guide/variables', '""', '""');
 checkRow('developer-guide/variables', '"null"', '"null"');

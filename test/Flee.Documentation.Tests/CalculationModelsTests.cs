@@ -28,7 +28,9 @@ public class CalculationModelsTests
         var simple = LinkedOrder.Run();
         Assert.That(simple, Is.EqualTo((29m, 41m)));
         Assert.That(CalculationModels.Single(), Is.EqualTo(simple));
-        Assert.That(CalculationModels.Manual(), Is.EqualTo(simple));
+        var manual = CalculationModels.Manual();
+        Assert.That((manual.Before, manual.After), Is.EqualTo(simple));
+        Assert.That((manual.Current, manual.Saved), Is.EqualTo((48m, 36m)));
         Assert.That((before, updated), Is.EqualTo(simple));
         var rows = ReadTables().Totals;
         Assert.That(rows.Select(r => r.Simple), Is.EqualTo(new decimal?[] { simple.Before, simple.After, null }));
