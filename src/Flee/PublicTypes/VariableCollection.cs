@@ -32,6 +32,12 @@ namespace Flee.PublicTypes
     /// Creating a variable from a compiled expression makes other expressions evaluate it on demand.
     /// To store the expression object itself, first call <see cref="DefineVariable"/> with
     /// <c>typeof(object)</c>, then assign the expression through the indexer.
+    /// <para>
+    /// Multiple expressions can share this collection. Synchronize changes to variables and event
+    /// subscriptions with all other access, including compilation, cloning and evaluation. When
+    /// assigning shared inputs for an evaluation, protect the entire operation from the first
+    /// assignment until evaluation completes.
+    /// </para>
     /// </remarks>
     public sealed class VariableCollection : IDictionary<string, object>
     {
@@ -43,6 +49,11 @@ namespace Flee.PublicTypes
         /// <remarks>
         /// Set <see cref="ResolveVariableTypeEventArgs.VariableType"/> and handle
         /// <see cref="ResolveVariableValue"/> to supply its value.
+        /// <para>
+        /// A handler can compile another expression on the same thread. Waiting for another thread
+        /// to parse an expression or rebuild the parser on this context or one of its clones can
+        /// cause a deadlock. Handlers shared across contexts must be safe for concurrent use.
+        /// </para>
         /// </remarks>
         public event EventHandler<ResolveVariableTypeEventArgs> ResolveVariableType;
 
@@ -50,6 +61,10 @@ namespace Flee.PublicTypes
         /// <remarks>
         /// Set <see cref="ResolveVariableValueEventArgs.VariableValue"/> to a value compatible with the
         /// type used at compilation.
+        /// <para>
+        /// Evaluations can invoke the same handler concurrently. Synchronize access to any shared
+        /// mutable state the handler uses.
+        /// </para>
         /// </remarks>
         public event EventHandler<ResolveVariableValueEventArgs> ResolveVariableValue;
 
@@ -59,6 +74,11 @@ namespace Flee.PublicTypes
         /// <remarks>
         /// Set <see cref="ResolveFunctionEventArgs.ReturnType"/> and handle
         /// <see cref="InvokeFunction"/> to supply the result.
+        /// <para>
+        /// A handler can compile another expression on the same thread. Waiting for another thread
+        /// to parse an expression or rebuild the parser on this context or one of its clones can
+        /// cause a deadlock. Handlers shared across contexts must be safe for concurrent use.
+        /// </para>
         /// </remarks>
         public event EventHandler<ResolveFunctionEventArgs> ResolveFunction;
 
@@ -68,6 +88,10 @@ namespace Flee.PublicTypes
         /// <remarks>
         /// Set <see cref="InvokeFunctionEventArgs.Result"/> to a value compatible with the declared
         /// return type.
+        /// <para>
+        /// Evaluations can invoke the same handler concurrently. Synchronize access to any shared
+        /// mutable state the handler uses.
+        /// </para>
         /// </remarks>
         public event EventHandler<InvokeFunctionEventArgs> InvokeFunction;
 

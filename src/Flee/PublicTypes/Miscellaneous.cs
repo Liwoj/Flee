@@ -27,8 +27,13 @@ namespace Flee.PublicTypes
         /// <summary>Copies the expression without recompiling it.</summary>
         /// <returns>An expression with its own context and variable collection.</returns>
         /// <remarks>
-        /// The copy retains the same owner, objects held by variables and any associated calculation
-        /// engine. It also copies the current variable and function event subscriptions.
+        /// The copy reuses the compiled code and retains the same owner, objects held by variables,
+        /// dependent expressions and any associated calculation engine. It copies the current event
+        /// subscriptions, but the handlers still refer to the same targets.
+        /// <para>
+        /// For concurrent evaluations with different inputs, prepare one copy per worker and isolate
+        /// or synchronize access to any shared mutable state.
+        /// </para>
         /// </remarks>
         IExpression Clone();
 
@@ -59,6 +64,12 @@ namespace Flee.PublicTypes
     {
         /// <summary>Evaluates the expression with its current owner and variable values.</summary>
         /// <returns>The result, boxed if it is a value type.</returns>
+        /// <remarks>
+        /// Multiple threads can evaluate the same Flee expression concurrently if its owner, variables,
+        /// event subscriptions and other shared inputs remain unchanged. All code the expression calls,
+        /// including owner members, callbacks and dependent expressions, must be safe for concurrent use.
+        /// <para>Evaluation reads variable values as needed and takes no snapshot of the inputs.</para>
+        /// </remarks>
         object Evaluate();
     }
 
@@ -68,6 +79,12 @@ namespace Flee.PublicTypes
     {
         /// <summary>Evaluates the expression with its current owner and variable values.</summary>
         /// <returns>The result as <typeparamref name="T"/>.</returns>
+        /// <remarks>
+        /// Multiple threads can evaluate the same Flee expression concurrently if its owner, variables,
+        /// event subscriptions and other shared inputs remain unchanged. All code the expression calls,
+        /// including owner members, callbacks and dependent expressions, must be safe for concurrent use.
+        /// <para>Evaluation reads variable values as needed and takes no snapshot of the inputs.</para>
+        /// </remarks>
         T Evaluate();
     }
 

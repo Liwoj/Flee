@@ -31,6 +31,16 @@ namespace Flee.CalcEngine.PublicTypes
     /// <remarks>
     /// Add referenced expressions first. Each successful addition copies the context's variables into
     /// the new expression and clears them from <see cref="Context"/>.
+    /// <para>
+    /// Synchronize access while configuring or replacing <see cref="Context"/> and while adding or
+    /// clearing expressions. Treat setting variables and calling <see cref="AddDynamic"/> or
+    /// <see cref="AddGeneric{T}"/> as a single operation.
+    /// </para>
+    /// <para>
+    /// Once the graph is built, you can evaluate its expressions concurrently if shared inputs
+    /// remain unchanged and all code invoked throughout the graph is safe for concurrent use.
+    /// See <see cref="IDynamicExpression.Evaluate"/> and <see cref="IGenericExpression{T}.Evaluate"/>.
+    /// </para>
     /// </remarks>
     public class SimpleCalcEngine
     {

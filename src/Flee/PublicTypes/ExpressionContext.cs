@@ -30,9 +30,16 @@ namespace Flee.PublicTypes
 {
     /// <summary>Provides the variables, imports and settings used to compile expressions.</summary>
     /// <remarks>
-    /// Compiling an expression copies the options and imports but shares the variable collection. Set
-    /// up the context before compiling and synchronize changes to shared state when using it from
-    /// multiple threads.
+    /// Compiling an expression copies the options and imports but shares the variable collection.
+    /// <para>
+    /// Multiple threads can compile expressions using the same context or its clones. Keep settings,
+    /// imports, variables and event subscriptions unchanged during compilation. Shared callbacks must
+    /// be safe for concurrent use.
+    /// </para>
+    /// <para>
+    /// A context and its clones may serialize parsing. Create independent contexts to allow parsing
+    /// to run in parallel.
+    /// </para>
     /// </remarks>
     /// <example>
     /// <code>
@@ -274,6 +281,10 @@ namespace Flee.PublicTypes
         /// <remarks>
         /// The copy retains the same owner and references to objects stored in variables. Assigning a
         /// new value in the copy leaves the original variable unchanged.
+        /// <para>
+        /// The copy can share parser resources with the original context. Create a separate
+        /// context if the two must be able to parse expressions in parallel.
+        /// </para>
         /// </remarks>
         public ExpressionContext Clone()
         {

@@ -31,6 +31,12 @@ namespace Flee.CalcEngine.PublicTypes
     /// <remarks>
     /// Expressions can refer to previously added expressions by name. After changing inputs, call
     /// <see cref="Recalculate"/> to refresh affected results.
+    /// <para>
+    /// The engine does not synchronize access to its dependency graph or cached results. Synchronize
+    /// graph changes, event subscription changes, input updates and recalculation with all other
+    /// access to the engine. This includes evaluating expressions returned by <see cref="GetExpression"/>
+    /// or their clones when they read cached results.
+    /// </para>
     /// </remarks>
     /// <example>
     /// <code>
@@ -443,7 +449,14 @@ namespace Flee.CalcEngine.PublicTypes
         /// order.
         /// </summary>
         /// <param name="roots">The expression names to start from. Omit all arguments to recalculate the entire engine.</param>
-        /// <remarks>Dependencies outside the selected set retain their cached values.</remarks>
+        /// <remarks>
+        /// Dependencies outside the selected set retain their cached values.
+        /// <para>
+        /// Recalculation updates cached results one expression at a time and is not atomic.
+        /// Synchronize input updates and recalculation with all other access to the engine,
+        /// including reads of cached results.
+        /// </para>
+        /// </remarks>
         /// <exception cref="ArgumentException">A starting name is unknown.</exception>
         /// <exception cref="CircularReferenceException">The selected expressions contain a dependency cycle.</exception>
         public void Recalculate(params string[] roots)

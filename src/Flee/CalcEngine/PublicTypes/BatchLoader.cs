@@ -28,6 +28,10 @@ using Flee.PublicTypes;
 namespace Flee.CalcEngine.PublicTypes
 {
     /// <summary>Collects expressions in any order for <see cref="CalculationEngine.BatchLoad"/>.</summary>
+    /// <remarks>
+    /// Synchronize access to the batch loader. It retains the contexts passed to <see cref="Add"/>,
+    /// so keep them unchanged until <see cref="CalculationEngine.BatchLoad"/> completes.
+    /// </remarks>
     public sealed class BatchLoader
     {
 
