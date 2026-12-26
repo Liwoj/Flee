@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reflection;
 using Flee.PublicTypes;
@@ -148,6 +149,25 @@ namespace Flee.Test.ExpressionTests
                 Assert.That(nsContext.Imports.RootImport.Count(i => i is NamespaceImport), Is.EqualTo(1));
             }
         }
+
+#if NET5_0_OR_GREATER
+        [Test]
+        public void TrimmingDependenciesCoverAllBuiltinImports()
+        {
+            var imports = new ExpressionContext().Imports;
+            imports.ImportBuiltinTypes();
+            var targets = imports.RootImport.SelectMany(ns => ns).OfType<TypeImport>().Select(import => import.Target);
+
+            const DynamicallyAccessedMemberTypes required = DynamicallyAccessedMemberTypes.PublicMethods
+                | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties;
+            var preserved = typeof(ExpressionImports).GetMethod(nameof(ExpressionImports.ImportBuiltinTypes))!
+                .GetCustomAttributes<DynamicDependencyAttribute>()
+                .Where(dependency => (dependency.MemberTypes & required) == required)
+                .Select(dependency => dependency.Type);
+
+            Assert.That(preserved, Is.EquivalentTo(targets));
+        }
+#endif
 
         [Test]
         public void DuplicateImportsDoNotCauseAmbiguousMatch()

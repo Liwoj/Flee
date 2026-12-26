@@ -19,6 +19,7 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Flee.InternalTypes;
 using Flee.Resources;
@@ -37,6 +38,10 @@ namespace Flee.PublicTypes
     public sealed class ExpressionImports
     {
 
+#if NET5_0_OR_GREATER
+        private const DynamicallyAccessedMemberTypes BuiltinMembers = DynamicallyAccessedMemberTypes.PublicMethods
+            | DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties;
+#endif
         private static Dictionary<string, Type> OurBuiltinTypeMap = CreateBuiltinTypeMap();
         private NamespaceImport MyRootImport;
         private TypeImport MyOwnerImport;
@@ -47,6 +52,8 @@ namespace Flee.PublicTypes
             MyRootImport = new NamespaceImport("true");
         }
 
+        // Keep the dependencies on ImportBuiltinTypes in sync with this map.
+        // Resolving a cast target alone should not preserve the imported members.
         private static Dictionary<string, Type> CreateBuiltinTypeMap()
         {
             Dictionary<string, Type> map = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase);
@@ -231,6 +238,23 @@ namespace Flee.PublicTypes
         /// Imports the public static members of built-in types under their expression names, such as
         /// <c>int.MaxValue</c>.
         /// </summary>
+#if NET5_0_OR_GREATER
+        [DynamicDependency(BuiltinMembers, typeof(bool))]
+        [DynamicDependency(BuiltinMembers, typeof(byte))]
+        [DynamicDependency(BuiltinMembers, typeof(sbyte))]
+        [DynamicDependency(BuiltinMembers, typeof(short))]
+        [DynamicDependency(BuiltinMembers, typeof(ushort))]
+        [DynamicDependency(BuiltinMembers, typeof(int))]
+        [DynamicDependency(BuiltinMembers, typeof(uint))]
+        [DynamicDependency(BuiltinMembers, typeof(long))]
+        [DynamicDependency(BuiltinMembers, typeof(ulong))]
+        [DynamicDependency(BuiltinMembers, typeof(float))]
+        [DynamicDependency(BuiltinMembers, typeof(double))]
+        [DynamicDependency(BuiltinMembers, typeof(decimal))]
+        [DynamicDependency(BuiltinMembers, typeof(char))]
+        [DynamicDependency(BuiltinMembers, typeof(object))]
+        [DynamicDependency(BuiltinMembers, typeof(string))]
+#endif
         public void ImportBuiltinTypes()
         {
             foreach (KeyValuePair<string, Type> pair in OurBuiltinTypeMap)

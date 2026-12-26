@@ -1,7 +1,12 @@
 using System;
+using System.Globalization;
 using Flee.PublicTypes;
 
 var context = new ExpressionContext();
+context.Options.ParseCulture = CultureInfo.InvariantCulture;
+if (context.CompileGeneric<long>("cast(42, long)").Evaluate() != 42L)
+    throw new InvalidOperationException("Incorrect cast without built-in imports.");
+
 if (context.CompileGeneric<int>("40 + 2").Evaluate() != 42)
     throw new InvalidOperationException("Incorrect sum.");
 if (context.CompileGeneric<int>("50 - 6 - 2").Evaluate() != 42)
