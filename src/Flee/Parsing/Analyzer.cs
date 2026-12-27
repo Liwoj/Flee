@@ -50,16 +50,17 @@ internal class Analyzer
     {
         var log = new ParserLogException();
 
-        node = Analyze(node, log);
+        Node? result = Analyze(node, log);
         if (log.Count > 0)
         {
             throw log;
         }
 
-        return node;
+        // A failed Exit always leaves at least one error in the log above.
+        return result!;
     }
 
-    private Node Analyze(Node node, ParserLogException log)
+    private Node? Analyze(Node node, ParserLogException log)
     {
         int errorCount = log.Count;
         if (node is Production)
@@ -141,7 +142,8 @@ internal class Analyzer
         return node;
     }
 
-    public virtual void Child(Production node, Node child)
+    // During recovery, a failed child Exit passes null to this callback.
+    public virtual void Child(Production node, Node? child)
     {
         node.AddChild(child);
     }
