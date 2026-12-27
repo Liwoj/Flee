@@ -42,9 +42,9 @@ internal class CastElement : ExpressionElement
     {
         _myCastExpression = castExpression;
 
-        _myDestType = GetDestType(destTypeParts, services);
+        Type? destType = GetDestType(destTypeParts, services);
 
-        if (_myDestType == null)
+        if (destType == null)
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.CouldNotResolveType,
@@ -52,6 +52,8 @@ internal class CastElement : ExpressionElement
                 GetDestTypeString(destTypeParts, isArray));
         }
 
+        // ThrowCompileException never returns, including on .NET Standard 2.0.
+        _myDestType = destType!;
         if (isArray == true)
         {
             _myDestType = _myDestType.MakeArrayType();
@@ -81,11 +83,11 @@ internal class CastElement : ExpressionElement
     /// <param name="destTypeParts"></param>
     /// <param name="services"></param>
     /// <returns></returns>
-    private static Type GetDestType(string[] destTypeParts, IServiceProvider services)
+    private static Type? GetDestType(string[] destTypeParts, IServiceProvider services)
     {
-        var context = (ExpressionContext)services.GetService(typeof(ExpressionContext));
+        ExpressionContext context = GetCompilationService<ExpressionContext>(services);
 
-        Type t = null;
+        Type? t = null;
 
         // Try to find a builtin type with the name
         if (destTypeParts.Length == 1)
@@ -165,17 +167,17 @@ internal class CastElement : ExpressionElement
         }
     }
 
-    private MethodInfo GetExplictOverloadedOperator(Type sourceType, Type destType)
+    private MethodInfo? GetExplictOverloadedOperator(Type sourceType, Type destType)
     {
         var binder = new ExplicitOperatorMethodBinder(destType, sourceType);
 
         // Look for an operator on the source type and dest types
-        MethodInfo miSource = Utility.GetOverloadedOperator(
+        MethodInfo? miSource = Utility.GetOverloadedOperator(
             "Explicit",
             sourceType,
             binder,
             sourceType);
-        MethodInfo miDest = Utility.GetOverloadedOperator(
+        MethodInfo? miDest = Utility.GetOverloadedOperator(
             "Explicit",
             destType,
             binder,
@@ -228,8 +230,8 @@ internal class CastElement : ExpressionElement
             }
             else
             {
-                Type SE = sourceType.GetElementType();
-                Type TE = destType.GetElementType();
+                Type SE = sourceType.GetElementType()!;
+                Type TE = destType.GetElementType()!;
 
                 // Both SE and TE are reference-types
                 if (SE.IsValueType == true | TE.IsValueType == true)
@@ -273,7 +275,7 @@ internal class CastElement : ExpressionElement
 
     private static bool IsBaseType(Type target, Type potentialBase)
     {
-        Type current = target;
+        Type? current = target;
         while ((current != null))
         {
             if (object.ReferenceEquals(current, potentialBase))
@@ -342,7 +344,7 @@ internal class CastElement : ExpressionElement
         Type destType,
         IServiceProvider services)
     {
-        MethodInfo explicitOperator = GetExplictOverloadedOperator(sourceType, destType);
+        MethodInfo? explicitOperator = GetExplictOverloadedOperator(sourceType, destType);
 
         if (object.ReferenceEquals(sourceType, destType))
         {
@@ -434,7 +436,7 @@ internal class CastElement : ExpressionElement
         TypeCode desttc = Type.GetTypeCode(destType);
         TypeCode sourcetc = Type.GetTypeCode(sourceType);
         bool unsigned = IsUnsignedType(sourceType);
-        var options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+        ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
         bool @checked = options.Checked;
         OpCode op = OpCodes.Nop;
 

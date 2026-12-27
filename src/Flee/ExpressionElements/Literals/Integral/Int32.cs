@@ -34,7 +34,7 @@ internal class Int32LiteralElement : IntegralLiteralElement
         _myValue = value;
     }
 
-    public static Int32LiteralElement TryCreate(string image, bool isHex)
+    public static Int32LiteralElement? TryCreate(string image, bool isHex)
     {
         if (isHex == true)
         {

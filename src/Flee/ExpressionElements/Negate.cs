@@ -35,7 +35,7 @@ internal class NegateElement : UnaryElement
     {
     }
 
-    protected override System.Type GetResultType(System.Type childType)
+    protected override System.Type? GetResultType(System.Type childType)
     {
         TypeCode tc = Type.GetTypeCode(childType);
 
@@ -78,7 +78,7 @@ internal class NegateElement : UnaryElement
         }
         else
         {
-            var options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+            ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
             if (options.Checked && (ResultType == typeof(int) || ResultType == typeof(long)))
             {
                 ilg.Emit(OpCodes.Ldc_I4_0);

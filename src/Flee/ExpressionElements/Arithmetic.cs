@@ -48,10 +48,10 @@ internal class ArithmeticElement : BinaryExpressionElement
         _myOperation = (BinaryArithmeticOperation)operation;
     }
 
-    protected override System.Type GetResultType(System.Type leftType, System.Type rightType)
+    protected override System.Type? GetResultType(System.Type leftType, System.Type rightType)
     {
-        Type binaryResultType = ImplicitConverter.GetBinaryResultType(leftType, rightType);
-        MethodInfo overloadedMethod = GetOverloadedArithmeticOperator();
+        Type? binaryResultType = ImplicitConverter.GetBinaryResultType(leftType, rightType);
+        MethodInfo? overloadedMethod = GetOverloadedArithmeticOperator();
 
         // Is an overloaded operator defined for our left and right children?
         if ((overloadedMethod != null))
@@ -110,7 +110,7 @@ internal class ArithmeticElement : BinaryExpressionElement
         }
     }
 
-    private MethodInfo GetOverloadedArithmeticOperator()
+    private MethodInfo? GetOverloadedArithmeticOperator()
     {
         // Get the name of the operator
         string name = GetOverloadedOperatorFunctionName(_myOperation);
@@ -141,7 +141,7 @@ internal class ArithmeticElement : BinaryExpressionElement
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        MethodInfo overloadedMethod = GetOverloadedArithmeticOperator();
+        MethodInfo? overloadedMethod = GetOverloadedArithmeticOperator();
 
         if ((overloadedMethod != null))
         {
@@ -173,7 +173,7 @@ internal class ArithmeticElement : BinaryExpressionElement
     /// <param name="services"></param>
     private void EmitArithmeticOperation(BinaryArithmeticOperation op, FleeILGenerator ilg, IServiceProvider services)
     {
-        var options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+        ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
         bool unsigned = IsUnsignedForArithmetic(ResultType);
         bool integral = Utility.IsIntegralType(ResultType);
         bool emitOverflow = integral & options.Checked;

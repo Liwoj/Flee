@@ -35,10 +35,10 @@ internal class InElement : ExpressionElement
     private ExpressionElement MyOperand;
 
     // Elements we will compare against
-    private List<ExpressionElement> MyArguments;
+    private List<ExpressionElement>? MyArguments;
 
     // Collection to look in
-    private ExpressionElement MyTargetCollectionElement;
+    private ExpressionElement? MyTargetCollectionElement;
     private readonly MethodInfo? _containsMethod;
 
     // Initialize for searching a list of values
@@ -50,7 +50,7 @@ internal class InElement : ExpressionElement
         listElements.CopyTo(arr, 0);
 
         MyArguments = new List<ExpressionElement>(arr);
-        ResolveForListSearch();
+        ResolveForListSearch(MyArguments);
     }
 
     // Initialize for searching a collection
@@ -79,12 +79,12 @@ internal class InElement : ExpressionElement
         }
     }
 
-    private void ResolveForListSearch()
+    private void ResolveForListSearch(List<ExpressionElement> arguments)
     {
         var ce = new CompareElement();
 
         // Validate that our operand is comparable to all elements in the list
-        foreach (ExpressionElement argumentElement in MyArguments)
+        foreach (ExpressionElement argumentElement in arguments)
         {
             ce.Initialize(MyOperand, argumentElement, LogicalCompareOperation.Equal);
             ce.Validate();
@@ -144,23 +144,28 @@ internal class InElement : ExpressionElement
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
+        // Only the collection constructor binds Contains. The list constructor always supplies arguments.
         if (_containsMethod != null)
         {
-            EmitCollectionIn(ilg, services, _containsMethod);
+            EmitCollectionIn(ilg, services, _containsMethod, MyTargetCollectionElement!);
         }
         else
         {
             // Do the real emit
-            EmitListIn(ilg, services);
+            EmitListIn(ilg, services, MyArguments!);
         }
     }
 
-    private void EmitCollectionIn(FleeILGenerator ilg, IServiceProvider services, MethodInfo containsMethod)
+    private void EmitCollectionIn(
+        FleeILGenerator ilg,
+        IServiceProvider services,
+        MethodInfo containsMethod,
+        ExpressionElement targetCollection)
     {
-        MyTargetCollectionElement.Emit(ilg, services);
-        if (MyTargetCollectionElement.ResultType.IsValueType)
+        targetCollection.Emit(ilg, services);
+        if (targetCollection.ResultType.IsValueType)
         {
-            ilg.Emit(OpCodes.Box, MyTargetCollectionElement.ResultType);
+            ilg.Emit(OpCodes.Box, targetCollection.ResultType);
         }
 
         MyOperand.Emit(ilg, services);
@@ -171,7 +176,7 @@ internal class InElement : ExpressionElement
         ilg.Emit(OpCodes.Callvirt, containsMethod);
     }
 
-    private void EmitListIn(FleeILGenerator ilg, IServiceProvider services)
+    private void EmitListIn(FleeILGenerator ilg, IServiceProvider services, List<ExpressionElement> arguments)
     {
         var ce = new CompareElement();
         Label endLabel = ilg.DefineLabel();
@@ -188,7 +193,7 @@ internal class InElement : ExpressionElement
         var targetShim = new LocalBasedElement(MyOperand, targetIndex);
 
         // Emit the compares
-        foreach (ExpressionElement argumentElement in MyArguments)
+        foreach (ExpressionElement argumentElement in arguments)
         {
             ce.Initialize(targetShim, argumentElement, LogicalCompareOperation.Equal);
             ce.Emit(ilg, services);

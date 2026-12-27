@@ -60,7 +60,7 @@ internal class DateTimeLiteralElement : LiteralElement
         LiteralElement.EmitLoad(_myValue.Ticks, ilg);
         LiteralElement.EmitLoad((int)_myValue.Kind, ilg);
 
-        ConstructorInfo ci = typeof(DateTime).GetConstructor(new Type[] { typeof(long), typeof(DateTimeKind) });
+        ConstructorInfo ci = typeof(DateTime).GetConstructor(new Type[] { typeof(long), typeof(DateTimeKind) })!;
 
         ilg.Emit(OpCodes.Call, ci);
 

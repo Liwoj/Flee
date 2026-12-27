@@ -41,7 +41,7 @@ internal class DoubleLiteralElement : RealLiteralElement
 
     public static DoubleLiteralElement Parse(string image, IServiceProvider services)
     {
-        var options = (ExpressionParserOptions)services.GetService(typeof(ExpressionParserOptions));
+        ExpressionParserOptions options = GetCompilationService<ExpressionParserOptions>(services);
         var element = new DoubleLiteralElement();
 
         try
@@ -57,7 +57,7 @@ internal class DoubleLiteralElement : RealLiteralElement
         catch (OverflowException)
         {
             element.OnParseOverflow(image);
-            return null;
+            throw;
         }
     }
 

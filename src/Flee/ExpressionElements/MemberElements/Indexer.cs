@@ -31,7 +31,8 @@ namespace Flee.ExpressionElements.MemberElements;
 /// <summary>Represents access to an array element or an indexer.</summary>
 internal class IndexerElement : MemberElement
 {
-    private ExpressionElement _myIndexerElement;
+    // ResolveInternal sets the array index or bound indexer call before validation and emission.
+    private ExpressionElement _myIndexerElement = null!;
 
     private readonly ArgumentList _myIndexerElements;
 
@@ -52,7 +53,7 @@ internal class IndexerElement : MemberElement
         }
 
         // Are we are indexing on an array?
-        Type target = MyPrevious.TargetType;
+        Type target = Receiver.TargetType;
 
         // Yes, so setup for an array index
         if (target.IsArray == true)
@@ -76,7 +77,7 @@ internal class IndexerElement : MemberElement
     {
         _myIndexerElement = _myIndexerElements[0];
 
-        Type target = MyPrevious.TargetType;
+        Type target = Receiver.TargetType;
         if (_myIndexerElements.Count > 1 || target.GetArrayRank() > 1 ||
             target != target.GetElementType()!.MakeArrayType())
         {
@@ -210,13 +211,13 @@ internal class IndexerElement : MemberElement
         func.EmitFunctionCall(NextRequiresAddress, ilg, services);
     }
 
-    private Type ArrayType
+    private Type? ArrayType
     {
         get
         {
             if (IsArray == true)
             {
-                return MyPrevious.TargetType;
+                return Receiver.TargetType;
             }
             else
             {
@@ -225,7 +226,10 @@ internal class IndexerElement : MemberElement
         }
     }
 
-    private bool IsArray => MyPrevious.TargetType.IsArray;
+    // ResolveInternal rejects an indexer without a receiver.
+    private MemberElement Receiver => MyPrevious!;
+
+    private bool IsArray => Receiver.TargetType.IsArray;
 
     protected override bool RequiresAddress => IsArray == false;
 
@@ -235,7 +239,7 @@ internal class IndexerElement : MemberElement
         {
             if (IsArray == true)
             {
-                return ArrayType.GetElementType();
+                return ArrayType!.GetElementType()!;
             }
             else
             {

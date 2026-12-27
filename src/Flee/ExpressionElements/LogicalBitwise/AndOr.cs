@@ -43,7 +43,7 @@ internal class AndOrElement : BinaryExpressionElement
         _myOperation = (AndOrOperation)operation;
     }
 
-    protected override System.Type GetResultType(System.Type leftType, System.Type rightType)
+    protected override System.Type? GetResultType(System.Type leftType, System.Type rightType)
     {
         Type bitwiseOpType = Utility.GetBitwiseOpType(leftType, rightType);
         if ((bitwiseOpType != null))
@@ -126,7 +126,7 @@ internal class AndOrElement : BinaryExpressionElement
         EmitLogicalShortCircuit(ilg, info, services);
 
         // Get the last operand
-        var terminalOperand = (ExpressionElement)info.Operands.Pop();
+        ExpressionElement terminalOperand = PopOperand(info.Operands);
         // Emit it
         EmitOperand(
             terminalOperand,
@@ -155,9 +155,9 @@ internal class AndOrElement : BinaryExpressionElement
         while (info.Operators.Count != 0)
         {
             // Get the operator
-            var op = (AndOrElement)info.Operators.Pop();
+            AndOrElement op = PopOperator(info.Operators);
             // Get the left operand
-            var leftOperand = (ExpressionElement)info.Operands.Pop();
+            ExpressionElement leftOperand = PopOperand(info.Operands);
 
             // Emit the left
             EmitOperand(
@@ -214,13 +214,13 @@ internal class AndOrElement : BinaryExpressionElement
         while (cloneOperators.Count > 0)
         {
             // Get the top operator
-            var top = (AndOrElement)cloneOperators.Pop();
+            AndOrElement top = PopOperator(cloneOperators);
 
             // Is is a different operation?
             if (top._myOperation != current._myOperation)
             {
                 // Yes, so return a label to its right operand
-                object nextOperand = cloneOperands.Pop();
+                object nextOperand = cloneOperands.Pop()!;
                 return GetLabel(nextOperand, ilg, info);
             }
             else
@@ -240,6 +240,11 @@ internal class AndOrElement : BinaryExpressionElement
             return GetLabel(OurTrueTerminalKey, ilg, info);
         }
     }
+
+    // PopulateData pushes only non-null children and AndOrElement operators. Clones retain those entries.
+    private static ExpressionElement PopOperand(Stack operands) => (ExpressionElement)operands.Pop()!;
+
+    private static AndOrElement PopOperator(Stack operators) => (AndOrElement)operators.Pop()!;
 
     private void PopRightChild(Stack operands, Stack operators)
     {

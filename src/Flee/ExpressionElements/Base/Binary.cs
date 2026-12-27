@@ -32,9 +32,10 @@ namespace Flee.ExpressionElements.Base;
 /// <summary>Provides the base for expressions with two operands.</summary>
 internal abstract class BinaryExpressionElement : ExpressionElement
 {
-    protected ExpressionElement MyLeftChild;
-    protected ExpressionElement MyRightChild;
-    private Type _myResultType;
+    // Configure or CompareElement.Initialize supplies both operands before validation or emission.
+    protected ExpressionElement MyLeftChild = null!;
+    protected ExpressionElement MyRightChild = null!;
+    private Type? _myResultType;
 
     protected BinaryExpressionElement()
     {
@@ -46,15 +47,18 @@ internal abstract class BinaryExpressionElement : ExpressionElement
     public static BinaryExpressionElement CreateElement<TElement>(IList childValues)
         where TElement : BinaryExpressionElement, new()
     {
+        // The analyzer supplies alternating expression nodes and operator tokens, including a node for null.
+        object Child(int index) => childValues[index]!;
+
         var firstElement = new TElement();
-        firstElement.Configure((ExpressionElement)childValues[0], (ExpressionElement)childValues[2], childValues[1]);
+        firstElement.Configure((ExpressionElement)Child(0), (ExpressionElement)Child(2), Child(1));
 
         BinaryExpressionElement lastElement = firstElement;
 
         for (int i = 3; i <= childValues.Count - 1; i += 2)
         {
             var element = new TElement();
-            element.Configure(lastElement, (ExpressionElement)childValues[i + 1], childValues[i]);
+            element.Configure(lastElement, (ExpressionElement)Child(i + 1), Child(i));
             lastElement = element;
         }
 
@@ -73,7 +77,7 @@ internal abstract class BinaryExpressionElement : ExpressionElement
         }
     }
 
-    protected MethodInfo GetOverloadedBinaryOperator(string name, object operation)
+    protected MethodInfo? GetOverloadedBinaryOperator(string name, object operation)
     {
         Type leftType = MyLeftChild.ResultType;
         Type rightType = MyRightChild.ResultType;
@@ -162,7 +166,7 @@ internal abstract class BinaryExpressionElement : ExpressionElement
             rightType.Name);
     }
 
-    protected abstract Type GetResultType(Type leftType, Type rightType);
+    protected abstract Type? GetResultType(Type leftType, Type rightType);
 
     protected static void EmitChildWithConvert(
         ExpressionElement child,
@@ -205,5 +209,5 @@ internal abstract class BinaryExpressionElement : ExpressionElement
         ValidateInternal(op);
     }
 
-    public sealed override System.Type ResultType => _myResultType;
+    public sealed override System.Type ResultType => _myResultType!;
 }

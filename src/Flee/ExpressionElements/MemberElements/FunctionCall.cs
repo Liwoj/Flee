@@ -34,10 +34,13 @@ namespace Flee.ExpressionElements.MemberElements;
 internal class FunctionCallElement : MemberElement
 {
     private readonly ArgumentList _myArguments;
-    private readonly ICollection<MethodInfo> _myMethods;
-    private CustomMethodInfo _myTargetMethodInfo;
+    private readonly ICollection<MethodInfo>? _myMethods;
+    private CustomMethodInfo? _myTargetMethodInfo;
 
-    private Type _myOnDemandFunctionReturnType;
+    private Type? _myOnDemandFunctionReturnType;
+
+    // Successful resolution selects a method unless this is an on-demand function.
+    private CustomMethodInfo BoundMethod => _myTargetMethodInfo!;
 
     public FunctionCallElement(string name, ArgumentList arguments)
     {
@@ -57,7 +60,7 @@ internal class FunctionCallElement : MemberElement
         // Get the types of our arguments
         Type[] argTypes = _myArguments.GetArgumentTypes();
         // Find all methods with our name on the type
-        ICollection<MethodInfo> methods = _myMethods;
+        ICollection<MethodInfo>? methods = _myMethods;
 
         if (methods == null)
         {
@@ -88,7 +91,7 @@ internal class FunctionCallElement : MemberElement
         }
     }
 
-    private void ThrowFunctionNotFoundException(MemberElement previous)
+    private void ThrowFunctionNotFoundException(MemberElement? previous)
     {
         if (previous == null)
         {
@@ -109,7 +112,7 @@ internal class FunctionCallElement : MemberElement
         }
     }
 
-    private void ThrowNoAccessibleMethodsException(MemberElement previous)
+    private void ThrowNoAccessibleMethodsException(MemberElement? previous)
     {
         if (previous == null)
         {
@@ -145,7 +148,7 @@ internal class FunctionCallElement : MemberElement
     /// <param name="methods"></param>
     /// <param name="previous"></param>
     /// <param name="argTypes"></param>
-    private void BindToMethod(ICollection<MethodInfo> methods, MemberElement previous, Type[] argTypes)
+    private void BindToMethod(ICollection<MethodInfo> methods, MemberElement? previous, Type[] argTypes)
     {
         var customInfos = new List<CustomMethodInfo>();
 
@@ -198,7 +201,7 @@ internal class FunctionCallElement : MemberElement
     /// <param name="infos"></param>
     /// <param name="previous"></param>
     /// <param name="argTypes"></param>
-    private void ResolveOverloads(CustomMethodInfo[] infos, MemberElement previous, Type[] argTypes)
+    private void ResolveOverloads(CustomMethodInfo[] infos, MemberElement? previous, Type[] argTypes)
     {
         // Compute a score for each candidate
         foreach (CustomMethodInfo cmi in infos)
@@ -315,7 +318,7 @@ internal class FunctionCallElement : MemberElement
         // If we are an on-demand function, then emit that and exit
         if ((_myOnDemandFunctionReturnType != null))
         {
-            EmitOnDemandFunction(elements, ilg, services);
+            EmitOnDemandFunction(elements, ilg, services, _myOnDemandFunctionReturnType);
             return;
         }
 
@@ -330,7 +333,11 @@ internal class FunctionCallElement : MemberElement
         EmitFunctionCall(NextRequiresAddress, ilg, services);
     }
 
-    private void EmitOnDemandFunction(ExpressionElement[] elements, FleeILGenerator ilg, IServiceProvider services)
+    private void EmitOnDemandFunction(
+        ExpressionElement[] elements,
+        FleeILGenerator ilg,
+        IServiceProvider services,
+        Type returnType)
     {
         // Load the variable collection
         EmitLoadVariables(ilg);
@@ -344,7 +351,7 @@ internal class FunctionCallElement : MemberElement
             services);
 
         // Call the function to get the result
-        MethodInfo mi = VariableCollection.GetFunctionInvokeMethod(_myOnDemandFunctionReturnType);
+        MethodInfo mi = VariableCollection.GetFunctionInvokeMethod(returnType);
 
         EmitMethodCall(mi, ilg);
     }
@@ -357,14 +364,14 @@ internal class FunctionCallElement : MemberElement
         IServiceProvider services)
     {
         int fixedParamOffset = 0;
-        if (_myTargetMethodInfo.IsExtensionMethod)
+        if (BoundMethod.IsExtensionMethod)
         {
             EmitExtensionReceiver(parameters[0], ilg);
             fixedParamOffset = 1;
         }
 
         // Get the fixed parameters (skipping the extension receiver when present)
-        var fixedParameters = new ParameterInfo[_myTargetMethodInfo.MyFixedArgTypes.Length];
+        var fixedParameters = new ParameterInfo[BoundMethod.MyFixedArgTypes.Length];
         Array.Copy(
             parameters,
             fixedParamOffset,
@@ -373,7 +380,7 @@ internal class FunctionCallElement : MemberElement
             fixedParameters.Length);
 
         // Get the corresponding fixed arguments
-        var fixedElements = new ExpressionElement[_myTargetMethodInfo.MyFixedArgTypes.Length];
+        var fixedElements = new ExpressionElement[BoundMethod.MyFixedArgTypes.Length];
         Array.Copy(elements, fixedElements, fixedElements.Length);
 
         // Emit the fixed arguments
@@ -395,7 +402,7 @@ internal class FunctionCallElement : MemberElement
         // Emit them into an array
         EmitElementArrayLoad(
             paramArrayElements,
-            _myTargetMethodInfo.ParamArrayElementType,
+            BoundMethod.ParamArrayElementType,
             ilg,
             services);
     }
@@ -448,9 +455,9 @@ internal class FunctionCallElement : MemberElement
         ExpressionElement[] elements = _myArguments.ToArray();
 
         // Emit either a regular or paramArray call
-        if (_myTargetMethodInfo.IsParamArray == false)
+        if (BoundMethod.IsParamArray == false)
         {
-            if (_myTargetMethodInfo.IsExtensionMethod == false)
+            if (BoundMethod.IsExtensionMethod == false)
             {
                 EmitRegularFunctionInternal(
                     parameters,
@@ -550,7 +557,7 @@ internal class FunctionCallElement : MemberElement
     /// <summary>
     /// The method info we will be calling
     /// </summary>
-    private MethodInfo Method => _myTargetMethodInfo.Target;
+    private MethodInfo Method => BoundMethod.Target;
 
     public override Type ResultType
     {
@@ -575,5 +582,5 @@ internal class FunctionCallElement : MemberElement
     public override bool IsStatic => _myOnDemandFunctionReturnType == null && Method.IsStatic;
 
     public override bool IsExtensionMethod =>
-        _myOnDemandFunctionReturnType == null && _myTargetMethodInfo.IsExtensionMethod;
+        _myOnDemandFunctionReturnType == null && BoundMethod.IsExtensionMethod;
 }

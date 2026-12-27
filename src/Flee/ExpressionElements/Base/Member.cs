@@ -32,12 +32,14 @@ namespace Flee.ExpressionElements.Base;
 internal abstract class MemberElement : ExpressionElement
 {
     protected string MyName;
-    protected MemberElement MyPrevious;
-    protected MemberElement MyNext;
-    protected IServiceProvider MyServices;
-    protected ExpressionOptions MyOptions;
-    protected ExpressionContext MyContext;
-    protected ImportBase MyImport;
+    protected MemberElement? MyPrevious;
+    protected MemberElement? MyNext;
+
+    // Resolve sets these before invoking ResolveInternal and Validate on each member.
+    protected IServiceProvider MyServices = null!;
+    protected ExpressionOptions MyOptions = null!;
+    protected ExpressionContext MyContext = null!;
+    protected ImportBase? MyImport;
 
     public const BindingFlags BindFlags =
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
@@ -46,7 +48,7 @@ internal abstract class MemberElement : ExpressionElement
     {
     }
 
-    public void Link(MemberElement nextElement)
+    public void Link(MemberElement? nextElement)
     {
         MyNext = nextElement;
         if ((nextElement != null))
@@ -58,8 +60,8 @@ internal abstract class MemberElement : ExpressionElement
     public void Resolve(IServiceProvider services)
     {
         MyServices = services;
-        MyOptions = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
-        MyContext = (ExpressionContext)services.GetService(typeof(ExpressionContext));
+        MyOptions = GetCompilationService<ExpressionOptions>(services);
+        MyContext = GetCompilationService<ExpressionContext>(services);
         ResolveInternal();
         Validate();
     }
@@ -149,7 +151,7 @@ internal abstract class MemberElement : ExpressionElement
     {
         MethodInfo miGetType = typeof(object).GetMethod(
             "gettype",
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase);
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase)!;
         return mi.MethodHandle.Equals(miGetType.MethodHandle);
     }
 
@@ -160,6 +162,7 @@ internal abstract class MemberElement : ExpressionElement
     /// <param name="ilg"></param>
     private static void EmitValueTypeMethodCall(MethodInfo mi, FleeILGenerator ilg)
     {
+        // EmitMethodCall dispatches here only for a non-null value-type ReflectedType.
         if (mi.IsStatic == true)
         {
             ilg.Emit(OpCodes.Call, mi);
@@ -171,13 +174,13 @@ internal abstract class MemberElement : ExpressionElement
             if (IsGetTypeMethod(mi) == true)
             {
                 // Special GetType method which requires a box
-                ilg.Emit(OpCodes.Box, mi.ReflectedType);
+                ilg.Emit(OpCodes.Box, mi.ReflectedType!);
                 ilg.Emit(OpCodes.Call, mi);
             }
             else
             {
                 // Equals, GetHashCode, and ToString methods on the base
-                ilg.Emit(OpCodes.Constrained, mi.ReflectedType);
+                ilg.Emit(OpCodes.Constrained, mi.ReflectedType!);
                 ilg.Emit(OpCodes.Callvirt, mi);
             }
         }
@@ -292,7 +295,7 @@ internal abstract class MemberElement : ExpressionElement
         }
 
         // See if the member has our access attribute defined
-        var attr = (ExpressionOwnerMemberAccessAttribute)Attribute.GetCustomAttribute(
+        var attr = (ExpressionOwnerMemberAccessAttribute?)Attribute.GetCustomAttribute(
             member,
             typeof(ExpressionOwnerMemberAccessAttribute));
 

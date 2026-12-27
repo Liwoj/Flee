@@ -49,12 +49,12 @@ internal class DecimalLiteralElement : RealLiteralElement
             null,
             CallingConventions.Any,
             types,
-            null);
+            null)!;
     }
 
     public static DecimalLiteralElement Parse(string image, IServiceProvider services)
     {
-        var options = (ExpressionParserOptions)services.GetService(typeof(ExpressionParserOptions));
+        ExpressionParserOptions options = GetCompilationService<ExpressionParserOptions>(services);
         var element = new DecimalLiteralElement();
 
         try
@@ -65,7 +65,7 @@ internal class DecimalLiteralElement : RealLiteralElement
         catch (OverflowException)
         {
             element.OnParseOverflow(image);
-            return null;
+            throw;
         }
     }
 

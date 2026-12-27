@@ -50,7 +50,7 @@ internal abstract class IntegralLiteralElement : LiteralElement
         if (isHex == false && hasSuffix == false)
         {
             // Create a real element if required
-            LiteralElement realElement = RealLiteralElement.CreateFromInteger(image, services);
+            LiteralElement? realElement = RealLiteralElement.CreateFromInteger(image, services);
 
             if ((realElement != null))
             {
