@@ -20,7 +20,9 @@ public class ContextBenchmarks
         for (int i = 0; i < 100; i++)
         {
             if (i < 10)
+            {
                 _ten.Variables["v" + i] = i;
+            }
 
             _hundred.Variables["v" + i] = i;
         }

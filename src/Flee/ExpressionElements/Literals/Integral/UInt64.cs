@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/Integral/UInt64.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/Integral/UInt64.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -22,39 +22,40 @@
 using Flee.ExpressionElements.Base.Literals;
 using Flee.InternalTypes;
 
+namespace Flee.ExpressionElements.Literals.Integral;
 
-namespace Flee.ExpressionElements.Literals.Integral
+internal class UInt64LiteralElement : IntegralLiteralElement
 {
-    internal class UInt64LiteralElement : IntegralLiteralElement
+    private const ulong Int64MinMagnitude = 9223372036854775808UL;
+    private readonly ulong _myValue;
+
+    public UInt64LiteralElement(
+        string image,
+        System.Globalization.NumberStyles ns,
+        bool allowInt64MinValueNegation = false)
     {
-        private const UInt64 Int64MinMagnitude = 9223372036854775808UL;
-        private readonly UInt64 _myValue;
-
-        public UInt64LiteralElement(string image, System.Globalization.NumberStyles ns, bool allowInt64MinValueNegation = false)
+        try
         {
-            try
-            {
-                _myValue = UInt64.Parse(image, ns);
-                CanNegateToInt64MinValue = allowInt64MinValueNegation && _myValue == Int64MinMagnitude;
-            }
-            catch (OverflowException ex)
-            {
-                base.OnParseOverflow(image);
-            }
+            _myValue = ulong.Parse(image, ns);
+            CanNegateToInt64MinValue = allowInt64MinValueNegation && _myValue == Int64MinMagnitude;
         }
-
-        public UInt64LiteralElement(UInt64 value)
+        catch (OverflowException ex)
         {
-            _myValue = value;
+            base.OnParseOverflow(image);
         }
-
-        public bool CanNegateToInt64MinValue { get; }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            EmitLoad(unchecked((long)_myValue), ilg);
-        }
-
-        public override System.Type ResultType => typeof(UInt64);
     }
+
+    public UInt64LiteralElement(ulong value)
+    {
+        _myValue = value;
+    }
+
+    public bool CanNegateToInt64MinValue { get; }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        EmitLoad(unchecked((long)_myValue), ilg);
+    }
+
+    public override System.Type ResultType => typeof(ulong);
 }

@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Base/Unary.vb
+// Original Flee notice from Lib/ExpressionElements/Base/Unary.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -22,28 +22,29 @@
 using Flee.PublicTypes;
 using Flee.Resources;
 
-namespace Flee.ExpressionElements.Base
+namespace Flee.ExpressionElements.Base;
+
+internal abstract class UnaryElement : ExpressionElement
 {
-    internal abstract class UnaryElement : ExpressionElement
+    protected ExpressionElement MyChild;
+
+    private Type _myResultType;
+
+    public void SetChild(ExpressionElement child)
     {
+        MyChild = child;
+        _myResultType = GetResultType(child.ResultType);
 
-        protected ExpressionElement MyChild;
-
-        private Type _myResultType;
-        public void SetChild(ExpressionElement child)
+        if (_myResultType == null)
         {
-            MyChild = child;
-            _myResultType = this.GetResultType(child.ResultType);
-
-            if (_myResultType == null)
-            {
-                base.ThrowCompileException(CompileErrorResourceKeys.OperationNotDefinedForType, CompileExceptionReason.TypeMismatch, MyChild.ResultType.Name);
-            }
+            base.ThrowCompileException(
+                CompileErrorResourceKeys.OperationNotDefinedForType,
+                CompileExceptionReason.TypeMismatch,
+                MyChild.ResultType.Name);
         }
-
-        protected abstract Type GetResultType(Type childType);
-
-        public override System.Type ResultType => _myResultType;
     }
 
+    protected abstract Type GetResultType(Type childType);
+
+    public override System.Type ResultType => _myResultType;
 }

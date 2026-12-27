@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/MemberElements/Indexer.vb
+// Original Flee notice from Lib/ExpressionElements/MemberElements/Indexer.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -26,226 +26,239 @@ using Flee.InternalTypes;
 using Flee.PublicTypes;
 using Flee.Resources;
 
+namespace Flee.ExpressionElements.MemberElements;
 
-namespace Flee.ExpressionElements.MemberElements
+[Obsolete("Element representing an array index")]
+internal class IndexerElement : MemberElement
 {
-    [Obsolete("Element representing an array index")]
-    internal class IndexerElement : MemberElement
+    private ExpressionElement _myIndexerElement;
+
+    private readonly ArgumentList _myIndexerElements;
+
+    public IndexerElement(ArgumentList indexer)
     {
-        private ExpressionElement _myIndexerElement;
-
-        private readonly ArgumentList _myIndexerElements;
-        public IndexerElement(ArgumentList indexer)
-        {
-            _myIndexerElements = indexer;
-        }
-
-        protected override void ResolveInternal()
-        {
-            if (MyPrevious == null)
-            {
-                base.ThrowCompileException(CompileErrorResourceKeys.TypeNotArrayAndHasNoIndexerOfType, CompileExceptionReason.TypeMismatch, MyImport?.Name ?? string.Empty, _myIndexerElements);
-            }
-
-            // Are we are indexing on an array?
-            Type target = MyPrevious.TargetType;
-
-            // Yes, so setup for an array index
-            if (target.IsArray == true)
-            {
-                this.SetupArrayIndexer();
-                return;
-            }
-
-            // Not an array, so try to find an indexer on the type
-            if (this.FindIndexer(target) == false)
-            {
-                base.ThrowCompileException(CompileErrorResourceKeys.TypeNotArrayAndHasNoIndexerOfType, CompileExceptionReason.TypeMismatch, target.Name, _myIndexerElements);
-            }
-        }
-
-        private void SetupArrayIndexer()
-        {
-            _myIndexerElement = _myIndexerElements[0];
-
-            Type target = MyPrevious.TargetType;
-            if (_myIndexerElements.Count > 1 || target.GetArrayRank() > 1 || target != target.GetElementType()!.MakeArrayType())
-            {
-                base.ThrowCompileException(CompileErrorResourceKeys.MultiArrayIndexNotSupported, CompileExceptionReason.TypeMismatch);
-            }
-            else if (ImplicitConverter.EmitImplicitConvert(_myIndexerElement.ResultType, typeof(Int32), null) == false)
-            {
-                base.ThrowCompileException(CompileErrorResourceKeys.ArrayIndexersMustBeOfType, CompileExceptionReason.TypeMismatch, typeof(Int32).Name);
-            }
-        }
-
-        private bool FindIndexer(Type targetType)
-        {
-            // Get the default members (including base interfaces for interface target types)
-            List<MethodInfo> methods = new List<MethodInfo>();
-            AddDefaultIndexerGetters(targetType, methods);
-
-            if (targetType.IsInterface)
-            {
-                foreach (Type baseInterface in targetType.GetInterfaces())
-                {
-                    AddDefaultIndexerGetters(baseInterface, methods);
-                }
-
-                if (methods.Count > 1)
-                {
-                    List<MethodInfo> filtered = new List<MethodInfo>(methods.Count);
-                    foreach (MethodInfo candidate in methods)
-                    {
-                        bool hidden = false;
-                        foreach (MethodInfo other in methods)
-                        {
-                            if (IsHiddenByInterfaceMember(candidate, other))
-                            {
-                                hidden = true;
-                                break;
-                            }
-                        }
-
-                        if (!hidden)
-                        {
-                            filtered.Add(candidate);
-                        }
-                    }
-
-                    methods = filtered;
-                }
-            }
-
-            if (methods.Count == 0)
-            {
-                return false;
-            }
-
-            FunctionCallElement func = new FunctionCallElement("Indexer", methods.ToArray(), _myIndexerElements);
-            func.Resolve(MyServices);
-            _myIndexerElement = func;
-
-            return true;
-        }
-
-        private static void AddDefaultIndexerGetters(Type targetType, List<MethodInfo> methods)
-        {
-            MemberInfo[] members = targetType.GetDefaultMembers();
-
-            foreach (MemberInfo mi in members)
-            {
-                if (mi is PropertyInfo pi)
-                {
-                    MethodInfo? getter = pi.GetGetMethod(true);
-                    if (getter != null && !methods.Contains(getter))
-                    {
-                        methods.Add(getter);
-                    }
-                }
-            }
-        }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            base.Emit(ilg, services);
-
-            if (this.IsArray == true)
-            {
-                this.EmitArrayLoad(ilg, services);
-            }
-            else
-            {
-                this.EmitIndexer(ilg, services);
-            }
-        }
-
-        private void EmitArrayLoad(FleeILGenerator ilg, IServiceProvider services)
-        {
-            _myIndexerElement.Emit(ilg, services);
-            ImplicitConverter.EmitImplicitConvert(_myIndexerElement.ResultType, typeof(Int32), ilg);
-
-            Type elementType = this.ResultType;
-
-            if (elementType.IsValueType == false)
-            {
-                // Simple reference load
-                ilg.Emit(OpCodes.Ldelem_Ref);
-            }
-            else
-            {
-                this.EmitValueTypeArrayLoad(ilg, elementType);
-            }
-        }
-
-        private void EmitValueTypeArrayLoad(FleeILGenerator ilg, Type elementType)
-        {
-            if (this.NextRequiresAddress == true)
-            {
-                ilg.Emit(OpCodes.Ldelema, elementType);
-            }
-            else
-            {
-                Utility.EmitArrayLoad(ilg, elementType);
-            }
-        }
-
-        private void EmitIndexer(FleeILGenerator ilg, IServiceProvider services)
-        {
-            FunctionCallElement func = (FunctionCallElement)_myIndexerElement;
-            func.EmitFunctionCall(this.NextRequiresAddress, ilg, services);
-        }
-
-        private Type ArrayType
-        {
-            get
-            {
-                if (this.IsArray == true)
-                {
-                    return MyPrevious.TargetType;
-                }
-                else
-                {
-                    return null;
-                }
-            }
-        }
-
-        private bool IsArray => MyPrevious.TargetType.IsArray;
-
-        protected override bool RequiresAddress => this.IsArray == false;
-
-        public override System.Type ResultType
-        {
-            get
-            {
-                if (this.IsArray == true)
-                {
-                    return this.ArrayType.GetElementType();
-                }
-                else
-                {
-                    return _myIndexerElement.ResultType;
-                }
-            }
-        }
-
-        protected override bool IsPublic
-        {
-            get
-            {
-                if (this.IsArray == true)
-                {
-                    return true;
-                }
-                else
-                {
-                    return IsElementPublic((MemberElement)_myIndexerElement);
-                }
-            }
-        }
-
-        public override bool IsStatic => false;
-        public override bool IsExtensionMethod => false;
+        _myIndexerElements = indexer;
     }
+
+    protected override void ResolveInternal()
+    {
+        if (MyPrevious == null)
+        {
+            base.ThrowCompileException(
+                CompileErrorResourceKeys.TypeNotArrayAndHasNoIndexerOfType,
+                CompileExceptionReason.TypeMismatch,
+                MyImport?.Name ?? string.Empty,
+                _myIndexerElements);
+        }
+
+        // Are we are indexing on an array?
+        Type target = MyPrevious.TargetType;
+
+        // Yes, so setup for an array index
+        if (target.IsArray == true)
+        {
+            SetupArrayIndexer();
+            return;
+        }
+
+        // Not an array, so try to find an indexer on the type
+        if (FindIndexer(target) == false)
+        {
+            base.ThrowCompileException(
+                CompileErrorResourceKeys.TypeNotArrayAndHasNoIndexerOfType,
+                CompileExceptionReason.TypeMismatch,
+                target.Name,
+                _myIndexerElements);
+        }
+    }
+
+    private void SetupArrayIndexer()
+    {
+        _myIndexerElement = _myIndexerElements[0];
+
+        Type target = MyPrevious.TargetType;
+        if (_myIndexerElements.Count > 1 || target.GetArrayRank() > 1 ||
+            target != target.GetElementType()!.MakeArrayType())
+        {
+            base.ThrowCompileException(
+                CompileErrorResourceKeys.MultiArrayIndexNotSupported,
+                CompileExceptionReason.TypeMismatch);
+        }
+        else if (ImplicitConverter.EmitImplicitConvert(_myIndexerElement.ResultType, typeof(int), null) == false)
+        {
+            base.ThrowCompileException(
+                CompileErrorResourceKeys.ArrayIndexersMustBeOfType,
+                CompileExceptionReason.TypeMismatch,
+                typeof(int).Name);
+        }
+    }
+
+    private bool FindIndexer(Type targetType)
+    {
+        // Get the default members (including base interfaces for interface target types)
+        var methods = new List<MethodInfo>();
+        AddDefaultIndexerGetters(targetType, methods);
+
+        if (targetType.IsInterface)
+        {
+            foreach (Type baseInterface in targetType.GetInterfaces())
+            {
+                AddDefaultIndexerGetters(baseInterface, methods);
+            }
+
+            if (methods.Count > 1)
+            {
+                var filtered = new List<MethodInfo>(methods.Count);
+                foreach (MethodInfo candidate in methods)
+                {
+                    bool hidden = false;
+                    foreach (MethodInfo other in methods)
+                    {
+                        if (IsHiddenByInterfaceMember(candidate, other))
+                        {
+                            hidden = true;
+                            break;
+                        }
+                    }
+
+                    if (!hidden)
+                    {
+                        filtered.Add(candidate);
+                    }
+                }
+
+                methods = filtered;
+            }
+        }
+
+        if (methods.Count == 0)
+        {
+            return false;
+        }
+
+        var func = new FunctionCallElement("Indexer", methods.ToArray(), _myIndexerElements);
+        func.Resolve(MyServices);
+        _myIndexerElement = func;
+
+        return true;
+    }
+
+    private static void AddDefaultIndexerGetters(Type targetType, List<MethodInfo> methods)
+    {
+        MemberInfo[] members = targetType.GetDefaultMembers();
+
+        foreach (MemberInfo mi in members)
+        {
+            if (mi is PropertyInfo pi)
+            {
+                MethodInfo? getter = pi.GetGetMethod(true);
+                if (getter != null && !methods.Contains(getter))
+                {
+                    methods.Add(getter);
+                }
+            }
+        }
+    }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        base.Emit(ilg, services);
+
+        if (IsArray == true)
+        {
+            EmitArrayLoad(ilg, services);
+        }
+        else
+        {
+            EmitIndexer(ilg, services);
+        }
+    }
+
+    private void EmitArrayLoad(FleeILGenerator ilg, IServiceProvider services)
+    {
+        _myIndexerElement.Emit(ilg, services);
+        ImplicitConverter.EmitImplicitConvert(_myIndexerElement.ResultType, typeof(int), ilg);
+
+        Type elementType = ResultType;
+
+        if (elementType.IsValueType == false)
+        {
+            // Simple reference load
+            ilg.Emit(OpCodes.Ldelem_Ref);
+        }
+        else
+        {
+            EmitValueTypeArrayLoad(ilg, elementType);
+        }
+    }
+
+    private void EmitValueTypeArrayLoad(FleeILGenerator ilg, Type elementType)
+    {
+        if (NextRequiresAddress == true)
+        {
+            ilg.Emit(OpCodes.Ldelema, elementType);
+        }
+        else
+        {
+            Utility.EmitArrayLoad(ilg, elementType);
+        }
+    }
+
+    private void EmitIndexer(FleeILGenerator ilg, IServiceProvider services)
+    {
+        var func = (FunctionCallElement)_myIndexerElement;
+        func.EmitFunctionCall(NextRequiresAddress, ilg, services);
+    }
+
+    private Type ArrayType
+    {
+        get
+        {
+            if (IsArray == true)
+            {
+                return MyPrevious.TargetType;
+            }
+            else
+            {
+                return null;
+            }
+        }
+    }
+
+    private bool IsArray => MyPrevious.TargetType.IsArray;
+
+    protected override bool RequiresAddress => IsArray == false;
+
+    public override System.Type ResultType
+    {
+        get
+        {
+            if (IsArray == true)
+            {
+                return ArrayType.GetElementType();
+            }
+            else
+            {
+                return _myIndexerElement.ResultType;
+            }
+        }
+    }
+
+    protected override bool IsPublic
+    {
+        get
+        {
+            if (IsArray == true)
+            {
+                return true;
+            }
+            else
+            {
+                return IsElementPublic((MemberElement)_myIndexerElement);
+            }
+        }
+    }
+
+    public override bool IsStatic => false;
+    public override bool IsExtensionMethod => false;
 }

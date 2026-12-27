@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/InternalTypes/VariableTypes.vb
+// Original Flee notice from Lib/InternalTypes/VariableTypes.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -21,135 +21,136 @@
 
 using Flee.PublicTypes;
 
-namespace Flee.InternalTypes
+namespace Flee.InternalTypes;
+
+internal interface IVariable
 {
-    internal interface IVariable
+    IVariable Clone();
+    Type VariableType { get; }
+    object ValueAsObject { get; set; }
+    object GetEvaluatedValue();
+}
+
+internal interface IGenericVariable<T>
+{
+    T GetValue();
+}
+
+internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
+{
+    private IDynamicExpression _myExpression;
+
+    public IVariable Clone()
     {
-        IVariable Clone();
-        Type VariableType { get; }
-        object ValueAsObject { get; set; }
-        object GetEvaluatedValue();
+        var copy = new DynamicExpressionVariable<T>();
+        copy._myExpression = _myExpression;
+        return copy;
     }
 
-    internal interface IGenericVariable<T>
+    public T GetValue()
     {
-        T GetValue();
+        return (T)_myExpression.Evaluate();
     }
 
-    internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
+    public object GetEvaluatedValue()
     {
-        private IDynamicExpression _myExpression;
-        public IVariable Clone()
-        {
-            DynamicExpressionVariable<T> copy = new DynamicExpressionVariable<T>();
-            copy._myExpression = _myExpression;
-            return copy;
-        }
+        return GetValue();
+    }
 
-        public T GetValue()
+    public object ValueAsObject
+    {
+        get { return _myExpression; }
+        set
         {
-            return (T)_myExpression.Evaluate();
-        }
-
-        public object GetEvaluatedValue()
-        {
-            return this.GetValue();
-        }
-
-        public object ValueAsObject
-        {
-            get { return _myExpression; }
-            set
+            Utility.AssertNotNull(value, "value");
+            var expr = value as IDynamicExpression;
+            if (expr == null)
             {
-                Utility.AssertNotNull(value, "value");
-                IDynamicExpression expr = value as IDynamicExpression;
-                if (expr == null)
-                {
-                    VariableCollection.ValidateSetValueType(typeof(IDynamicExpression), value);
-                }
+                VariableCollection.ValidateSetValueType(typeof(IDynamicExpression), value);
+            }
 
-                Type resultType = expr is ICompiledExpression compiled
-                    ? compiled.CompiledResultType
-                    : expr.Context.Options.ResultType;
-                VariableCollection.ValidateValueType(typeof(T), resultType);
-                _myExpression = expr;
+            Type resultType = expr is ICompiledExpression compiled
+                ? compiled.CompiledResultType
+                : expr.Context.Options.ResultType;
+            VariableCollection.ValidateValueType(typeof(T), resultType);
+            _myExpression = expr;
+        }
+    }
+
+    public System.Type VariableType => typeof(T);
+}
+
+internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
+{
+    private IGenericExpression<T> _myExpression;
+
+    public IVariable Clone()
+    {
+        var copy = new GenericExpressionVariable<T>();
+        copy._myExpression = _myExpression;
+        return copy;
+    }
+
+    public T GetValue()
+    {
+        return _myExpression.Evaluate();
+    }
+
+    public object GetEvaluatedValue()
+    {
+        return GetValue();
+    }
+
+    public object ValueAsObject
+    {
+        get { return _myExpression; }
+        set
+        {
+            Utility.AssertNotNull(value, "value");
+            VariableCollection.ValidateSetValueType(typeof(IGenericExpression<T>), value);
+            _myExpression = (IGenericExpression<T>)value;
+        }
+    }
+
+    public System.Type VariableType => typeof(T);
+}
+
+internal class GenericVariable<T> : IVariable, IGenericVariable<T>
+{
+    public T MyValue;
+
+    public IVariable Clone()
+    {
+        var copy = new GenericVariable<T> { MyValue = MyValue };
+        return copy;
+    }
+
+    public T GetValue()
+    {
+        return MyValue;
+    }
+
+    public object GetEvaluatedValue()
+    {
+        return MyValue;
+    }
+
+    public System.Type VariableType => typeof(T);
+
+    public object ValueAsObject
+    {
+        get { return MyValue; }
+        set
+        {
+            if (value == null)
+            {
+                MyValue = default(T);
+            }
+            else
+            {
+                VariableCollection.ValidateSetValueType(typeof(T), value);
+                MyValue = (T)value;
             }
         }
-
-        public System.Type VariableType => typeof(T);
     }
-
-    internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
-    {
-        private IGenericExpression<T> _myExpression;
-        public IVariable Clone()
-        {
-            GenericExpressionVariable<T> copy = new GenericExpressionVariable<T>();
-            copy._myExpression = _myExpression;
-            return copy;
-        }
-
-        public T GetValue()
-        {
-            return _myExpression.Evaluate();
-        }
-
-        public object GetEvaluatedValue()
-        {
-            return this.GetValue();
-        }
-
-        public object ValueAsObject
-        {
-            get { return _myExpression; }
-            set
-            {
-                Utility.AssertNotNull(value, "value");
-                VariableCollection.ValidateSetValueType(typeof(IGenericExpression<T>), value);
-                _myExpression = (IGenericExpression<T>)value;
-            }
-        }
-
-        public System.Type VariableType => typeof(T);
-    }
-
-    internal class GenericVariable<T> : IVariable, IGenericVariable<T>
-    {
-        public T MyValue;
-        public IVariable Clone()
-        {
-            GenericVariable<T> copy = new GenericVariable<T> { MyValue = MyValue };
-            return copy;
-        }
-
-        public T GetValue()
-        {
-            return MyValue;
-        }
-
-        public object GetEvaluatedValue()
-        {
-            return MyValue;
-        }
-
-        public System.Type VariableType => typeof(T);
-
-        public object ValueAsObject
-        {
-            get { return MyValue; }
-            set
-            {
-                if (value == null)
-                {
-                    MyValue = default(T);
-                }
-                else
-                {
-                    VariableCollection.ValidateSetValueType(typeof(T), value);
-                    MyValue = (T)value;
-                }
-            }
-        }
-    }
-
 }

@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Base/ExpressionElement.vb
+// Original Flee notice from Lib/ExpressionElements/Base/ExpressionElement.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -24,53 +24,57 @@ using Flee.InternalTypes;
 using Flee.PublicTypes;
 using Flee.Resources;
 
-namespace Flee.ExpressionElements.Base
+namespace Flee.ExpressionElements.Base;
+
+internal abstract class ExpressionElement
 {
-    internal abstract class ExpressionElement
+    internal ExpressionElement()
     {
-        internal ExpressionElement()
+    }
+
+    /// <summary>
+    /// // All expression elements must be able to emit their IL
+    /// </summary>
+    /// <param name="ilg"></param>
+    /// <param name="services"></param>
+    public abstract void Emit(FleeILGenerator ilg, IServiceProvider services);
+
+    /// <summary>
+    /// All expression elements must expose the Type they evaluate to
+    /// </summary>
+    public abstract Type ResultType { get; }
+
+    public override string ToString()
+    {
+        return Name;
+    }
+
+    protected void ThrowCompileException(string messageKey, CompileExceptionReason reason, params object[] arguments)
+    {
+        string messageTemplate = FleeResourceManager.Instance.GetCompileErrorString(messageKey);
+        string message = string.Format(messageTemplate, arguments);
+        message = string.Concat(Name, ": ", message);
+        throw new ExpressionCompileException(message, reason);
+    }
+
+    protected void ThrowAmbiguousCallException(Type leftType, Type rightType, object operation)
+    {
+        ThrowCompileException(
+            CompileErrorResourceKeys.AmbiguousOverloadedOperator,
+            CompileExceptionReason.AmbiguousMatch,
+            leftType.Name,
+            rightType.Name,
+            operation);
+    }
+
+    protected string Name
+    {
+        get
         {
-        }
-
-        /// <summary>
-        /// // All expression elements must be able to emit their IL
-        /// </summary>
-        /// <param name="ilg"></param>
-        /// <param name="services"></param>
-        public abstract void Emit(FleeILGenerator ilg, IServiceProvider services);
-        /// <summary>
-        /// All expression elements must expose the Type they evaluate to
-        /// </summary>
-        public abstract Type ResultType { get; }
-
-        public override string ToString()
-        {
-            return this.Name;
-        }
-
-        protected void ThrowCompileException(string messageKey, CompileExceptionReason reason, params object[] arguments)
-        {
-            string messageTemplate = FleeResourceManager.Instance.GetCompileErrorString(messageKey);
-            string message = string.Format(messageTemplate, arguments);
-            message = string.Concat(this.Name, ": ", message);
-            throw new ExpressionCompileException(message, reason);
-        }
-
-        protected void ThrowAmbiguousCallException(Type leftType, Type rightType, object operation)
-        {
-            this.ThrowCompileException(CompileErrorResourceKeys.AmbiguousOverloadedOperator, CompileExceptionReason.AmbiguousMatch, leftType.Name, rightType.Name, operation);
-        }
-
-
-        protected string Name
-        {
-            get
-            {
-                string key = this.GetType().Name;
-                string value = FleeResourceManager.Instance.GetElementNameString(key);
-                Debug.Assert(value != null, $"Element name for '{key}' not in resource file");
-                return value;
-            }
+            string key = GetType().Name;
+            string value = FleeResourceManager.Instance.GetElementNameString(key);
+            Debug.Assert(value != null, $"Element name for '{key}' not in resource file");
+            return value;
         }
     }
 }

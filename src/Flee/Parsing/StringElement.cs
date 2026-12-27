@@ -1,4 +1,4 @@
-﻿// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
+// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
 /*
  * StringElement.cs
  *
@@ -25,67 +25,72 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-namespace Flee.Parsing
+namespace Flee.Parsing;
+
+/**
+ * A regular expression string element. This element only matches
+ * an exact string. Once created, the string element is immutable.
+ */
+internal class StringElement : Element
 {
-    /**
-     * A regular expression string element. This element only matches
-     * an exact string. Once created, the string element is immutable.
-     */
-    internal class StringElement : Element
+    private readonly string _value;
+
+    public StringElement(char c)
+        : this(c.ToString())
     {
-        private readonly string _value;
-        public StringElement(char c)
-            : this(c.ToString())
+    }
+
+    public StringElement(string str)
+    {
+        _value = str;
+    }
+
+    public string GetString()
+    {
+        return _value;
+    }
+
+    public override object Clone()
+    {
+        return this;
+    }
+
+    public override int Match(
+        Matcher m,
+        ReaderBuffer buffer,
+        int start,
+        int skip)
+    {
+        if (skip != 0)
         {
+            return -1;
         }
 
-        public StringElement(string str)
+        for (int i = 0; i < _value.Length; i++)
         {
-            _value = str;
-        }
+            int c = buffer.Peek(start + i);
+            if (c < 0)
+            {
+                m.SetReadEndOfString();
+                return -1;
+            }
 
-        public string GetString()
-        {
-            return _value;
-        }
+            if (m.IsCaseInsensitive())
+            {
+                c = (int)char.ToLowerInvariant((char)c);
+            }
 
-        public override object Clone()
-        {
-            return this;
-        }
-
-        public override int Match(Matcher m,
-                                  ReaderBuffer buffer,
-                                  int start,
-                                  int skip)
-        {
-            if (skip != 0)
+            if (c != (int)_value[i])
             {
                 return -1;
             }
-            for (int i = 0; i < _value.Length; i++)
-            {
-                var c = buffer.Peek(start + i);
-                if (c < 0)
-                {
-                    m.SetReadEndOfString();
-                    return -1;
-                }
-                if (m.IsCaseInsensitive())
-                {
-                    c = (int)Char.ToLowerInvariant((char)c);
-                }
-                if (c != (int)_value[i])
-                {
-                    return -1;
-                }
-            }
-            return _value.Length;
         }
 
-        public override void PrintTo(TextWriter output, string indent)
-        {
-            output.WriteLine(indent + "'" + _value + "'");
-        }
+        return _value.Length;
+    }
+
+    public override void PrintTo(TextWriter output, string indent)
+    {
+        output.WriteLine(indent + "'" + _value + "'");
     }
 }

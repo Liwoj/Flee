@@ -21,21 +21,23 @@ public class InvoiceLineTests
     [Test]
     public void SameInputsWithDifferentRules()
     {
-        foreach (var row in Data.Rules)
+        foreach (Rule row in Data.Rules)
+        {
             Assert.That(new InvoiceLine(row.Formula).Calculate(10, 2m), Is.EqualTo(row.Amount), row.Name);
+        }
     }
 
     [Test]
     public void ReuseOneRuleAcrossThresholdAndMidpoints()
     {
         var line = new InvoiceLine(Formula);
-        foreach (var row in Data.Threshold)
+        foreach (Tier row in Data.Threshold)
         {
             Assert.That(row.Quantity * row.UnitPrice, Is.EqualTo(row.Before));
             Assert.That(row.Before * (1m - row.Percent / 100m), Is.EqualTo(row.Amount));
             Assert.That(line.Calculate(row.Quantity, row.UnitPrice), Is.EqualTo(row.Amount));
         }
-        foreach (var row in Data.Rounding)
+        foreach (Midpoint row in Data.Rounding)
         {
             decimal raw = line.CalculateUnrounded(row.Quantity, row.UnitPrice);
             Assert.That(raw, Is.EqualTo(row.Raw));
@@ -63,12 +65,15 @@ public class InvoiceLineTests
     {
         var context = new ExpressionContext();
         context.Options.ParseCulture = CultureInfo.InvariantCulture;
-        foreach (var literal in Data.Literals)
+        foreach (Literal literal in Data.Literals)
+        {
             Assert.That(context.CompileDynamic(literal.Text).Evaluate().GetType().Name, Is.EqualTo(literal.Type));
+        }
+
         context.Variables["quantity"] = 10;
         context.Variables["unitPrice"] = 2m;
         Assert.That(context.CompileDynamic(Formula).Evaluate(), Is.TypeOf<decimal>());
-        var error = Assert.Throws<ExpressionCompileException>(() =>
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() =>
             new InvoiceLine(Formula.Replace("0.9m, 1m", "0.9, 1")));
         Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
     }

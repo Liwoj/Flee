@@ -29,15 +29,19 @@ public static class RuleValidation
         IReadOnlyList<RuleExample> examples)
     {
         if (examples.Count == 0)
+        {
             throw new ArgumentException("Supply at least one order.", nameof(examples));
+        }
 
         foreach (var order in examples)
         {
             bool actual = Evaluate(candidate, order.Stock, order.Requested);
             if (actual != order.Expected)
+            {
                 throw new InvalidOperationException(
                     $"Stock {order.Stock}, requested {order.Requested}. " +
                     $"Expected {order.Expected}, got {actual}.");
+            }
         }
     }
 }

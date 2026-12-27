@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/Parsing/ExpressionAnalyzer.vb
+// Original Flee notice from Lib/Parsing/ExpressionAnalyzer.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -18,1398 +18,1398 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-namespace Flee.Parsing
+namespace Flee.Parsing;
+
+/// <summary>
+/// A class providing callback methods for the parser.
+/// </summary>
+internal abstract class ExpressionAnalyzer : Analyzer
 {
     /// <summary>
-    /// A class providing callback methods for the parser.
+    /// Called when entering a parse tree node.
     /// </summary>
-    internal abstract class ExpressionAnalyzer : Analyzer
+    /// <param name="node"></param>
+    public override void Enter(Node node)
     {
-        /// <summary>
-        /// Called when entering a parse tree node.
-        /// </summary>
-        /// <param name="node"></param>
-        public override void Enter(Node node)
+        switch (node.Id)
         {
-            switch (node.Id)
-            {
-                case (int)ExpressionConstants.ADD:
-                    EnterAdd((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.SUB:
-                    EnterSub((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.MUL:
-                    EnterMul((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.DIV:
-                    EnterDiv((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.POWER:
-                    EnterPower((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.MOD:
-                    EnterMod((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.LEFT_PAREN:
-                    EnterLeftParen((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.RIGHT_PAREN:
-                    EnterRightParen((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.LEFT_BRACE:
-                    EnterLeftBrace((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.RIGHT_BRACE:
-                    EnterRightBrace((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.EQ:
-                    EnterEq((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.LT:
-                    EnterLt((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.GT:
-                    EnterGt((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.LTE:
-                    EnterLte((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.GTE:
-                    EnterGte((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.NE:
-                    EnterNe((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.AND:
-                    EnterAnd((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.OR:
-                    EnterOr((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.XOR:
-                    EnterXor((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.NOT:
-                    EnterNot((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.IN:
-                    EnterIn((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.DOT:
-                    EnterDot((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.ARGUMENT_SEPARATOR:
-                    EnterArgumentSeparator((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.ARRAY_BRACES:
-                    EnterArrayBraces((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.LEFT_SHIFT:
-                    EnterLeftShift((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.RIGHT_SHIFT:
-                    EnterRightShift((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.INTEGER:
-                    EnterInteger((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.REAL:
-                    EnterReal((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.STRING_LITERAL:
-                    EnterStringLiteral((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.CHAR_LITERAL:
-                    EnterCharLiteral((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.TRUE:
-                    EnterTrue((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.FALSE:
-                    EnterFalse((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.IDENTIFIER:
-                    EnterIdentifier((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.HEX_LITERAL:
-                    EnterHexLiteral((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.NULL_LITERAL:
-                    EnterNullLiteral((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.TIMESPAN:
-                    EnterTimespan((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.DATETIME:
-                    EnterDatetime((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.IF:
-                    EnterIf((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.CAST:
-                    EnterCast((Token)node);
-
-                    break;
-                case (int)ExpressionConstants.EXPRESSION:
-                    EnterExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.XOR_EXPRESSION:
-                    EnterXorExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.OR_EXPRESSION:
-                    EnterOrExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.AND_EXPRESSION:
-                    EnterAndExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.NOT_EXPRESSION:
-                    EnterNotExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.IN_EXPRESSION:
-                    EnterInExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
-                    EnterInTargetExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.IN_LIST_TARGET_EXPRESSION:
-                    EnterInListTargetExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.COMPARE_EXPRESSION:
-                    EnterCompareExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.SHIFT_EXPRESSION:
-                    EnterShiftExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.ADDITIVE_EXPRESSION:
-                    EnterAdditiveExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.MULTIPLICATIVE_EXPRESSION:
-                    EnterMultiplicativeExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.POWER_EXPRESSION:
-                    EnterPowerExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.NEGATE_EXPRESSION:
-                    EnterNegateExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.MEMBER_EXPRESSION:
-                    EnterMemberExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
-                    EnterMemberAccessExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.BASIC_EXPRESSION:
-                    EnterBasicExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.MEMBER_FUNCTION_EXPRESSION:
-                    EnterMemberFunctionExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
-                    EnterFieldPropertyExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.SPECIAL_FUNCTION_EXPRESSION:
-                    EnterSpecialFunctionExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.IF_EXPRESSION:
-                    EnterIfExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.CAST_EXPRESSION:
-                    EnterCastExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.CAST_TYPE_EXPRESSION:
-                    EnterCastTypeExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.INDEX_EXPRESSION:
-                    EnterIndexExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.FUNCTION_CALL_EXPRESSION:
-                    EnterFunctionCallExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.ARGUMENT_LIST:
-                    EnterArgumentList((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.LITERAL_EXPRESSION:
-                    EnterLiteralExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.BOOLEAN_LITERAL_EXPRESSION:
-                    EnterBooleanLiteralExpression((Production)node);
-
-                    break;
-                case (int)ExpressionConstants.EXPRESSION_GROUP:
-                    EnterExpressionGroup((Production)node);
-
-                    break;
-            }
-        }
-
-        /// <summary>
-        /// Called when exiting a parse tree node.
-        /// </summary>
-        /// <param name="node"></param>
-        /// <returns></returns>
-        public override Node Exit(Node node)
-        {
-            switch (node.Id)
-            {
-                case (int)ExpressionConstants.ADD:
+            case (int)ExpressionConstants.ADD:
+                EnterAdd((Token)node);
 
-                    return ExitAdd((Token)node);
-                case (int)ExpressionConstants.SUB:
+                break;
+            case (int)ExpressionConstants.SUB:
+                EnterSub((Token)node);
 
-                    return ExitSub((Token)node);
-                case (int)ExpressionConstants.MUL:
+                break;
+            case (int)ExpressionConstants.MUL:
+                EnterMul((Token)node);
 
-                    return ExitMul((Token)node);
-                case (int)ExpressionConstants.DIV:
+                break;
+            case (int)ExpressionConstants.DIV:
+                EnterDiv((Token)node);
 
-                    return ExitDiv((Token)node);
-                case (int)ExpressionConstants.POWER:
+                break;
+            case (int)ExpressionConstants.POWER:
+                EnterPower((Token)node);
 
-                    return ExitPower((Token)node);
-                case (int)ExpressionConstants.MOD:
+                break;
+            case (int)ExpressionConstants.MOD:
+                EnterMod((Token)node);
 
-                    return ExitMod((Token)node);
-                case (int)ExpressionConstants.LEFT_PAREN:
+                break;
+            case (int)ExpressionConstants.LEFT_PAREN:
+                EnterLeftParen((Token)node);
 
-                    return ExitLeftParen((Token)node);
-                case (int)ExpressionConstants.RIGHT_PAREN:
+                break;
+            case (int)ExpressionConstants.RIGHT_PAREN:
+                EnterRightParen((Token)node);
 
-                    return ExitRightParen((Token)node);
-                case (int)ExpressionConstants.LEFT_BRACE:
+                break;
+            case (int)ExpressionConstants.LEFT_BRACE:
+                EnterLeftBrace((Token)node);
 
-                    return ExitLeftBrace((Token)node);
-                case (int)ExpressionConstants.RIGHT_BRACE:
+                break;
+            case (int)ExpressionConstants.RIGHT_BRACE:
+                EnterRightBrace((Token)node);
 
-                    return ExitRightBrace((Token)node);
-                case (int)ExpressionConstants.EQ:
+                break;
+            case (int)ExpressionConstants.EQ:
+                EnterEq((Token)node);
 
-                    return ExitEq((Token)node);
-                case (int)ExpressionConstants.LT:
+                break;
+            case (int)ExpressionConstants.LT:
+                EnterLt((Token)node);
 
-                    return ExitLt((Token)node);
-                case (int)ExpressionConstants.GT:
+                break;
+            case (int)ExpressionConstants.GT:
+                EnterGt((Token)node);
 
-                    return ExitGt((Token)node);
-                case (int)ExpressionConstants.LTE:
+                break;
+            case (int)ExpressionConstants.LTE:
+                EnterLte((Token)node);
 
-                    return ExitLte((Token)node);
-                case (int)ExpressionConstants.GTE:
+                break;
+            case (int)ExpressionConstants.GTE:
+                EnterGte((Token)node);
 
-                    return ExitGte((Token)node);
-                case (int)ExpressionConstants.NE:
+                break;
+            case (int)ExpressionConstants.NE:
+                EnterNe((Token)node);
 
-                    return ExitNe((Token)node);
-                case (int)ExpressionConstants.AND:
+                break;
+            case (int)ExpressionConstants.AND:
+                EnterAnd((Token)node);
 
-                    return ExitAnd((Token)node);
-                case (int)ExpressionConstants.OR:
+                break;
+            case (int)ExpressionConstants.OR:
+                EnterOr((Token)node);
 
-                    return ExitOr((Token)node);
-                case (int)ExpressionConstants.XOR:
+                break;
+            case (int)ExpressionConstants.XOR:
+                EnterXor((Token)node);
 
-                    return ExitXor((Token)node);
-                case (int)ExpressionConstants.NOT:
+                break;
+            case (int)ExpressionConstants.NOT:
+                EnterNot((Token)node);
 
-                    return ExitNot((Token)node);
-                case (int)ExpressionConstants.IN:
+                break;
+            case (int)ExpressionConstants.IN:
+                EnterIn((Token)node);
 
-                    return ExitIn((Token)node);
-                case (int)ExpressionConstants.DOT:
+                break;
+            case (int)ExpressionConstants.DOT:
+                EnterDot((Token)node);
 
-                    return ExitDot((Token)node);
-                case (int)ExpressionConstants.ARGUMENT_SEPARATOR:
+                break;
+            case (int)ExpressionConstants.ARGUMENT_SEPARATOR:
+                EnterArgumentSeparator((Token)node);
 
-                    return ExitArgumentSeparator((Token)node);
-                case (int)ExpressionConstants.ARRAY_BRACES:
+                break;
+            case (int)ExpressionConstants.ARRAY_BRACES:
+                EnterArrayBraces((Token)node);
 
-                    return ExitArrayBraces((Token)node);
-                case (int)ExpressionConstants.LEFT_SHIFT:
+                break;
+            case (int)ExpressionConstants.LEFT_SHIFT:
+                EnterLeftShift((Token)node);
 
-                    return ExitLeftShift((Token)node);
-                case (int)ExpressionConstants.RIGHT_SHIFT:
+                break;
+            case (int)ExpressionConstants.RIGHT_SHIFT:
+                EnterRightShift((Token)node);
 
-                    return ExitRightShift((Token)node);
-                case (int)ExpressionConstants.INTEGER:
+                break;
+            case (int)ExpressionConstants.INTEGER:
+                EnterInteger((Token)node);
 
-                    return ExitInteger((Token)node);
-                case (int)ExpressionConstants.REAL:
+                break;
+            case (int)ExpressionConstants.REAL:
+                EnterReal((Token)node);
 
-                    return ExitReal((Token)node);
-                case (int)ExpressionConstants.STRING_LITERAL:
+                break;
+            case (int)ExpressionConstants.STRING_LITERAL:
+                EnterStringLiteral((Token)node);
 
-                    return ExitStringLiteral((Token)node);
-                case (int)ExpressionConstants.CHAR_LITERAL:
+                break;
+            case (int)ExpressionConstants.CHAR_LITERAL:
+                EnterCharLiteral((Token)node);
 
-                    return ExitCharLiteral((Token)node);
-                case (int)ExpressionConstants.TRUE:
+                break;
+            case (int)ExpressionConstants.TRUE:
+                EnterTrue((Token)node);
 
-                    return ExitTrue((Token)node);
-                case (int)ExpressionConstants.FALSE:
+                break;
+            case (int)ExpressionConstants.FALSE:
+                EnterFalse((Token)node);
 
-                    return ExitFalse((Token)node);
-                case (int)ExpressionConstants.IDENTIFIER:
+                break;
+            case (int)ExpressionConstants.IDENTIFIER:
+                EnterIdentifier((Token)node);
 
-                    return ExitIdentifier((Token)node);
-                case (int)ExpressionConstants.HEX_LITERAL:
+                break;
+            case (int)ExpressionConstants.HEX_LITERAL:
+                EnterHexLiteral((Token)node);
 
-                    return ExitHexliteral((Token)node);
-                case (int)ExpressionConstants.NULL_LITERAL:
+                break;
+            case (int)ExpressionConstants.NULL_LITERAL:
+                EnterNullLiteral((Token)node);
 
-                    return ExitNullLiteral((Token)node);
-                case (int)ExpressionConstants.TIMESPAN:
+                break;
+            case (int)ExpressionConstants.TIMESPAN:
+                EnterTimespan((Token)node);
 
-                    return ExitTimespan((Token)node);
-                case (int)ExpressionConstants.DATETIME:
+                break;
+            case (int)ExpressionConstants.DATETIME:
+                EnterDatetime((Token)node);
 
-                    return ExitDatetime((Token)node);
-                case (int)ExpressionConstants.IF:
+                break;
+            case (int)ExpressionConstants.IF:
+                EnterIf((Token)node);
 
-                    return ExitIf((Token)node);
-                case (int)ExpressionConstants.CAST:
+                break;
+            case (int)ExpressionConstants.CAST:
+                EnterCast((Token)node);
 
-                    return ExitCast((Token)node);
-                case (int)ExpressionConstants.EXPRESSION:
+                break;
+            case (int)ExpressionConstants.EXPRESSION:
+                EnterExpression((Production)node);
 
-                    return ExitExpression((Production)node);
-                case (int)ExpressionConstants.XOR_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.XOR_EXPRESSION:
+                EnterXorExpression((Production)node);
 
-                    return ExitXorExpression((Production)node);
-                case (int)ExpressionConstants.OR_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.OR_EXPRESSION:
+                EnterOrExpression((Production)node);
 
-                    return ExitOrExpression((Production)node);
-                case (int)ExpressionConstants.AND_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.AND_EXPRESSION:
+                EnterAndExpression((Production)node);
 
-                    return ExitAndExpression((Production)node);
-                case (int)ExpressionConstants.NOT_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.NOT_EXPRESSION:
+                EnterNotExpression((Production)node);
 
-                    return ExitNotExpression((Production)node);
-                case (int)ExpressionConstants.IN_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.IN_EXPRESSION:
+                EnterInExpression((Production)node);
 
-                    return ExitInExpression((Production)node);
-                case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
+                EnterInTargetExpression((Production)node);
 
-                    return ExitInTargetExpression((Production)node);
-                case (int)ExpressionConstants.IN_LIST_TARGET_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.IN_LIST_TARGET_EXPRESSION:
+                EnterInListTargetExpression((Production)node);
 
-                    return ExitInListTargetExpression((Production)node);
-                case (int)ExpressionConstants.COMPARE_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.COMPARE_EXPRESSION:
+                EnterCompareExpression((Production)node);
 
-                    return ExitCompareExpression((Production)node);
-                case (int)ExpressionConstants.SHIFT_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.SHIFT_EXPRESSION:
+                EnterShiftExpression((Production)node);
 
-                    return ExitShiftExpression((Production)node);
-                case (int)ExpressionConstants.ADDITIVE_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.ADDITIVE_EXPRESSION:
+                EnterAdditiveExpression((Production)node);
 
-                    return ExitAdditiveExpression((Production)node);
-                case (int)ExpressionConstants.MULTIPLICATIVE_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.MULTIPLICATIVE_EXPRESSION:
+                EnterMultiplicativeExpression((Production)node);
 
-                    return ExitMultiplicativeExpression((Production)node);
-                case (int)ExpressionConstants.POWER_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.POWER_EXPRESSION:
+                EnterPowerExpression((Production)node);
 
-                    return ExitPowerExpression((Production)node);
-                case (int)ExpressionConstants.NEGATE_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.NEGATE_EXPRESSION:
+                EnterNegateExpression((Production)node);
 
-                    return ExitNegateExpression((Production)node);
-                case (int)ExpressionConstants.MEMBER_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.MEMBER_EXPRESSION:
+                EnterMemberExpression((Production)node);
 
-                    return ExitMemberExpression((Production)node);
-                case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
+                EnterMemberAccessExpression((Production)node);
 
-                    return ExitMemberAccessExpression((Production)node);
-                case (int)ExpressionConstants.BASIC_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.BASIC_EXPRESSION:
+                EnterBasicExpression((Production)node);
 
-                    return ExitBasicExpression((Production)node);
-                case (int)ExpressionConstants.MEMBER_FUNCTION_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.MEMBER_FUNCTION_EXPRESSION:
+                EnterMemberFunctionExpression((Production)node);
 
-                    return ExitMemberFunctionExpression((Production)node);
-                case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
+                EnterFieldPropertyExpression((Production)node);
 
-                    return ExitFieldPropertyExpression((Production)node);
-                case (int)ExpressionConstants.SPECIAL_FUNCTION_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.SPECIAL_FUNCTION_EXPRESSION:
+                EnterSpecialFunctionExpression((Production)node);
 
-                    return ExitSpecialFunctionExpression((Production)node);
-                case (int)ExpressionConstants.IF_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.IF_EXPRESSION:
+                EnterIfExpression((Production)node);
 
-                    return ExitIfExpression((Production)node);
-                case (int)ExpressionConstants.CAST_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.CAST_EXPRESSION:
+                EnterCastExpression((Production)node);
 
-                    return ExitCastExpression((Production)node);
-                case (int)ExpressionConstants.CAST_TYPE_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.CAST_TYPE_EXPRESSION:
+                EnterCastTypeExpression((Production)node);
 
-                    return ExitCastTypeExpression((Production)node);
-                case (int)ExpressionConstants.INDEX_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.INDEX_EXPRESSION:
+                EnterIndexExpression((Production)node);
 
-                    return ExitIndexExpression((Production)node);
-                case (int)ExpressionConstants.FUNCTION_CALL_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.FUNCTION_CALL_EXPRESSION:
+                EnterFunctionCallExpression((Production)node);
 
-                    return ExitFunctionCallExpression((Production)node);
-                case (int)ExpressionConstants.ARGUMENT_LIST:
+                break;
+            case (int)ExpressionConstants.ARGUMENT_LIST:
+                EnterArgumentList((Production)node);
 
-                    return ExitArgumentList((Production)node);
-                case (int)ExpressionConstants.LITERAL_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.LITERAL_EXPRESSION:
+                EnterLiteralExpression((Production)node);
 
-                    return ExitLiteralExpression((Production)node);
-                case (int)ExpressionConstants.BOOLEAN_LITERAL_EXPRESSION:
+                break;
+            case (int)ExpressionConstants.BOOLEAN_LITERAL_EXPRESSION:
+                EnterBooleanLiteralExpression((Production)node);
 
-                    return ExitBooleanLiteralExpression((Production)node);
-                case (int)ExpressionConstants.EXPRESSION_GROUP:
+                break;
+            case (int)ExpressionConstants.EXPRESSION_GROUP:
+                EnterExpressionGroup((Production)node);
 
-                    return ExitExpressionGroup((Production)node);
-            }
-            return node;
+                break;
         }
+    }
 
-        /// <summary>
-        /// Called when adding a child to a parse tree node.
-        /// </summary>
-        /// <param name="node"></param>
-        /// <param name="child"></param>
-        public override void Child(Production node, Node child)
+    /// <summary>
+    /// Called when exiting a parse tree node.
+    /// </summary>
+    /// <param name="node"></param>
+    /// <returns></returns>
+    public override Node Exit(Node node)
+    {
+        switch (node.Id)
         {
-            switch (node.Id)
-            {
-                case (int)ExpressionConstants.EXPRESSION:
-                    ChildExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.XOR_EXPRESSION:
-                    ChildXorExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.OR_EXPRESSION:
-                    ChildOrExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.AND_EXPRESSION:
-                    ChildAndExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.NOT_EXPRESSION:
-                    ChildNotExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.IN_EXPRESSION:
-                    ChildInExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
-                    ChildInTargetExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.IN_LIST_TARGET_EXPRESSION:
-                    ChildInListTargetExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.COMPARE_EXPRESSION:
-                    ChildCompareExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.SHIFT_EXPRESSION:
-                    ChildShiftExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.ADDITIVE_EXPRESSION:
-                    ChildAdditiveExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.MULTIPLICATIVE_EXPRESSION:
-                    ChildMultiplicativeExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.POWER_EXPRESSION:
-                    ChildPowerExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.NEGATE_EXPRESSION:
-                    ChildNegateExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.MEMBER_EXPRESSION:
-                    ChildMemberExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
-                    ChildMemberAccessExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.BASIC_EXPRESSION:
-                    ChildBasicExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.MEMBER_FUNCTION_EXPRESSION:
-                    ChildMemberFunctionExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
-                    ChildFieldPropertyExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.SPECIAL_FUNCTION_EXPRESSION:
-                    ChildSpecialFunctionExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.IF_EXPRESSION:
-                    ChildIfExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.CAST_EXPRESSION:
-                    ChildCastExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.CAST_TYPE_EXPRESSION:
-                    ChildCastTypeExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.INDEX_EXPRESSION:
-                    ChildIndexExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.FUNCTION_CALL_EXPRESSION:
-                    ChildFunctionCallExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.ARGUMENT_LIST:
-                    ChildArgumentList(node, child);
-
-                    break;
-                case (int)ExpressionConstants.LITERAL_EXPRESSION:
-                    ChildLiteralExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.BOOLEAN_LITERAL_EXPRESSION:
-                    ChildBooleanLiteralExpression(node, child);
-
-                    break;
-                case (int)ExpressionConstants.EXPRESSION_GROUP:
-                    ChildExpressionGroup(node, child);
-
-                    break;
-            }
-        }
+            case (int)ExpressionConstants.ADD:
 
-        public virtual void EnterAdd(Token node)
-        {
-        }
+                return ExitAdd((Token)node);
+            case (int)ExpressionConstants.SUB:
 
-        public virtual Node ExitAdd(Token node)
-        {
-            return node;
-        }
+                return ExitSub((Token)node);
+            case (int)ExpressionConstants.MUL:
 
-        public virtual void EnterSub(Token node)
-        {
-        }
+                return ExitMul((Token)node);
+            case (int)ExpressionConstants.DIV:
 
-        
-        public virtual Node ExitSub(Token node)
-        {
-            return node;
-        }
+                return ExitDiv((Token)node);
+            case (int)ExpressionConstants.POWER:
 
-        public virtual void EnterMul(Token node)
-        {
-        }
+                return ExitPower((Token)node);
+            case (int)ExpressionConstants.MOD:
 
-        public virtual Node ExitMul(Token node)
-        {
-            return node;
-        }
+                return ExitMod((Token)node);
+            case (int)ExpressionConstants.LEFT_PAREN:
 
-        public virtual void EnterDiv(Token node)
-        {
-        }
+                return ExitLeftParen((Token)node);
+            case (int)ExpressionConstants.RIGHT_PAREN:
 
-        public virtual Node ExitDiv(Token node)
-        {
-            return node;
-        }
+                return ExitRightParen((Token)node);
+            case (int)ExpressionConstants.LEFT_BRACE:
 
-        public virtual void EnterPower(Token node)
-        {
-        }
+                return ExitLeftBrace((Token)node);
+            case (int)ExpressionConstants.RIGHT_BRACE:
 
-        public virtual Node ExitPower(Token node)
-        {
-            return node;
-        }
+                return ExitRightBrace((Token)node);
+            case (int)ExpressionConstants.EQ:
 
-        public virtual void EnterMod(Token node)
-        {
-        }
+                return ExitEq((Token)node);
+            case (int)ExpressionConstants.LT:
 
-        public virtual Node ExitMod(Token node)
-        {
-            return node;
-        }
+                return ExitLt((Token)node);
+            case (int)ExpressionConstants.GT:
 
-        public virtual void EnterLeftParen(Token node)
-        {
-        }
+                return ExitGt((Token)node);
+            case (int)ExpressionConstants.LTE:
 
-        public virtual Node ExitLeftParen(Token node)
-        {
-            return node;
-        }
+                return ExitLte((Token)node);
+            case (int)ExpressionConstants.GTE:
 
-        public virtual void EnterRightParen(Token node)
-        {
-        }
+                return ExitGte((Token)node);
+            case (int)ExpressionConstants.NE:
 
-        public virtual Node ExitRightParen(Token node)
-        {
-            return node;
-        }
+                return ExitNe((Token)node);
+            case (int)ExpressionConstants.AND:
 
-        public virtual void EnterLeftBrace(Token node)
-        {
-        }
+                return ExitAnd((Token)node);
+            case (int)ExpressionConstants.OR:
 
-        public virtual Node ExitLeftBrace(Token node)
-        {
-            return node;
-        }
+                return ExitOr((Token)node);
+            case (int)ExpressionConstants.XOR:
 
-        public virtual void EnterRightBrace(Token node)
-        {
-        }
+                return ExitXor((Token)node);
+            case (int)ExpressionConstants.NOT:
 
-        public virtual Node ExitRightBrace(Token node)
-        {
-            return node;
-        }
+                return ExitNot((Token)node);
+            case (int)ExpressionConstants.IN:
 
-        public virtual void EnterEq(Token node)
-        {
-        }
+                return ExitIn((Token)node);
+            case (int)ExpressionConstants.DOT:
 
-        public virtual Node ExitEq(Token node)
-        {
-            return node;
-        }
+                return ExitDot((Token)node);
+            case (int)ExpressionConstants.ARGUMENT_SEPARATOR:
 
-        public virtual void EnterLt(Token node)
-        {
-        }
+                return ExitArgumentSeparator((Token)node);
+            case (int)ExpressionConstants.ARRAY_BRACES:
 
-        public virtual Node ExitLt(Token node)
-        {
-            return node;
-        }
+                return ExitArrayBraces((Token)node);
+            case (int)ExpressionConstants.LEFT_SHIFT:
 
-        public virtual void EnterGt(Token node)
-        {
-        }
+                return ExitLeftShift((Token)node);
+            case (int)ExpressionConstants.RIGHT_SHIFT:
 
-        public virtual Node ExitGt(Token node)
-        {
-            return node;
-        }
+                return ExitRightShift((Token)node);
+            case (int)ExpressionConstants.INTEGER:
 
-        public virtual void EnterLte(Token node)
-        {
-        }
+                return ExitInteger((Token)node);
+            case (int)ExpressionConstants.REAL:
 
-        public virtual Node ExitLte(Token node)
-        {
-            return node;
-        }
+                return ExitReal((Token)node);
+            case (int)ExpressionConstants.STRING_LITERAL:
 
-        public virtual void EnterGte(Token node)
-        {
-        }
+                return ExitStringLiteral((Token)node);
+            case (int)ExpressionConstants.CHAR_LITERAL:
 
-        public virtual Node ExitGte(Token node)
-        {
-            return node;
-        }
+                return ExitCharLiteral((Token)node);
+            case (int)ExpressionConstants.TRUE:
 
-        public virtual void EnterNe(Token node)
-        {
-        }
+                return ExitTrue((Token)node);
+            case (int)ExpressionConstants.FALSE:
 
-        public virtual Node ExitNe(Token node)
-        {
-            return node;
-        }
+                return ExitFalse((Token)node);
+            case (int)ExpressionConstants.IDENTIFIER:
 
-        public virtual void EnterAnd(Token node)
-        {
-        }
+                return ExitIdentifier((Token)node);
+            case (int)ExpressionConstants.HEX_LITERAL:
 
-        public virtual Node ExitAnd(Token node)
-        {
-            return node;
-        }
+                return ExitHexliteral((Token)node);
+            case (int)ExpressionConstants.NULL_LITERAL:
 
-        public virtual void EnterOr(Token node)
-        {
-        }
+                return ExitNullLiteral((Token)node);
+            case (int)ExpressionConstants.TIMESPAN:
 
-        public virtual Node ExitOr(Token node)
-        {
-            return node;
-        }
+                return ExitTimespan((Token)node);
+            case (int)ExpressionConstants.DATETIME:
 
-        public virtual void EnterXor(Token node)
-        {
-        }
+                return ExitDatetime((Token)node);
+            case (int)ExpressionConstants.IF:
 
-        public virtual Node ExitXor(Token node)
-        {
-            return node;
-        }
+                return ExitIf((Token)node);
+            case (int)ExpressionConstants.CAST:
 
-        public virtual void EnterNot(Token node)
-        {
-        }
+                return ExitCast((Token)node);
+            case (int)ExpressionConstants.EXPRESSION:
 
-        public virtual Node ExitNot(Token node)
-        {
-            return node;
-        }
+                return ExitExpression((Production)node);
+            case (int)ExpressionConstants.XOR_EXPRESSION:
 
-        public virtual void EnterIn(Token node)
-        {
-        }
+                return ExitXorExpression((Production)node);
+            case (int)ExpressionConstants.OR_EXPRESSION:
 
-        public virtual Node ExitIn(Token node)
-        {
-            return node;
-        }
+                return ExitOrExpression((Production)node);
+            case (int)ExpressionConstants.AND_EXPRESSION:
 
-        public virtual void EnterDot(Token node)
-        {
-        }
+                return ExitAndExpression((Production)node);
+            case (int)ExpressionConstants.NOT_EXPRESSION:
 
-        public virtual Node ExitDot(Token node)
-        {
-            return node;
-        }
+                return ExitNotExpression((Production)node);
+            case (int)ExpressionConstants.IN_EXPRESSION:
 
-        public virtual void EnterArgumentSeparator(Token node)
-        {
-        }
+                return ExitInExpression((Production)node);
+            case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
 
-        public virtual Node ExitArgumentSeparator(Token node)
-        {
-            return node;
-        }
+                return ExitInTargetExpression((Production)node);
+            case (int)ExpressionConstants.IN_LIST_TARGET_EXPRESSION:
 
-        public virtual void EnterArrayBraces(Token node)
-        {
-        }
+                return ExitInListTargetExpression((Production)node);
+            case (int)ExpressionConstants.COMPARE_EXPRESSION:
 
-        public virtual Node ExitArrayBraces(Token node)
-        {
-            return node;
-        }
+                return ExitCompareExpression((Production)node);
+            case (int)ExpressionConstants.SHIFT_EXPRESSION:
 
-        public virtual void EnterLeftShift(Token node)
-        {
-        }
+                return ExitShiftExpression((Production)node);
+            case (int)ExpressionConstants.ADDITIVE_EXPRESSION:
 
-        public virtual Node ExitLeftShift(Token node)
-        {
-            return node;
-        }
+                return ExitAdditiveExpression((Production)node);
+            case (int)ExpressionConstants.MULTIPLICATIVE_EXPRESSION:
 
-        public virtual void EnterRightShift(Token node)
-        {
-        }
+                return ExitMultiplicativeExpression((Production)node);
+            case (int)ExpressionConstants.POWER_EXPRESSION:
 
-        public virtual Node ExitRightShift(Token node)
-        {
-            return node;
-        }
+                return ExitPowerExpression((Production)node);
+            case (int)ExpressionConstants.NEGATE_EXPRESSION:
 
-        public virtual void EnterInteger(Token node)
-        {
-        }
+                return ExitNegateExpression((Production)node);
+            case (int)ExpressionConstants.MEMBER_EXPRESSION:
 
-        public virtual Node ExitInteger(Token node)
-        {
-            return node;
-        }
+                return ExitMemberExpression((Production)node);
+            case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
 
-        public virtual void EnterReal(Token node)
-        {
-        }
+                return ExitMemberAccessExpression((Production)node);
+            case (int)ExpressionConstants.BASIC_EXPRESSION:
 
-        public virtual Node ExitReal(Token node)
-        {
-            return node;
-        }
+                return ExitBasicExpression((Production)node);
+            case (int)ExpressionConstants.MEMBER_FUNCTION_EXPRESSION:
 
-        public virtual void EnterStringLiteral(Token node)
-        {
-        }
+                return ExitMemberFunctionExpression((Production)node);
+            case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
 
-        public virtual Node ExitStringLiteral(Token node)
-        {
-            return node;
-        }
+                return ExitFieldPropertyExpression((Production)node);
+            case (int)ExpressionConstants.SPECIAL_FUNCTION_EXPRESSION:
 
-        public virtual void EnterCharLiteral(Token node)
-        {
-        }
+                return ExitSpecialFunctionExpression((Production)node);
+            case (int)ExpressionConstants.IF_EXPRESSION:
 
-        public virtual Node ExitCharLiteral(Token node)
-        {
-            return node;
-        }
+                return ExitIfExpression((Production)node);
+            case (int)ExpressionConstants.CAST_EXPRESSION:
 
-        public virtual void EnterTrue(Token node)
-        {
-        }
+                return ExitCastExpression((Production)node);
+            case (int)ExpressionConstants.CAST_TYPE_EXPRESSION:
 
-        public virtual Node ExitTrue(Token node)
-        {
-            return node;
-        }
+                return ExitCastTypeExpression((Production)node);
+            case (int)ExpressionConstants.INDEX_EXPRESSION:
 
-        public virtual void EnterFalse(Token node)
-        {
-        }
+                return ExitIndexExpression((Production)node);
+            case (int)ExpressionConstants.FUNCTION_CALL_EXPRESSION:
 
-        public virtual Node ExitFalse(Token node)
-        {
-            return node;
-        }
+                return ExitFunctionCallExpression((Production)node);
+            case (int)ExpressionConstants.ARGUMENT_LIST:
 
-        public virtual void EnterIdentifier(Token node)
-        {
-        }
+                return ExitArgumentList((Production)node);
+            case (int)ExpressionConstants.LITERAL_EXPRESSION:
 
-        public virtual Node ExitIdentifier(Token node)
-        {
-            return node;
-        }
+                return ExitLiteralExpression((Production)node);
+            case (int)ExpressionConstants.BOOLEAN_LITERAL_EXPRESSION:
 
-        public virtual void EnterHexLiteral(Token node)
-        {
-        }
+                return ExitBooleanLiteralExpression((Production)node);
+            case (int)ExpressionConstants.EXPRESSION_GROUP:
 
-        public virtual Node ExitHexliteral(Token node)
-        {
-            return node;
+                return ExitExpressionGroup((Production)node);
         }
 
-        public virtual void EnterNullLiteral(Token node)
-        {
-        }
+        return node;
+    }
 
-        public virtual Node ExitNullLiteral(Token node)
+    /// <summary>
+    /// Called when adding a child to a parse tree node.
+    /// </summary>
+    /// <param name="node"></param>
+    /// <param name="child"></param>
+    public override void Child(Production node, Node child)
+    {
+        switch (node.Id)
         {
-            return node;
-        }
+            case (int)ExpressionConstants.EXPRESSION:
+                ChildExpression(node, child);
 
-        public virtual void EnterTimespan(Token node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.XOR_EXPRESSION:
+                ChildXorExpression(node, child);
 
-        public virtual Node ExitTimespan(Token node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.OR_EXPRESSION:
+                ChildOrExpression(node, child);
 
-        public virtual void EnterDatetime(Token node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.AND_EXPRESSION:
+                ChildAndExpression(node, child);
 
-        public virtual Node ExitDatetime(Token node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.NOT_EXPRESSION:
+                ChildNotExpression(node, child);
 
-        public virtual void EnterIf(Token node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.IN_EXPRESSION:
+                ChildInExpression(node, child);
 
-        public virtual Node ExitIf(Token node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
+                ChildInTargetExpression(node, child);
 
-        public virtual void EnterCast(Token node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.IN_LIST_TARGET_EXPRESSION:
+                ChildInListTargetExpression(node, child);
 
-        public virtual Node ExitCast(Token node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.COMPARE_EXPRESSION:
+                ChildCompareExpression(node, child);
 
-        public virtual void EnterExpression(Production node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.SHIFT_EXPRESSION:
+                ChildShiftExpression(node, child);
 
-        public virtual Node ExitExpression(Production node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.ADDITIVE_EXPRESSION:
+                ChildAdditiveExpression(node, child);
 
-        public virtual void ChildExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+                break;
+            case (int)ExpressionConstants.MULTIPLICATIVE_EXPRESSION:
+                ChildMultiplicativeExpression(node, child);
 
-        public virtual void EnterXorExpression(Production node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.POWER_EXPRESSION:
+                ChildPowerExpression(node, child);
 
-        public virtual Node ExitXorExpression(Production node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.NEGATE_EXPRESSION:
+                ChildNegateExpression(node, child);
 
-        public virtual void ChildXorExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+                break;
+            case (int)ExpressionConstants.MEMBER_EXPRESSION:
+                ChildMemberExpression(node, child);
 
-        public virtual void EnterOrExpression(Production node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
+                ChildMemberAccessExpression(node, child);
 
-        public virtual Node ExitOrExpression(Production node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.BASIC_EXPRESSION:
+                ChildBasicExpression(node, child);
 
-        public virtual void ChildOrExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+                break;
+            case (int)ExpressionConstants.MEMBER_FUNCTION_EXPRESSION:
+                ChildMemberFunctionExpression(node, child);
 
-        public virtual void EnterAndExpression(Production node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
+                ChildFieldPropertyExpression(node, child);
 
-        public virtual Node ExitAndExpression(Production node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.SPECIAL_FUNCTION_EXPRESSION:
+                ChildSpecialFunctionExpression(node, child);
 
-        public virtual void ChildAndExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+                break;
+            case (int)ExpressionConstants.IF_EXPRESSION:
+                ChildIfExpression(node, child);
 
-        public virtual void EnterNotExpression(Production node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.CAST_EXPRESSION:
+                ChildCastExpression(node, child);
 
-        public virtual Node ExitNotExpression(Production node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.CAST_TYPE_EXPRESSION:
+                ChildCastTypeExpression(node, child);
 
-        public virtual void ChildNotExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+                break;
+            case (int)ExpressionConstants.INDEX_EXPRESSION:
+                ChildIndexExpression(node, child);
 
-        public virtual void EnterInExpression(Production node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.FUNCTION_CALL_EXPRESSION:
+                ChildFunctionCallExpression(node, child);
 
-        public virtual Node ExitInExpression(Production node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.ARGUMENT_LIST:
+                ChildArgumentList(node, child);
 
-        public virtual void ChildInExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+                break;
+            case (int)ExpressionConstants.LITERAL_EXPRESSION:
+                ChildLiteralExpression(node, child);
 
-        public virtual void EnterInTargetExpression(Production node)
-        {
-        }
+                break;
+            case (int)ExpressionConstants.BOOLEAN_LITERAL_EXPRESSION:
+                ChildBooleanLiteralExpression(node, child);
 
-        public virtual Node ExitInTargetExpression(Production node)
-        {
-            return node;
-        }
+                break;
+            case (int)ExpressionConstants.EXPRESSION_GROUP:
+                ChildExpressionGroup(node, child);
 
-        public virtual void ChildInTargetExpression(Production node, Node child)
-        {
-            node.AddChild(child);
+                break;
         }
+    }
 
-        public virtual void EnterInListTargetExpression(Production node)
-        {
-        }
+    public virtual void EnterAdd(Token node)
+    {
+    }
 
-        public virtual Node ExitInListTargetExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitAdd(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildInListTargetExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterSub(Token node)
+    {
+    }
 
-        public virtual void EnterCompareExpression(Production node)
-        {
-        }
 
-        public virtual Node ExitCompareExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitSub(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildCompareExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterMul(Token node)
+    {
+    }
 
-        public virtual void EnterShiftExpression(Production node)
-        {
-        }
+    public virtual Node ExitMul(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitShiftExpression(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterDiv(Token node)
+    {
+    }
 
-        public virtual void ChildShiftExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitDiv(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterAdditiveExpression(Production node)
-        {
-        }
+    public virtual void EnterPower(Token node)
+    {
+    }
 
-        public virtual Node ExitAdditiveExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitPower(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildAdditiveExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterMod(Token node)
+    {
+    }
 
-        public virtual void EnterMultiplicativeExpression(Production node)
-        {
-        }
+    public virtual Node ExitMod(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitMultiplicativeExpression(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterLeftParen(Token node)
+    {
+    }
 
-       
-        public virtual void ChildMultiplicativeExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitLeftParen(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterPowerExpression(Production node)
-        {
-        }
+    public virtual void EnterRightParen(Token node)
+    {
+    }
 
-        public virtual Node ExitPowerExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitRightParen(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildPowerExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterLeftBrace(Token node)
+    {
+    }
 
-        public virtual void EnterNegateExpression(Production node)
-        {
-        }
+    public virtual Node ExitLeftBrace(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitNegateExpression(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterRightBrace(Token node)
+    {
+    }
 
-        public virtual void ChildNegateExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitRightBrace(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterMemberExpression(Production node)
-        {
-        }
+    public virtual void EnterEq(Token node)
+    {
+    }
 
-        public virtual Node ExitMemberExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitEq(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildMemberExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterLt(Token node)
+    {
+    }
 
-        public virtual void EnterMemberAccessExpression(Production node)
-        {
-        }
+    public virtual Node ExitLt(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitMemberAccessExpression(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterGt(Token node)
+    {
+    }
 
-        public virtual void ChildMemberAccessExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitGt(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterBasicExpression(Production node)
-        {
-        }
+    public virtual void EnterLte(Token node)
+    {
+    }
 
-        public virtual Node ExitBasicExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitLte(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildBasicExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterGte(Token node)
+    {
+    }
 
-        public virtual void EnterMemberFunctionExpression(Production node)
-        {
-        }
+    public virtual Node ExitGte(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitMemberFunctionExpression(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterNe(Token node)
+    {
+    }
 
-        public virtual void ChildMemberFunctionExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitNe(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterFieldPropertyExpression(Production node)
-        {
-        }
+    public virtual void EnterAnd(Token node)
+    {
+    }
 
-        public virtual Node ExitFieldPropertyExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitAnd(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildFieldPropertyExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterOr(Token node)
+    {
+    }
 
-        public virtual void EnterSpecialFunctionExpression(Production node)
-        {
-        }
+    public virtual Node ExitOr(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitSpecialFunctionExpression(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterXor(Token node)
+    {
+    }
 
-        public virtual void ChildSpecialFunctionExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitXor(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterIfExpression(Production node)
-        {
-        }
+    public virtual void EnterNot(Token node)
+    {
+    }
 
-        public virtual Node ExitIfExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitNot(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildIfExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterIn(Token node)
+    {
+    }
 
-        public virtual void EnterCastExpression(Production node)
-        {
-        }
+    public virtual Node ExitIn(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitCastExpression(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterDot(Token node)
+    {
+    }
 
-        public virtual void ChildCastExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitDot(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterCastTypeExpression(Production node)
-        {
-        }
+    public virtual void EnterArgumentSeparator(Token node)
+    {
+    }
 
-        public virtual Node ExitCastTypeExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitArgumentSeparator(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildCastTypeExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterArrayBraces(Token node)
+    {
+    }
 
-        public virtual void EnterIndexExpression(Production node)
-        {
-        }
+    public virtual Node ExitArrayBraces(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitIndexExpression(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterLeftShift(Token node)
+    {
+    }
 
-        public virtual void ChildIndexExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitLeftShift(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterFunctionCallExpression(Production node)
-        {
-        }
+    public virtual void EnterRightShift(Token node)
+    {
+    }
 
-        public virtual Node ExitFunctionCallExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitRightShift(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildFunctionCallExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterInteger(Token node)
+    {
+    }
 
-        public virtual void EnterArgumentList(Production node)
-        {
-        }
+    public virtual Node ExitInteger(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitArgumentList(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterReal(Token node)
+    {
+    }
 
-        public virtual void ChildArgumentList(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitReal(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterLiteralExpression(Production node)
-        {
-        }
+    public virtual void EnterStringLiteral(Token node)
+    {
+    }
 
-        public virtual Node ExitLiteralExpression(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitStringLiteral(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildLiteralExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterCharLiteral(Token node)
+    {
+    }
 
-        public virtual void EnterBooleanLiteralExpression(Production node)
-        {
-        }
+    public virtual Node ExitCharLiteral(Token node)
+    {
+        return node;
+    }
 
-        public virtual Node ExitBooleanLiteralExpression(Production node)
-        {
-            return node;
-        }
+    public virtual void EnterTrue(Token node)
+    {
+    }
 
-        public virtual void ChildBooleanLiteralExpression(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual Node ExitTrue(Token node)
+    {
+        return node;
+    }
 
-        public virtual void EnterExpressionGroup(Production node)
-        {
-        }
+    public virtual void EnterFalse(Token node)
+    {
+    }
 
-        public virtual Node ExitExpressionGroup(Production node)
-        {
-            return node;
-        }
+    public virtual Node ExitFalse(Token node)
+    {
+        return node;
+    }
 
-        public virtual void ChildExpressionGroup(Production node, Node child)
-        {
-            node.AddChild(child);
-        }
+    public virtual void EnterIdentifier(Token node)
+    {
+    }
+
+    public virtual Node ExitIdentifier(Token node)
+    {
+        return node;
+    }
+
+    public virtual void EnterHexLiteral(Token node)
+    {
+    }
+
+    public virtual Node ExitHexliteral(Token node)
+    {
+        return node;
+    }
+
+    public virtual void EnterNullLiteral(Token node)
+    {
+    }
+
+    public virtual Node ExitNullLiteral(Token node)
+    {
+        return node;
+    }
+
+    public virtual void EnterTimespan(Token node)
+    {
+    }
+
+    public virtual Node ExitTimespan(Token node)
+    {
+        return node;
+    }
+
+    public virtual void EnterDatetime(Token node)
+    {
+    }
+
+    public virtual Node ExitDatetime(Token node)
+    {
+        return node;
+    }
+
+    public virtual void EnterIf(Token node)
+    {
+    }
+
+    public virtual Node ExitIf(Token node)
+    {
+        return node;
+    }
+
+    public virtual void EnterCast(Token node)
+    {
+    }
+
+    public virtual Node ExitCast(Token node)
+    {
+        return node;
+    }
+
+    public virtual void EnterExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterXorExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitXorExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildXorExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterOrExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitOrExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildOrExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterAndExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitAndExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildAndExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterNotExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitNotExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildNotExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterInExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitInExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildInExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterInTargetExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitInTargetExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildInTargetExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterInListTargetExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitInListTargetExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildInListTargetExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterCompareExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitCompareExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildCompareExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterShiftExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitShiftExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildShiftExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterAdditiveExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitAdditiveExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildAdditiveExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterMultiplicativeExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitMultiplicativeExpression(Production node)
+    {
+        return node;
+    }
+
+
+    public virtual void ChildMultiplicativeExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterPowerExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitPowerExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildPowerExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterNegateExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitNegateExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildNegateExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterMemberExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitMemberExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildMemberExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterMemberAccessExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitMemberAccessExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildMemberAccessExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterBasicExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitBasicExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildBasicExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterMemberFunctionExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitMemberFunctionExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildMemberFunctionExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterFieldPropertyExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitFieldPropertyExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildFieldPropertyExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterSpecialFunctionExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitSpecialFunctionExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildSpecialFunctionExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterIfExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitIfExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildIfExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterCastExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitCastExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildCastExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterCastTypeExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitCastTypeExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildCastTypeExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterIndexExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitIndexExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildIndexExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterFunctionCallExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitFunctionCallExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildFunctionCallExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterArgumentList(Production node)
+    {
+    }
+
+    public virtual Node ExitArgumentList(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildArgumentList(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterLiteralExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitLiteralExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildLiteralExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterBooleanLiteralExpression(Production node)
+    {
+    }
+
+    public virtual Node ExitBooleanLiteralExpression(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildBooleanLiteralExpression(Production node, Node child)
+    {
+        node.AddChild(child);
+    }
+
+    public virtual void EnterExpressionGroup(Production node)
+    {
+    }
+
+    public virtual Node ExitExpressionGroup(Production node)
+    {
+        return node;
+    }
+
+    public virtual void ChildExpressionGroup(Production node, Node child)
+    {
+        node.AddChild(child);
     }
 }

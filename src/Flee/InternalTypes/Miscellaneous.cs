@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/InternalTypes/Miscellaneous.vb
+// Original Flee notice from Lib/InternalTypes/Miscellaneous.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -28,381 +28,405 @@ using System.Runtime.CompilerServices;
 using Flee.ExpressionElements.Base;
 using Flee.PublicTypes;
 
-namespace Flee.InternalTypes
+namespace Flee.InternalTypes;
+
+internal enum BinaryArithmeticOperation
 {
-    internal enum BinaryArithmeticOperation
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
+    Mod,
+    Power
+}
+
+internal enum LogicalCompareOperation
+{
+    LessThan,
+    GreaterThan,
+    Equal,
+    NotEqual,
+    LessThanOrEqual,
+    GreaterThanOrEqual
+}
+
+internal enum AndOrOperation
+{
+    And,
+    Or
+}
+
+internal enum ShiftOperation
+{
+    LeftShift,
+    RightShift
+}
+
+internal delegate T ExpressionEvaluator<T>(object owner, ExpressionContext context, VariableCollection variables);
+
+internal abstract class CustomBinder : Binder
+{
+    public override System.Reflection.FieldInfo BindToField(
+        System.Reflection.BindingFlags bindingAttr,
+        System.Reflection.FieldInfo[] match,
+        object value,
+        System.Globalization.CultureInfo culture)
     {
-        Add,
-        Subtract,
-        Multiply,
-        Divide,
-        Mod,
-        Power
+        return null;
     }
 
-    internal enum LogicalCompareOperation
+    public System.Reflection.MethodBase BindToMethod(
+        System.Reflection.BindingFlags bindingAttr,
+        System.Reflection.MethodBase[] match,
+        ref object[] args,
+        System.Reflection.ParameterModifier[] modifiers,
+        System.Globalization.CultureInfo culture,
+        string[] names,
+        ref object state)
     {
-        LessThan,
-        GreaterThan,
-        Equal,
-        NotEqual,
-        LessThanOrEqual,
-        GreaterThanOrEqual
+        return null;
     }
 
-    internal enum AndOrOperation
+    public override object ChangeType(object value, System.Type type, System.Globalization.CultureInfo culture)
     {
-        And,
-        Or
+        return null;
     }
 
-    internal enum ShiftOperation
+    public override void ReorderArgumentArray(ref object[] args, object state)
     {
-        LeftShift,
-        RightShift
     }
 
-    internal delegate T ExpressionEvaluator<T>(object owner, ExpressionContext context, VariableCollection variables);
-
-    internal abstract class CustomBinder : Binder
+    public override System.Reflection.PropertyInfo SelectProperty(
+        System.Reflection.BindingFlags bindingAttr,
+        System.Reflection.PropertyInfo[] match,
+        System.Type returnType,
+        System.Type[] indexes,
+        System.Reflection.ParameterModifier[] modifiers)
     {
+        return null;
+    }
+}
 
-        public override System.Reflection.FieldInfo BindToField(System.Reflection.BindingFlags bindingAttr, System.Reflection.FieldInfo[] match, object value, System.Globalization.CultureInfo culture)
+internal class ExplicitOperatorMethodBinder : CustomBinder
+{
+    private readonly Type _myReturnType;
+    private readonly Type _myArgType;
+    private CustomBinder _customBinderImplementation;
+
+    public ExplicitOperatorMethodBinder(Type returnType, Type argType)
+    {
+        _myReturnType = returnType;
+        _myArgType = argType;
+    }
+
+    public override MethodBase BindToMethod(
+        BindingFlags bindingAttr,
+        MethodBase[] match,
+        ref object[] args,
+        ParameterModifier[] modifiers,
+        CultureInfo culture,
+        string[] names,
+        out object state)
+    {
+        return _customBinderImplementation.BindToMethod(
+            bindingAttr,
+            match,
+            ref args,
+            modifiers,
+            culture,
+            names,
+            out state);
+    }
+
+    public override System.Reflection.MethodBase SelectMethod(
+        System.Reflection.BindingFlags bindingAttr,
+        System.Reflection.MethodBase[] match,
+        System.Type[] types,
+        System.Reflection.ParameterModifier[] modifiers)
+    {
+        foreach (MethodInfo mi in match)
         {
-            return null;
+            ParameterInfo[] parameters = mi.GetParameters();
+            ParameterInfo firstParameter = parameters[0];
+            if (object.ReferenceEquals(firstParameter.ParameterType, _myArgType) &
+                object.ReferenceEquals(mi.ReturnType, _myReturnType))
+            {
+                return mi;
+            }
         }
 
-        public System.Reflection.MethodBase BindToMethod(System.Reflection.BindingFlags bindingAttr, System.Reflection.MethodBase[] match, ref object[] args, System.Reflection.ParameterModifier[] modifiers, System.Globalization.CultureInfo culture, string[] names, ref object state)
+        return null;
+    }
+}
+
+internal class BinaryOperatorBinder : CustomBinder
+{
+    private readonly Type _myLeftType;
+    private readonly Type _myRightType;
+    private CustomBinder _customBinderImplementation;
+
+    public BinaryOperatorBinder(Type leftType, Type rightType)
+    {
+        _myLeftType = leftType;
+        _myRightType = rightType;
+    }
+
+    public override MethodBase BindToMethod(
+        BindingFlags bindingAttr,
+        MethodBase[] match,
+        ref object[] args,
+        ParameterModifier[] modifiers,
+        CultureInfo culture,
+        string[] names,
+        out object state)
+    {
+        return _customBinderImplementation.BindToMethod(
+            bindingAttr,
+            match,
+            ref args,
+            modifiers,
+            culture,
+            names,
+            out state);
+    }
+
+    public override System.Reflection.MethodBase SelectMethod(
+        System.Reflection.BindingFlags bindingAttr,
+        System.Reflection.MethodBase[] match,
+        System.Type[] types,
+        System.Reflection.ParameterModifier[] modifiers)
+    {
+        foreach (MethodInfo mi in match)
         {
-            return null;
+            ParameterInfo[] parameters = mi.GetParameters();
+            bool leftValid = ImplicitConverter.EmitImplicitConvert(_myLeftType, parameters[0].ParameterType, null);
+            bool rightValid = ImplicitConverter.EmitImplicitConvert(_myRightType, parameters[1].ParameterType, null);
+
+            if (leftValid == true & rightValid == true)
+            {
+                return mi;
+            }
         }
 
-        public override object ChangeType(object value, System.Type type, System.Globalization.CultureInfo culture)
+        return null;
+    }
+}
+
+internal class Null
+{
+}
+
+internal class DefaultExpressionOwner
+{
+    private static readonly DefaultExpressionOwner OurInstance = new DefaultExpressionOwner();
+
+    private DefaultExpressionOwner()
+    {
+    }
+
+    public static object Instance => OurInstance;
+}
+
+[Obsolete("Helper class to resolve overloads")]
+internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<CustomMethodInfo>
+{
+    /// <summary>
+    /// Method we are wrapping
+    /// </summary>
+    private readonly MethodInfo _myTarget;
+
+    /// <summary>
+    /// The rating of how close the method matches the given arguments (0 is best)
+    /// </summary>
+    private float _myScore;
+
+    public bool IsParamArray;
+    public Type[] MyFixedArgTypes;
+    public Type[] MyParamArrayArgTypes;
+    public bool IsExtensionMethod;
+    public Type ParamArrayElementType;
+    private Type? _myExtensionReceiverType;
+
+    public CustomMethodInfo(MethodInfo target)
+    {
+        _myTarget = target;
+    }
+
+    public void ComputeScore(Type[] argTypes)
+    {
+        ParameterInfo[] @params = _myTarget.GetParameters();
+
+        if (@params.Length == 0)
         {
-            return null;
+            _myScore = 0.0F;
         }
-
-
-        public override void ReorderArgumentArray(ref object[] args, object state)
+        else if (IsParamArray == true)
         {
+            _myScore = ComputeScoreForParamArray(@params, argTypes);
         }
-
-        public override System.Reflection.PropertyInfo SelectProperty(System.Reflection.BindingFlags bindingAttr, System.Reflection.PropertyInfo[] match, System.Type returnType, System.Type[] indexes, System.Reflection.ParameterModifier[] modifiers)
+        else if (IsExtensionMethod == true)
         {
-            return null;
+            _myScore = ComputeScoreExtensionMethodInternal(@params, argTypes);
+        }
+        else
+        {
+            _myScore = ComputeScoreInternal(@params, argTypes);
         }
     }
 
-    internal class ExplicitOperatorMethodBinder : CustomBinder
+    /// <summary>
+    /// Compute a score showing how close our method matches the given argument types (for extension methods)
+    /// </summary>
+    /// <param name="parameters"></param>
+    /// <param name="argTypes"></param>
+    /// <returns></returns>
+    private float ComputeScoreExtensionMethodInternal(ParameterInfo[] parameters, Type[] argTypes)
     {
-        private readonly Type _myReturnType;
-        private readonly Type _myArgType;
-        private CustomBinder _customBinderImplementation;
+        Debug.Assert(parameters.Length == argTypes.Length + 1);
+        // Average conversion distance across receiver + call-site arguments so fixed
+        // extension overloads use the same normalized scale as regular and params overloads.
+        int sum = ImplicitConverter.GetImplicitConvertScore(_myExtensionReceiverType, parameters[0].ParameterType);
 
-        public ExplicitOperatorMethodBinder(Type returnType, Type argType)
+        for (int i = 0; i <= argTypes.Length - 1; i++)
         {
-            _myReturnType = returnType;
-            _myArgType = argType;
+            sum += ImplicitConverter.GetImplicitConvertScore(argTypes[i], parameters[i + 1].ParameterType);
         }
 
-        public override MethodBase BindToMethod(BindingFlags bindingAttr, MethodBase[] match, ref object[] args, ParameterModifier[] modifiers,
-            CultureInfo culture, string[] names, out object state)
-        {
-            return _customBinderImplementation.BindToMethod(bindingAttr, match, ref args, modifiers, culture, names, out state);
-        }
-
-        public override System.Reflection.MethodBase SelectMethod(System.Reflection.BindingFlags bindingAttr, System.Reflection.MethodBase[] match, System.Type[] types, System.Reflection.ParameterModifier[] modifiers)
-        {
-            foreach (MethodInfo mi in match)
-            {
-                ParameterInfo[] parameters = mi.GetParameters();
-                ParameterInfo firstParameter = parameters[0];
-                if (object.ReferenceEquals(firstParameter.ParameterType, _myArgType) & object.ReferenceEquals(mi.ReturnType, _myReturnType))
-                {
-                    return mi;
-                }
-            }
-            return null;
-        }
+        return (float)sum / (float)(argTypes.Length + 1);
     }
 
-    internal class BinaryOperatorBinder : CustomBinder
+    /// <summary>
+    /// Compute a score showing how close our method matches the given argument types
+    /// </summary>
+    /// <param name="parameters"></param>
+    /// <param name="argTypes"></param>
+    /// <returns></returns>
+    private float ComputeScoreInternal(ParameterInfo[] parameters, Type[] argTypes)
     {
+        // Our score is the average of the scores of each parameter.  The lower the score, the better the match.
+        int sum = ComputeSum(parameters, argTypes);
 
-        private readonly Type _myLeftType;
-        private readonly Type _myRightType;
-        private CustomBinder _customBinderImplementation;
-
-        public BinaryOperatorBinder(Type leftType, Type rightType)
-        {
-            _myLeftType = leftType;
-            _myRightType = rightType;
-        }
-
-        public override MethodBase BindToMethod(BindingFlags bindingAttr, MethodBase[] match, ref object[] args, ParameterModifier[] modifiers,
-            CultureInfo culture, string[] names, out object state)
-        {
-            return _customBinderImplementation.BindToMethod(bindingAttr, match, ref args, modifiers, culture, names, out state);
-        }
-
-        public override System.Reflection.MethodBase SelectMethod(System.Reflection.BindingFlags bindingAttr, System.Reflection.MethodBase[] match, System.Type[] types, System.Reflection.ParameterModifier[] modifiers)
-        {
-            foreach (MethodInfo mi in match)
-            {
-                ParameterInfo[] parameters = mi.GetParameters();
-                bool leftValid = ImplicitConverter.EmitImplicitConvert(_myLeftType, parameters[0].ParameterType, null);
-                bool rightValid = ImplicitConverter.EmitImplicitConvert(_myRightType, parameters[1].ParameterType, null);
-
-                if (leftValid == true & rightValid == true)
-                {
-                    return mi;
-                }
-            }
-            return null;
-        }
+        return (float)sum / (float)argTypes.Length;
     }
 
-    internal class Null
+    private static int ComputeSum(ParameterInfo[] parameters, Type[] argTypes)
     {
+        Debug.Assert(parameters.Length == argTypes.Length);
+        int sum = 0;
 
+        for (int i = 0; i <= parameters.Length - 1; i++)
+        {
+            sum += ImplicitConverter.GetImplicitConvertScore(argTypes[i], parameters[i].ParameterType);
+        }
+
+        return sum;
     }
 
-    internal class DefaultExpressionOwner
+    private float ComputeScoreForParamArray(ParameterInfo[] parameters, Type[] argTypes)
     {
+        ParameterInfo paramArrayParameter = parameters[parameters.Length - 1];
+        // Extension methods bind parameters[0] to the implicit receiver, so fixed call-site
+        // arguments start at parameters[1].
+        int fixedStart = IsExtensionMethod ? 1 : 0;
+        int fixedParameterCount = paramArrayParameter.Position - fixedStart;
 
+        var fixedParameters = new ParameterInfo[fixedParameterCount];
 
-        private static readonly DefaultExpressionOwner OurInstance = new DefaultExpressionOwner();
+        System.Array.Copy(
+            parameters,
+            fixedStart,
+            fixedParameters,
+            0,
+            fixedParameterCount);
 
-        private DefaultExpressionOwner()
+        int fixedSum = ComputeSum(fixedParameters, MyFixedArgTypes);
+
+        Type paramArrayElementType = paramArrayParameter.ParameterType.GetElementType();
+
+        int paramArraySum = 0;
+
+        foreach (Type argType in MyParamArrayArgTypes)
         {
+            paramArraySum += ImplicitConverter.GetImplicitConvertScore(argType, paramArrayElementType);
         }
 
-        public static object Instance => OurInstance;
+        int totalSum = fixedSum + paramArraySum;
+        int totalCount = argTypes.Length;
+        if (IsExtensionMethod)
+        {
+            totalSum += ImplicitConverter.GetImplicitConvertScore(
+                _myExtensionReceiverType,
+                parameters[0].ParameterType);
+            totalCount += 1;
+        }
+
+        float score = totalCount > 0 ? (float)totalSum / (float)totalCount : 0.0F;
+
+        // The param array score gets a slight penalty so that it scores worse than direct matches
+        return score + 1.0F;
     }
 
-    [Obsolete("Helper class to resolve overloads")]
-    internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<CustomMethodInfo>
+    public bool IsAccessible(MemberElement owner)
     {
-        /// <summary>
-        /// Method we are wrapping
-        /// </summary>
-        private readonly MethodInfo _myTarget;
-        /// <summary>
-        /// The rating of how close the method matches the given arguments (0 is best)
-        /// </summary>
-        private float _myScore;
-        public bool IsParamArray;
-        public Type[] MyFixedArgTypes;
-        public Type[] MyParamArrayArgTypes;
-        public bool IsExtensionMethod;
-        public Type ParamArrayElementType;
-        private Type? _myExtensionReceiverType;
-        public CustomMethodInfo(MethodInfo target)
+        return owner.IsMemberAccessible(_myTarget);
+    }
+
+    /// <summary>
+    /// Is the given MethodInfo usable as an overload?
+    /// </summary>
+    public bool IsMatch(
+        Type[] argTypes,
+        MemberElement previous,
+        ExpressionContext context,
+        bool allowExtensionMethod = true)
+    {
+        if (_myTarget.ContainsGenericParameters)
         {
-            _myTarget = target;
+            return false;
         }
 
-        public void ComputeScore(Type[] argTypes)
-        {
-            ParameterInfo[] @params = _myTarget.GetParameters();
+        ParameterInfo[] parameters = _myTarget.GetParameters();
 
-            if (@params.Length == 0)
-            {
-                _myScore = 0.0F;
-            }
-            else if (IsParamArray == true)
-            {
-                _myScore = this.ComputeScoreForParamArray(@params, argTypes);
-            }
-            else if (IsExtensionMethod == true)
-            {
-                _myScore = this.ComputeScoreExtensionMethodInternal(@params, argTypes);
-            }
-            else
-            {
-                _myScore = this.ComputeScoreInternal(@params, argTypes);
-            }
+        // If there are no parameters and no arguments were passed, then we are a match.
+        if (parameters.Length == 0 & argTypes.Length == 0)
+        {
+            return true;
         }
 
-        /// <summary>
-        /// Compute a score showing how close our method matches the given argument types (for extension methods)
-        /// </summary>
-        /// <param name="parameters"></param>
-        /// <param name="argTypes"></param>
-        /// <returns></returns>
-        private float ComputeScoreExtensionMethodInternal(ParameterInfo[] parameters, Type[] argTypes)
+        // If there are no parameters but there are arguments, we cannot be a match
+        if (parameters.Length == 0 & argTypes.Length > 0)
         {
-            Debug.Assert(parameters.Length == argTypes.Length + 1);
-            // Average conversion distance across receiver + call-site arguments so fixed
-            // extension overloads use the same normalized scale as regular and params overloads.
-            int sum = ImplicitConverter.GetImplicitConvertScore(_myExtensionReceiverType, parameters[0].ParameterType);
-
-            for (int i = 0; i <= argTypes.Length - 1; i++)
-            {
-                sum += ImplicitConverter.GetImplicitConvertScore(argTypes[i], parameters[i + 1].ParameterType);
-            }
-
-            return (float)sum / (float)(argTypes.Length + 1);
+            return false;
         }
 
-        /// <summary>
-        /// Compute a score showing how close our method matches the given argument types
-        /// </summary>
-        /// <param name="parameters"></param>
-        /// <param name="argTypes"></param>
-        /// <returns></returns>
-        private float ComputeScoreInternal(ParameterInfo[] parameters, Type[] argTypes)
+        // Is the last parameter a paramArray?
+        ParameterInfo lastParam = parameters[parameters.Length - 1];
+
+        bool isImportedExtensionOnly =
+            previous != null &&
+            _myTarget.IsStatic &&
+            _myTarget.IsDefined(typeof(ExtensionAttribute), false) &&
+            (_myTarget.ReflectedType == null || !_myTarget.ReflectedType.IsAssignableFrom(previous.TargetType));
+
+        if (lastParam.IsDefined(typeof(ParamArrayAttribute), false) == false)
         {
-            // Our score is the average of the scores of each parameter.  The lower the score, the better the match.
-            int sum = ComputeSum(parameters, argTypes);
-
-            return (float)sum / (float)argTypes.Length;
-        }
-
-        private static int ComputeSum(ParameterInfo[] parameters, Type[] argTypes)
-        {
-            Debug.Assert(parameters.Length == argTypes.Length);
-            int sum = 0;
-
-            for (int i = 0; i <= parameters.Length - 1; i++)
+            //Extension method support
+            if (allowExtensionMethod &&
+                parameters.Length == argTypes.Length + 1 &&
+                _myTarget.IsDefined(typeof(ExtensionAttribute), false))
             {
-                sum += ImplicitConverter.GetImplicitConvertScore(argTypes[i], parameters[i].ParameterType);
-            }
-
-            return sum;
-        }
-
-        private float ComputeScoreForParamArray(ParameterInfo[] parameters, Type[] argTypes)
-        {
-            ParameterInfo paramArrayParameter = parameters[parameters.Length - 1];
-            // Extension methods bind parameters[0] to the implicit receiver, so fixed call-site
-            // arguments start at parameters[1].
-            int fixedStart = IsExtensionMethod ? 1 : 0;
-            int fixedParameterCount = paramArrayParameter.Position - fixedStart;
-
-            ParameterInfo[] fixedParameters = new ParameterInfo[fixedParameterCount];
-
-            System.Array.Copy(parameters, fixedStart, fixedParameters, 0, fixedParameterCount);
-
-            int fixedSum = ComputeSum(fixedParameters, MyFixedArgTypes);
-
-            Type paramArrayElementType = paramArrayParameter.ParameterType.GetElementType();
-
-            int paramArraySum = 0;
-
-            foreach (Type argType in MyParamArrayArgTypes)
-            {
-                paramArraySum += ImplicitConverter.GetImplicitConvertScore(argType, paramArrayElementType);
-            }
-
-            int totalSum = fixedSum + paramArraySum;
-            int totalCount = argTypes.Length;
-            if (IsExtensionMethod)
-            {
-                totalSum += ImplicitConverter.GetImplicitConvertScore(_myExtensionReceiverType, parameters[0].ParameterType);
-                totalCount += 1;
-            }
-
-            float score = totalCount > 0 ? (float)totalSum / (float)totalCount : 0.0F;
-
-            // The param array score gets a slight penalty so that it scores worse than direct matches
-            return score + 1.0F;
-        }
-
-        public bool IsAccessible(MemberElement owner)
-        {
-            return owner.IsMemberAccessible(_myTarget);
-        }
-
-        /// <summary>
-        /// Is the given MethodInfo usable as an overload?
-        /// </summary>
-        public bool IsMatch(Type[] argTypes, MemberElement previous, ExpressionContext context, bool allowExtensionMethod = true)
-        {
-            if (_myTarget.ContainsGenericParameters)
-            {
-                return false;
-            }
-
-            ParameterInfo[] parameters = _myTarget.GetParameters();
-
-            // If there are no parameters and no arguments were passed, then we are a match.
-            if (parameters.Length == 0 & argTypes.Length == 0)
-            {
-                return true;
-            }
-
-            // If there are no parameters but there are arguments, we cannot be a match
-            if (parameters.Length == 0 & argTypes.Length > 0)
-            {
-                return false;
-            }
-
-            // Is the last parameter a paramArray?
-            ParameterInfo lastParam = parameters[parameters.Length - 1];
-
-            bool isImportedExtensionOnly =
-                previous != null &&
-                _myTarget.IsStatic &&
-                _myTarget.IsDefined(typeof(ExtensionAttribute), false) &&
-                (_myTarget.ReflectedType == null || !_myTarget.ReflectedType.IsAssignableFrom(previous.TargetType));
-
-            if (lastParam.IsDefined(typeof(ParamArrayAttribute), false) == false)
-            {
-                //Extension method support
-                if (allowExtensionMethod &&
-                    parameters.Length == argTypes.Length + 1 &&
-                    _myTarget.IsDefined(typeof(ExtensionAttribute), false))
-                {
-                    if (AreValidExtensionMethodArgumentsForParameters(argTypes, parameters, previous, context))
-                    {
-                        IsExtensionMethod = true;
-                        _myExtensionReceiverType = GetExtensionReceiverType(previous, context);
-                        return true;
-                    }
-
-                    return false;
-                }
-
-                if (isImportedExtensionOnly)
-                {
-                    return false;
-                }
-
-                if ((parameters.Length != argTypes.Length))
-                {
-                    // Not a paramArray and parameter and argument counts don't match
-                    return false;
-                }
-                else
-                {
-                    // Regular method call, do the test
-                    return AreValidArgumentsForParameters(argTypes, parameters);
-                }
-            }
-
-            // At this point, we are dealing with a paramArray call.
-            // Check extension-method binding before regular static matching whenever an implicit
-            // receiver is available (member access or unqualified call on a user-supplied owner).
-            if (allowExtensionMethod && _myTarget.IsDefined(typeof(ExtensionAttribute), false))
-            {
-                // Normal form: caller passed an explicit array argument for the params parameter
-                if (parameters.Length == argTypes.Length + 1 &&
-                    AreValidExtensionMethodArgumentsForParameters(argTypes, parameters, previous, context))
+                if (AreValidExtensionMethodArgumentsForParameters(
+                        argTypes,
+                        parameters,
+                        previous,
+                        context))
                 {
                     IsExtensionMethod = true;
                     _myExtensionReceiverType = GetExtensionReceiverType(previous, context);
                     return true;
                 }
 
-                // Expanded form: caller passed zero or more element arguments for the params parameter
-                if (this.IsExtensionParamArrayMatch(argTypes, parameters, lastParam, previous, context))
-                {
-                    IsExtensionMethod = true;
-                    IsParamArray = true;
-                    _myExtensionReceiverType = GetExtensionReceiverType(previous, context);
-                    return true;
-                }
+                return false;
             }
 
             if (isImportedExtensionOnly)
@@ -410,296 +434,383 @@ namespace Flee.InternalTypes
                 return false;
             }
 
-            // If the parameter and argument counts are equal and there is an implicit conversion from one to the other, we are a match.
-            if (parameters.Length == argTypes.Length && AreValidArgumentsForParameters(argTypes, parameters) == true)
+            if ((parameters.Length != argTypes.Length))
             {
+                // Not a paramArray and parameter and argument counts don't match
+                return false;
+            }
+            else
+            {
+                // Regular method call, do the test
+                return AreValidArgumentsForParameters(argTypes, parameters);
+            }
+        }
+
+        // At this point, we are dealing with a paramArray call.
+        // Check extension-method binding before regular static matching whenever an implicit
+        // receiver is available (member access or unqualified call on a user-supplied owner).
+        if (allowExtensionMethod && _myTarget.IsDefined(typeof(ExtensionAttribute), false))
+        {
+            // Normal form: caller passed an explicit array argument for the params parameter
+            if (parameters.Length == argTypes.Length + 1 &&
+                AreValidExtensionMethodArgumentsForParameters(
+                    argTypes,
+                    parameters,
+                    previous,
+                    context))
+            {
+                IsExtensionMethod = true;
+                _myExtensionReceiverType = GetExtensionReceiverType(previous, context);
                 return true;
             }
-            else if (this.IsParamArrayMatch(argTypes, parameters, lastParam) == true)
+
+            // Expanded form: caller passed zero or more element arguments for the params parameter
+            if (IsExtensionParamArrayMatch(
+                    argTypes,
+                    parameters,
+                    lastParam,
+                    previous,
+                    context))
             {
+                IsExtensionMethod = true;
                 IsParamArray = true;
+                _myExtensionReceiverType = GetExtensionReceiverType(previous, context);
                 return true;
             }
-            else
-            {
-                return false;
-            }
         }
 
-        private bool IsExtensionParamArrayMatch(Type[] argTypes, ParameterInfo[] parameters, ParameterInfo paramArrayParameter, MemberElement previous, ExpressionContext context)
+        if (isImportedExtensionOnly)
         {
-            // Extension methods require parameters[0] to be the receiver and the params array
-            // to follow at position >= 1.
-            if (paramArrayParameter.Position < 1)
-            {
-                return false;
-            }
+            return false;
+        }
 
-            if (IsValidExtensionReceiver(parameters[0], previous, context) == false)
-            {
-                return false;
-            }
-
-            // Fixed call-site arguments occupy parameters[1 .. paramArrayParameter.Position - 1].
-            int fixedParameterCount = paramArrayParameter.Position - 1;
-            if (argTypes.Length < fixedParameterCount)
-            {
-                return false;
-            }
-
-            Type[] fixedArgTypes = new Type[fixedParameterCount];
-            ParameterInfo[] fixedParameters = new ParameterInfo[fixedParameterCount];
-            System.Array.Copy(argTypes, fixedArgTypes, fixedParameterCount);
-            System.Array.Copy(parameters, 1, fixedParameters, 0, fixedParameterCount);
-
-            if (AreValidArgumentsForParameters(fixedArgTypes, fixedParameters) == false)
-            {
-                return false;
-            }
-
-            ParamArrayElementType = paramArrayParameter.ParameterType.GetElementType();
-            Type[] paramArrayArgTypes = new Type[argTypes.Length - fixedParameterCount];
-            System.Array.Copy(argTypes, fixedParameterCount, paramArrayArgTypes, 0, paramArrayArgTypes.Length);
-
-            foreach (Type argType in paramArrayArgTypes)
-            {
-                if (ImplicitConverter.EmitImplicitConvert(argType, ParamArrayElementType, null) == false)
-                {
-                    return false;
-                }
-            }
-
-            MyFixedArgTypes = fixedArgTypes;
-            MyParamArrayArgTypes = paramArrayArgTypes;
+        // If the parameter and argument counts are equal and there is an implicit conversion from one to the other, we are a match.
+        if (parameters.Length == argTypes.Length && AreValidArgumentsForParameters(argTypes, parameters) == true)
+        {
             return true;
         }
-
-        private static Type? GetExtensionReceiverType(MemberElement previous, ExpressionContext context)
+        else if (IsParamArrayMatch(argTypes, parameters, lastParam) == true)
         {
-            if (previous != null)
-            {
-                return previous.ResultType;
-            }
-
-            return context.ExpressionOwner?.GetType();
-        }
-
-        private static bool IsValidExtensionReceiver(ParameterInfo receiverParameter, MemberElement previous, ExpressionContext context)
-        {
-            Type? receiverType = GetExtensionReceiverType(previous, context);
-            return receiverType != null &&
-                ImplicitConverter.EmitImplicitConvert(receiverType, receiverParameter.ParameterType, null);
-        }
-
-        private bool IsParamArrayMatch(Type[] argTypes, ParameterInfo[] parameters, ParameterInfo paramArrayParameter)
-        {
-            // Get the count of arguments before the paramArray parameter
-            int fixedParameterCount = paramArrayParameter.Position;
-            if (argTypes.Length < fixedParameterCount)
-            {
-                return false;
-            }
-
-            Type[] fixedArgTypes = new Type[fixedParameterCount];
-            ParameterInfo[] fixedParameters = new ParameterInfo[fixedParameterCount];
-
-            // Get the argument types and parameters before the paramArray
-            System.Array.Copy(argTypes, fixedArgTypes, fixedParameterCount);
-            System.Array.Copy(parameters, fixedParameters, fixedParameterCount);
-
-            // If the fixed arguments don't match, we are not a match
-            if (AreValidArgumentsForParameters(fixedArgTypes, fixedParameters) == false)
-            {
-                return false;
-            }
-
-            // Get the type of the paramArray
-            ParamArrayElementType = paramArrayParameter.ParameterType.GetElementType();
-
-            // Get the types of the arguments passed to the paramArray
-            Type[] paramArrayArgTypes = new Type[argTypes.Length - fixedParameterCount];
-            System.Array.Copy(argTypes, fixedParameterCount, paramArrayArgTypes, 0, paramArrayArgTypes.Length);
-
-            // Check each argument
-            foreach (Type argType in paramArrayArgTypes)
-            {
-                if (ImplicitConverter.EmitImplicitConvert(argType, ParamArrayElementType, null) == false)
-                {
-                    return false;
-                }
-            }
-
-            MyFixedArgTypes = fixedArgTypes;
-            MyParamArrayArgTypes = paramArrayArgTypes;
-
-            // They all match, so we are a match
+            IsParamArray = true;
             return true;
         }
-
-        private static bool AreValidExtensionMethodArgumentsForParameters(Type[] argTypes, ParameterInfo[] parameters, MemberElement previous, ExpressionContext context)
+        else
         {
-            Debug.Assert(argTypes.Length + 1 == parameters.Length);
-
-            if (previous != null)
-            {
-                if (ImplicitConverter.EmitImplicitConvert(previous.ResultType, parameters[0].ParameterType, null) == false)
-                {
-                    return false;
-                }
-            }
-            else if (context.ExpressionOwner != null)
-            {
-                if (ImplicitConverter.EmitImplicitConvert(context.ExpressionOwner.GetType(), parameters[0].ParameterType, null) == false)
-                    return false;
-            }
-            else
-                return false;
-
-            //Match if every given argument is implicitly convertible to the method's corresponding parameter
-            for (int i = 0; i <= argTypes.Length - 1; i++)
-            {
-                if (ImplicitConverter.EmitImplicitConvert(argTypes[i], parameters[i + 1].ParameterType, null) == false)
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        private static bool AreValidArgumentsForParameters(Type[] argTypes, ParameterInfo[] parameters)
-        {
-            Debug.Assert(argTypes.Length == parameters.Length);
-            // Match if every given argument is implicitly convertible to the method's corresponding parameter
-            for (int i = 0; i <= argTypes.Length - 1; i++)
-            {
-                if (ImplicitConverter.EmitImplicitConvert(argTypes[i], parameters[i].ParameterType, null) == false)
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        public int CompareTo(CustomMethodInfo other)
-        {
-            return _myScore.CompareTo(other._myScore);
-        }
-
-        private bool Equals1(CustomMethodInfo other)
-        {
-            return _myScore == other._myScore;
-        }
-        bool System.IEquatable<CustomMethodInfo>.Equals(CustomMethodInfo other)
-        {
-            return Equals1(other);
-        }
-
-        public MethodInfo Target => _myTarget;
-    }
-
-    internal class ShortCircuitInfo
-    {
-
-        public Stack Operands;
-        public Stack Operators;
-        private Dictionary<object, Label> Labels;
-
-        public ShortCircuitInfo()
-        {
-            this.Operands = new Stack();
-            this.Operators = new Stack();
-            this.Labels = new Dictionary<object, Label>();
-        }
-
-        public void ClearTempState()
-        {
-            this.Operands.Clear();
-            this.Operators.Clear();
-        }
-
-        public Label AddLabel(object key, Label lbl)
-        {
-            Labels.Add(key, lbl);
-            return lbl;
-        }
-
-        public bool HasLabel(object key)
-        {
-            return Labels.ContainsKey(key);
-        }
-
-        public Label FindLabel(object key)
-        {
-            return Labels[key];
+            return false;
         }
     }
 
-    [Obsolete("Wraps an expression element so that it is loaded from a local slot")]
-    internal class LocalBasedElement : ExpressionElement
+    private bool IsExtensionParamArrayMatch(
+        Type[] argTypes,
+        ParameterInfo[] parameters,
+        ParameterInfo paramArrayParameter,
+        MemberElement previous,
+        ExpressionContext context)
     {
-        private readonly int _myIndex;
-
-        private readonly ExpressionElement _myTarget;
-        public LocalBasedElement(ExpressionElement target, int index)
+        // Extension methods require parameters[0] to be the receiver and the params array
+        // to follow at position >= 1.
+        if (paramArrayParameter.Position < 1)
         {
-            _myTarget = target;
-            _myIndex = index;
+            return false;
         }
 
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+        if (IsValidExtensionReceiver(parameters[0], previous, context) == false)
         {
-            Utility.EmitLoadLocal(ilg, _myIndex);
+            return false;
         }
 
-        public override System.Type ResultType => _myTarget.ResultType;
+        // Fixed call-site arguments occupy parameters[1 .. paramArrayParameter.Position - 1].
+        int fixedParameterCount = paramArrayParameter.Position - 1;
+        if (argTypes.Length < fixedParameterCount)
+        {
+            return false;
+        }
+
+        var fixedArgTypes = new Type[fixedParameterCount];
+        var fixedParameters = new ParameterInfo[fixedParameterCount];
+        System.Array.Copy(argTypes, fixedArgTypes, fixedParameterCount);
+        System.Array.Copy(
+            parameters,
+            1,
+            fixedParameters,
+            0,
+            fixedParameterCount);
+
+        if (AreValidArgumentsForParameters(fixedArgTypes, fixedParameters) == false)
+        {
+            return false;
+        }
+
+        ParamArrayElementType = paramArrayParameter.ParameterType.GetElementType();
+        var paramArrayArgTypes = new Type[argTypes.Length - fixedParameterCount];
+        System.Array.Copy(
+            argTypes,
+            fixedParameterCount,
+            paramArrayArgTypes,
+            0,
+            paramArrayArgTypes.Length);
+
+        foreach (Type argType in paramArrayArgTypes)
+        {
+            if (ImplicitConverter.EmitImplicitConvert(argType, ParamArrayElementType, null) == false)
+            {
+                return false;
+            }
+        }
+
+        MyFixedArgTypes = fixedArgTypes;
+        MyParamArrayArgTypes = paramArrayArgTypes;
+        return true;
     }
 
-    [Obsolete("Helper class for storing strongly-typed properties")]
-    internal class PropertyDictionary
+    private static Type? GetExtensionReceiverType(MemberElement previous, ExpressionContext context)
     {
-        private readonly Dictionary<string, object> _myProperties;
-        public PropertyDictionary()
+        if (previous != null)
         {
-            _myProperties = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+            return previous.ResultType;
         }
 
-        public PropertyDictionary Clone()
-        {
-            PropertyDictionary copy = new PropertyDictionary();
+        return context.ExpressionOwner?.GetType();
+    }
 
-            foreach (KeyValuePair<string, object> pair in _myProperties)
+    private static bool IsValidExtensionReceiver(
+        ParameterInfo receiverParameter,
+        MemberElement previous,
+        ExpressionContext context)
+    {
+        Type? receiverType = GetExtensionReceiverType(previous, context);
+        return receiverType != null &&
+               ImplicitConverter.EmitImplicitConvert(receiverType, receiverParameter.ParameterType, null);
+    }
+
+    private bool IsParamArrayMatch(Type[] argTypes, ParameterInfo[] parameters, ParameterInfo paramArrayParameter)
+    {
+        // Get the count of arguments before the paramArray parameter
+        int fixedParameterCount = paramArrayParameter.Position;
+        if (argTypes.Length < fixedParameterCount)
+        {
+            return false;
+        }
+
+        var fixedArgTypes = new Type[fixedParameterCount];
+        var fixedParameters = new ParameterInfo[fixedParameterCount];
+
+        // Get the argument types and parameters before the paramArray
+        System.Array.Copy(argTypes, fixedArgTypes, fixedParameterCount);
+        System.Array.Copy(parameters, fixedParameters, fixedParameterCount);
+
+        // If the fixed arguments don't match, we are not a match
+        if (AreValidArgumentsForParameters(fixedArgTypes, fixedParameters) == false)
+        {
+            return false;
+        }
+
+        // Get the type of the paramArray
+        ParamArrayElementType = paramArrayParameter.ParameterType.GetElementType();
+
+        // Get the types of the arguments passed to the paramArray
+        var paramArrayArgTypes = new Type[argTypes.Length - fixedParameterCount];
+        System.Array.Copy(
+            argTypes,
+            fixedParameterCount,
+            paramArrayArgTypes,
+            0,
+            paramArrayArgTypes.Length);
+
+        // Check each argument
+        foreach (Type argType in paramArrayArgTypes)
+        {
+            if (ImplicitConverter.EmitImplicitConvert(argType, ParamArrayElementType, null) == false)
             {
-                copy.SetValue(pair.Key, pair.Value);
+                return false;
             }
-
-            return copy;
         }
 
-        public T GetValue<T>(string name)
+        MyFixedArgTypes = fixedArgTypes;
+        MyParamArrayArgTypes = paramArrayArgTypes;
+
+        // They all match, so we are a match
+        return true;
+    }
+
+    private static bool AreValidExtensionMethodArgumentsForParameters(
+        Type[] argTypes,
+        ParameterInfo[] parameters,
+        MemberElement previous,
+        ExpressionContext context)
+    {
+        Debug.Assert(argTypes.Length + 1 == parameters.Length);
+
+        if (previous != null)
         {
-            object value = default(T);
-            if (_myProperties.TryGetValue(name, out value) == false)
+            if (ImplicitConverter.EmitImplicitConvert(previous.ResultType, parameters[0].ParameterType, null) == false)
             {
-                Debug.Fail($"Unknown property '{name}'");
+                return false;
             }
-            return (T)value;
+        }
+        else if (context.ExpressionOwner != null)
+        {
+            if (ImplicitConverter.EmitImplicitConvert(
+                    context.ExpressionOwner.GetType(),
+                    parameters[0].ParameterType,
+                    null) == false)
+            {
+                return false;
+            }
+        }
+        else
+        {
+            return false;
         }
 
-        public void SetToDefault<T>(string name)
+        //Match if every given argument is implicitly convertible to the method's corresponding parameter
+        for (int i = 0; i <= argTypes.Length - 1; i++)
         {
-            T value = default(T);
-            this.SetValue(name, value);
+            if (ImplicitConverter.EmitImplicitConvert(argTypes[i], parameters[i + 1].ParameterType, null) == false)
+            {
+                return false;
+            }
         }
 
-        public void SetValue(string name, object value)
+        return true;
+    }
+
+    private static bool AreValidArgumentsForParameters(Type[] argTypes, ParameterInfo[] parameters)
+    {
+        Debug.Assert(argTypes.Length == parameters.Length);
+        // Match if every given argument is implicitly convertible to the method's corresponding parameter
+        for (int i = 0; i <= argTypes.Length - 1; i++)
         {
-            _myProperties[name] = value;
+            if (ImplicitConverter.EmitImplicitConvert(argTypes[i], parameters[i].ParameterType, null) == false)
+            {
+                return false;
+            }
         }
 
-        public bool Contains(string name)
+        return true;
+    }
+
+    public int CompareTo(CustomMethodInfo other)
+    {
+        return _myScore.CompareTo(other._myScore);
+    }
+
+    private bool Equals1(CustomMethodInfo other)
+    {
+        return _myScore == other._myScore;
+    }
+
+    bool System.IEquatable<CustomMethodInfo>.Equals(CustomMethodInfo other)
+    {
+        return Equals1(other);
+    }
+
+    public MethodInfo Target => _myTarget;
+}
+
+internal class ShortCircuitInfo
+{
+    public Stack Operands;
+    public Stack Operators;
+    private Dictionary<object, Label> Labels;
+
+    public ShortCircuitInfo()
+    {
+        Operands = new Stack();
+        Operators = new Stack();
+        Labels = new Dictionary<object, Label>();
+    }
+
+    public void ClearTempState()
+    {
+        Operands.Clear();
+        Operators.Clear();
+    }
+
+    public Label AddLabel(object key, Label lbl)
+    {
+        Labels.Add(key, lbl);
+        return lbl;
+    }
+
+    public bool HasLabel(object key)
+    {
+        return Labels.ContainsKey(key);
+    }
+
+    public Label FindLabel(object key)
+    {
+        return Labels[key];
+    }
+}
+
+[Obsolete("Wraps an expression element so that it is loaded from a local slot")]
+internal class LocalBasedElement : ExpressionElement
+{
+    private readonly int _myIndex;
+
+    private readonly ExpressionElement _myTarget;
+
+    public LocalBasedElement(ExpressionElement target, int index)
+    {
+        _myTarget = target;
+        _myIndex = index;
+    }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        Utility.EmitLoadLocal(ilg, _myIndex);
+    }
+
+    public override System.Type ResultType => _myTarget.ResultType;
+}
+
+[Obsolete("Helper class for storing strongly-typed properties")]
+internal class PropertyDictionary
+{
+    private readonly Dictionary<string, object> _myProperties;
+
+    public PropertyDictionary()
+    {
+        _myProperties = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public PropertyDictionary Clone()
+    {
+        var copy = new PropertyDictionary();
+
+        foreach (KeyValuePair<string, object> pair in _myProperties)
         {
-            return _myProperties.ContainsKey(name);
+            copy.SetValue(pair.Key, pair.Value);
         }
+
+        return copy;
+    }
+
+    public T GetValue<T>(string name)
+    {
+        object value = default(T);
+        if (_myProperties.TryGetValue(name, out value) == false)
+        {
+            Debug.Fail($"Unknown property '{name}'");
+        }
+
+        return (T)value;
+    }
+
+    public void SetToDefault<T>(string name)
+    {
+        var value = default(T);
+        SetValue(name, value);
+    }
+
+    public void SetValue(string name, object value)
+    {
+        _myProperties[name] = value;
+    }
+
+    public bool Contains(string name)
+    {
+        return _myProperties.ContainsKey(name);
     }
 }

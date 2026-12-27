@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Root.vb
+// Original Flee notice from Lib/ExpressionElements/Root.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -25,42 +25,46 @@ using Flee.InternalTypes;
 using Flee.PublicTypes;
 using Flee.Resources;
 
-namespace Flee.ExpressionElements
+namespace Flee.ExpressionElements;
+
+internal class RootExpressionElement : ExpressionElement
 {
-    internal class RootExpressionElement : ExpressionElement
+    private readonly ExpressionElement _myChild;
+    private readonly Type _myResultType;
+
+    public RootExpressionElement(ExpressionElement child, Type resultType)
     {
-        private readonly ExpressionElement _myChild;
-        private readonly Type _myResultType;
-        public RootExpressionElement(ExpressionElement child, Type resultType)
-        {
-            _myChild = child;
-            _myResultType = resultType;
-            this.Validate();
-        }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            _myChild.Emit(ilg, services);
-            ImplicitConverter.EmitImplicitConvert(_myChild.ResultType, _myResultType, ilg);
-
-            ExpressionOptions options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
-
-            if (options.IsGeneric == false)
-            {
-                ImplicitConverter.EmitImplicitConvert(_myResultType, typeof(object), ilg);
-            }
-
-            ilg.Emit(OpCodes.Ret);
-        }
-
-        private void Validate()
-        {
-            if (ImplicitConverter.EmitImplicitConvert(_myChild.ResultType, _myResultType, null) == false)
-            {
-                base.ThrowCompileException(CompileErrorResourceKeys.CannotConvertTypeToExpressionResult, CompileExceptionReason.TypeMismatch, _myChild.ResultType.Name, _myResultType.Name);
-            }
-        }
-
-        public override System.Type ResultType => typeof(object);
+        _myChild = child;
+        _myResultType = resultType;
+        Validate();
     }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        _myChild.Emit(ilg, services);
+        ImplicitConverter.EmitImplicitConvert(_myChild.ResultType, _myResultType, ilg);
+
+        var options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+
+        if (options.IsGeneric == false)
+        {
+            ImplicitConverter.EmitImplicitConvert(_myResultType, typeof(object), ilg);
+        }
+
+        ilg.Emit(OpCodes.Ret);
+    }
+
+    private void Validate()
+    {
+        if (ImplicitConverter.EmitImplicitConvert(_myChild.ResultType, _myResultType, null) == false)
+        {
+            base.ThrowCompileException(
+                CompileErrorResourceKeys.CannotConvertTypeToExpressionResult,
+                CompileExceptionReason.TypeMismatch,
+                _myChild.ResultType.Name,
+                _myResultType.Name);
+        }
+    }
+
+    public override System.Type ResultType => typeof(object);
 }

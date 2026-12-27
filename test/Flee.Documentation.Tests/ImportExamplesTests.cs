@@ -10,7 +10,7 @@ public class ImportExamplesTests
     private static void Fails(ExpressionContext context, string formula,
         CompileExceptionReason reason = CompileExceptionReason.UndefinedName)
     {
-        var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(formula));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(formula));
         Assert.That(error!.Reason, Is.EqualTo(reason));
     }
 
@@ -21,8 +21,15 @@ public class ImportExamplesTests
     {
         var c = new ExpressionContext();
         c.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
-        if (name == "") c.Imports.AddType(typeof(Math));
-        else c.Imports.AddType(typeof(Math), name);
+        if (name == "")
+        {
+            c.Imports.AddType(typeof(Math));
+        }
+        else
+        {
+            c.Imports.AddType(typeof(Math), name);
+        }
+
         c.Imports.AddType(typeof(RetailPricing), name);
         string prefix = name == "" ? "" : name + ".";
         object Read(string expression) => c.CompileDynamic(prefix + expression).Evaluate();
@@ -31,13 +38,16 @@ public class ImportExamplesTests
         Assert.That(Read("Max(12, 8)"), Is.EqualTo(12));
         Assert.That(Read("PI"), Is.EqualTo(Math.PI));
         Assert.That(Read("FreeShippingThreshold"), Is.EqualTo(500m));
-        if (name != "") Fails(c, "Sqrt(81)");
+        if (name != "")
+        {
+            Fails(c, "Sqrt(81)");
+        }
     }
 
     [Test]
     public void PricingRules()
     {
-        var price = Imports.CompilePrice();
+        Func<decimal, decimal> price = Imports.CompilePrice();
         Assert.That(price(1200m), Is.EqualTo(1080m));
         Assert.That(price(500m), Is.EqualTo(500m));
         Assert.That(price(400m), Is.EqualTo(449m));
@@ -46,7 +56,7 @@ public class ImportExamplesTests
     [Test]
     public void SelectMethods()
     {
-        var c = Imports.SelectedMethods();
+        ExpressionContext c = Imports.SelectedMethods();
         Assert.That(c.CompileDynamic("math.Sqrt(81)").Evaluate(), Is.EqualTo(9d));
         Assert.That(c.CompileDynamic("math.Abs(-7)").Evaluate(), Is.EqualTo(7));
         Fails(c, "math.Abs(-7m)");
@@ -73,7 +83,7 @@ public class ImportExamplesTests
     [Test]
     public void DiscountCollision()
     {
-        var c = Imports.SeparateNames();
+        ExpressionContext c = Imports.SeparateNames();
         Assert.That(c.CompileDynamic("retail.Discount(amount)").Evaluate(), Is.EqualTo(120m));
         Assert.That(c.CompileDynamic("wholesale.Discount(amount)").Evaluate(), Is.EqualTo(180m));
         var global = new ExpressionContext();
@@ -86,9 +96,9 @@ public class ImportExamplesTests
     [Test]
     public void NestedNamespaces()
     {
-        var c = Imports.Nested();
-        var root = c.Imports.RootImport;
-        var tools = root.Single();
+        ExpressionContext c = Imports.Nested();
+        NamespaceImport root = c.Imports.RootImport;
+        ImportBase tools = root.Single();
         Assert.That(root.Contains(tools), Is.True);
         Assert.That(c.CompileDynamic("tools.Math.Abs(-2)").Evaluate(), Is.EqualTo(2));
         Assert.That(root.Remove(tools), Is.True);
@@ -101,7 +111,7 @@ public class ImportExamplesTests
     [Test]
     public void ClearingImportsOnlyAffectsFutureCompilation()
     {
-        var (context, result) = Imports.ClearImports();
+        (ExpressionContext? context, double result) = Imports.ClearImports();
         Assert.That(result, Is.EqualTo(9d));
         Fails(context, "math.Sqrt(81)");
     }

@@ -12,7 +12,10 @@ public static class Timing
 
     public static Sample Measure(int count)
     {
-        if (count < 1) throw new ArgumentOutOfRangeException(nameof(count));
+        if (count < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(count));
+        }
 
         var timer = Stopwatch.StartNew();
         var context = new ExpressionContext();
@@ -32,7 +35,10 @@ public static class Timing
         long fixedSum = 0;
         timer.Restart();
         for (int i = 0; i < count; i++)
+        {
             fixedSum = checked(fixedSum + total.Evaluate());
+        }
+
         var repeated = timer.Elapsed;
 
         long sum = 0;

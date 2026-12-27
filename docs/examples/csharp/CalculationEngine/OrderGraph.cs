@@ -68,9 +68,15 @@ public static class OrderGraph
         while (pending.Count > 0)
         {
             var next = pending.Pop();
-            if (!seen.Add(next)) continue;
+            if (!seen.Add(next))
+            {
+                continue;
+            }
+
             foreach (var child in engine.GetDependents(next))
+            {
                 pending.Push(child);
+            }
         }
         return seen;
     }

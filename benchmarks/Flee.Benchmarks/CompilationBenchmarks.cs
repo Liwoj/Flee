@@ -18,7 +18,7 @@ public class CompilationBenchmarks
     {
         _context.Options.ParseCulture = CultureInfo.InvariantCulture;
         _context.Imports.AddType(typeof(Math), "Math");
-        var variables = _context.Variables;
+        VariableCollection variables = _context.Variables;
         variables["a"] = 2;
         variables["b"] = 4;
         variables["c"] = 3;

@@ -21,34 +21,39 @@ public class LocalizedRateTests
     [TestCase("cs-CZ")]
     public void StoredFormatOverridesAmbientCulture(string culture)
     {
-        var previous = CultureInfo.CurrentCulture;
+        CultureInfo previous = CultureInfo.CurrentCulture;
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-            foreach (var syntax in Data.Formats)
+            foreach (Syntax syntax in Data.Formats)
             {
-                var context = LocalizedRate.CreateContext(syntax.Format);
+                ExpressionContext context = LocalizedRate.CreateContext(syntax.Format);
                 Assert.That(context.Options.ParseCulture, Is.EqualTo(CultureInfo.InvariantCulture));
                 Assert.That(context.ParserOptions.DecimalSeparator, Is.EqualTo(syntax.DecimalSeparator));
                 Assert.That(context.ParserOptions.FunctionArgumentSeparator, Is.EqualTo(syntax.ArgumentSeparator));
                 Assert.That(context.CompileGeneric<bool>(Data.Ambiguous).Evaluate(), Is.EqualTo(syntax.Membership));
 
-                foreach (var stored in Data.Formats)
+                foreach (Syntax stored in Data.Formats)
                 {
                     var formula = new StoredFormula(stored.Text, syntax.Format);
                     if (stored.Format != syntax.Format)
                     {
-                        var error = Assert.Throws<ExpressionCompileException>(() => new LocalizedRate(formula));
+                        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => new LocalizedRate(formula));
                         Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
                         continue;
                     }
 
                     var rate = new LocalizedRate(formula);
-                    foreach (var row in Data.Amounts)
+                    foreach (Price row in Data.Amounts)
+                    {
                         Assert.That(rate.Calculate(row.Units), Is.TypeOf<decimal>().And.EqualTo(row.Amount));
-                    foreach (var row in Data.Display)
+                    }
+
+                    foreach (Display row in Data.Display)
+                    {
                         Assert.That(rate.Calculate(4).ToString("F2", CultureInfo.GetCultureInfo(row.Culture)),
                             Is.EqualTo(row.Text));
+                    }
                 }
             }
         }

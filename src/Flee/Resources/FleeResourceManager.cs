@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/Resources/FleeResourceManager.vb
+// Original Flee notice from Lib/Resources/FleeResourceManager.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -21,58 +21,58 @@
 
 using System.Resources;
 
-namespace Flee.Resources
+namespace Flee.Resources;
+
+internal class FleeResourceManager
 {
-    internal class FleeResourceManager
+    private Dictionary<string, ResourceManager> MyResourceManagers;
+
+    private static FleeResourceManager OurInstance = new FleeResourceManager();
+
+    private FleeResourceManager()
     {
+        MyResourceManagers = new Dictionary<string, ResourceManager>(StringComparer.OrdinalIgnoreCase);
+    }
 
-        private Dictionary<string, ResourceManager> MyResourceManagers;
-
-        private static FleeResourceManager OurInstance = new FleeResourceManager();
-        private FleeResourceManager()
+    private ResourceManager GetResourceManager(string resourceFile)
+    {
+        lock (this)
         {
-            MyResourceManagers = new Dictionary<string, ResourceManager>(StringComparer.OrdinalIgnoreCase);
-        }
-
-        private ResourceManager GetResourceManager(string resourceFile)
-        {
-            lock (this)
+            ResourceManager rm = null;
+            if (MyResourceManagers.TryGetValue(resourceFile, out rm) == false)
             {
-                ResourceManager rm = null;
-                if (MyResourceManagers.TryGetValue(resourceFile, out rm) == false)
-                {
-                    Type t = typeof(FleeResourceManager);
-                    rm = new ResourceManager(string.Format("{0}.{1}", t.Namespace, resourceFile), t.Assembly);
-                    MyResourceManagers.Add(resourceFile, rm);
-                }
-                return rm;
+                Type t = typeof(FleeResourceManager);
+                rm = new ResourceManager(string.Format("{0}.{1}", t.Namespace, resourceFile), t.Assembly);
+                MyResourceManagers.Add(resourceFile, rm);
             }
-        }
 
-        private string GetResourceString(string resourceFile, string key)
-        {
-            ResourceManager rm = this.GetResourceManager(resourceFile);
-            return rm.GetString(key);
+            return rm;
         }
+    }
 
-        public string GetCompileErrorString(string key)
-        {
-            return this.GetResourceString("CompileErrors", key);
-        }
+    private string GetResourceString(string resourceFile, string key)
+    {
+        ResourceManager rm = GetResourceManager(resourceFile);
+        return rm.GetString(key);
+    }
 
-        public string GetElementNameString(string key)
-        {
-            return this.GetResourceString("ElementNames", key);
-        }
+    public string GetCompileErrorString(string key)
+    {
+        return GetResourceString("CompileErrors", key);
+    }
 
-        public string GetGeneralErrorString(string key)
-        {
-            return this.GetResourceString("GeneralErrors", key);
-        }
+    public string GetElementNameString(string key)
+    {
+        return GetResourceString("ElementNames", key);
+    }
 
-        public static FleeResourceManager Instance
-        {
-            get { return OurInstance; }
-        }
+    public string GetGeneralErrorString(string key)
+    {
+        return GetResourceString("GeneralErrors", key);
+    }
+
+    public static FleeResourceManager Instance
+    {
+        get { return OurInstance; }
     }
 }

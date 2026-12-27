@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/Null.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/Null.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -23,15 +23,14 @@ using System.Reflection.Emit;
 using Flee.ExpressionElements.Base.Literals;
 using Flee.InternalTypes;
 
-namespace Flee.ExpressionElements.Literals
-{
-    internal class NullLiteralElement : LiteralElement
-    {
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            ilg.Emit(OpCodes.Ldnull);
-        }
+namespace Flee.ExpressionElements.Literals;
 
-        public override System.Type ResultType => typeof(Null);
+internal class NullLiteralElement : LiteralElement
+{
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        ilg.Emit(OpCodes.Ldnull);
     }
+
+    public override System.Type ResultType => typeof(Null);
 }

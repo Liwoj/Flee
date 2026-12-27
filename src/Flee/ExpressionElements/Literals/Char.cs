@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/Char.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/Char.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -20,26 +20,24 @@
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
 using Flee.ExpressionElements.Base.Literals;
-
 using Flee.InternalTypes;
 
+namespace Flee.ExpressionElements.Literals;
 
-namespace Flee.ExpressionElements.Literals
+internal class CharLiteralElement : LiteralElement
 {
-    internal class CharLiteralElement : LiteralElement
+    private readonly char _myValue;
+
+    public CharLiteralElement(char value)
     {
-        private readonly char _myValue;
-        public CharLiteralElement(char value)
-        {
-            _myValue = value;
-        }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            int intValue = Convert.ToInt32(_myValue);
-            EmitLoad(intValue, ilg);
-        }
-
-        public override System.Type ResultType => typeof(char);
+        _myValue = value;
     }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        int intValue = Convert.ToInt32(_myValue);
+        EmitLoad(intValue, ilg);
+    }
+
+    public override System.Type ResultType => typeof(char);
 }

@@ -1,4 +1,4 @@
-﻿// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
+// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
 /*
  * RepeatElement.cs
  *
@@ -27,382 +27,442 @@
 
 using System.Collections;
 
-namespace Flee.Parsing
+namespace Flee.Parsing;
+
+/**
+ * A regular expression element repeater. The element repeats the
+ * matches from a specified element, attempting to reach the
+ * maximum repetition count.
+ */
+internal class RepeatElement : Element
 {
-
-    /**
-     * A regular expression element repeater. The element repeats the
-     * matches from a specified element, attempting to reach the
-     * maximum repetition count.
-     */
-    internal class RepeatElement : Element
+    public enum RepeatType
     {
-        public enum RepeatType
+        GREEDY = 1,
+        RELUCTANT = 2,
+        POSSESSIVE = 3
+    }
+
+    private readonly Element _elem;
+    private readonly int _min;
+    private readonly int _max;
+    private readonly RepeatType _type;
+    private int _matchStart;
+    private int _possessiveMatchStart;
+
+    private int _possessiveMatchLength;
+
+    // Reusable scratch buffers for backtracking matches; each cloned parser gets its own
+    // RepeatElement instance, and buffers above MaxRetainedBufferSize are released after use.
+    private const int MaxRetainedBufferSize = 256;
+    private BitArray? _matches;
+    private int _maxMatchLength;
+    private List<int>? _matchLengths;
+    private Stack<MatchFrame>? _matchStack;
+
+    private readonly struct MatchFrame
+    {
+        public readonly int Start;
+        public readonly int Length;
+        public readonly int Count;
+        public readonly int Attempt;
+
+        public MatchFrame(
+            int start,
+            int length,
+            int count,
+            int attempt)
         {
-            GREEDY = 1,
-            RELUCTANT = 2,
-            POSSESSIVE = 3
+            Start = start;
+            Length = length;
+            Count = count;
+            Attempt = attempt;
         }
-        private readonly Element _elem;
-        private readonly int _min;
-        private readonly int _max;
-        private readonly RepeatType _type;
-        private int _matchStart;
-        private int _possessiveMatchStart;
-        private int _possessiveMatchLength;
-        // Reusable scratch buffers for backtracking matches; each cloned parser gets its own
-        // RepeatElement instance, and buffers above MaxRetainedBufferSize are released after use.
-        private const int MaxRetainedBufferSize = 256;
-        private BitArray? _matches;
-        private int _maxMatchLength;
-        private List<int>? _matchLengths;
-        private Stack<MatchFrame>? _matchStack;
+    }
 
-        private readonly struct MatchFrame
+    public RepeatElement(
+        Element elem,
+        int min,
+        int max,
+        RepeatType type)
+    {
+        _elem = elem;
+        _min = min;
+        if (max <= 0)
         {
-            public readonly int Start;
-            public readonly int Length;
-            public readonly int Count;
-            public readonly int Attempt;
+            _max = int.MaxValue;
+        }
+        else
+        {
+            _max = max;
+        }
 
-            public MatchFrame(int start, int length, int count, int attempt)
+        _type = type;
+        _matchStart = -1;
+        _possessiveMatchStart = -1;
+        _possessiveMatchLength = -1;
+        _matches = null;
+        _maxMatchLength = -1;
+        _matchLengths = null;
+        _matchStack = null;
+    }
+
+    public override object Clone()
+    {
+        return new RepeatElement(
+            (Element)_elem.Clone(),
+            _min,
+            _max,
+            _type);
+    }
+
+    public override int Match(
+        Matcher m,
+        ReaderBuffer buffer,
+        int start,
+        int skip)
+    {
+        if (skip == 0)
+        {
+            // Invalidate cached match position while keeping normal-sized scratch buffers for reuse;
+            // release oversized _matchLengths so pathological tokens are not retained past skip == 0.
+            _matchStart = -1;
+            _possessiveMatchStart = -1;
+            _possessiveMatchLength = -1;
+            if (_matchLengths != null && _matchLengths.Capacity > MaxRetainedBufferSize)
             {
-                Start = start;
-                Length = length;
-                Count = count;
-                Attempt = attempt;
+                _matchLengths = null;
             }
         }
 
-        public RepeatElement(Element elem,
-                             int min,
-                             int max,
-                             RepeatType type)
+        switch (_type)
         {
-
-            this._elem = elem;
-            this._min = min;
-            if (max <= 0)
-            {
-                this._max = Int32.MaxValue;
-            }
-            else
-            {
-                this._max = max;
-            }
-            this._type = type;
-            this._matchStart = -1;
-            this._possessiveMatchStart = -1;
-            this._possessiveMatchLength = -1;
-            this._matches = null;
-            this._maxMatchLength = -1;
-            this._matchLengths = null;
-            this._matchStack = null;
-        }
-
-        public override object Clone()
-        {
-            return new RepeatElement((Element)_elem.Clone(),
-                                     _min,
-                                     _max,
-                                     _type);
-        }
-
-        public override int Match(Matcher m,
-                                  ReaderBuffer buffer,
-                                  int start,
-                                  int skip)
-        {
-            if (skip == 0)
-            {
-                // Invalidate cached match position while keeping normal-sized scratch buffers for reuse;
-                // release oversized _matchLengths so pathological tokens are not retained past skip == 0.
-                _matchStart = -1;
-                _possessiveMatchStart = -1;
-                _possessiveMatchLength = -1;
-                if (_matchLengths != null && _matchLengths.Capacity > MaxRetainedBufferSize)
+            case RepeatType.GREEDY:
+                return MatchGreedy(
+                    m,
+                    buffer,
+                    start,
+                    skip);
+            case RepeatType.RELUCTANT:
+                return MatchReluctant(
+                    m,
+                    buffer,
+                    start,
+                    skip);
+            case RepeatType.POSSESSIVE:
+                if (skip == 0)
                 {
-                    _matchLengths = null;
+                    return MatchPossessive(
+                        m,
+                        buffer,
+                        start,
+                        0);
+                }
+
+                break;
+        }
+
+        return -1;
+    }
+
+    private int MatchGreedy(
+        Matcher m,
+        ReaderBuffer buffer,
+        int start,
+        int skip)
+    {
+        // Check for simple case
+        if (skip == 0)
+        {
+            int length = MatchPossessive(
+                m,
+                buffer,
+                start,
+                0);
+            if (length >= 0)
+            {
+                _possessiveMatchStart = start;
+                _possessiveMatchLength = length;
+                return length;
+            }
+
+            // If a greedy prefix matched but fell short of _min (e.g. "(aa|aaa){2}" on "aaaa"),
+            // fall back to full search so suboptimal greedy steps do not hide valid matches.
+            if (_min > 1 && _elem.Match(
+                    m,
+                    buffer,
+                    start,
+                    0) > 0)
+            {
+                PopulateMatches(m, buffer, start);
+                if (_matchLengths != null && _matchLengths.Count > 0)
+                {
+                    _possessiveMatchStart = start;
+                    _possessiveMatchLength = _matchLengths[_matchLengths.Count - 1];
+                    return _possessiveMatchLength;
                 }
             }
-            switch (_type)
-            {
-                case RepeatType.GREEDY:
-                    return MatchGreedy(m, buffer, start, skip);
-                case RepeatType.RELUCTANT:
-                    return MatchReluctant(m, buffer, start, skip);
-                case RepeatType.POSSESSIVE:
-                    if (skip == 0)
-                    {
-                        return MatchPossessive(m, buffer, start, 0);
-                    }
-                    break;
-            }
+
             return -1;
         }
 
-        private int MatchGreedy(Matcher m,
-                                ReaderBuffer buffer,
-                                int start,
-                                int skip)
+        // Find all matches
+        if (_matchStart != start)
         {
-            // Check for simple case
-            if (skip == 0)
+            PopulateMatches(m, buffer, start);
+
+            // Ensure the length already returned by skip == 0 at this start sits at index Count - 1
+            // so backtracking (skip >= 1) visits every remaining reachable length longest-first
+            // without skipping a true longest match that MatchPossessive missed.
+            if (_possessiveMatchStart == start &&
+                _possessiveMatchLength >= 0 &&
+                _matchLengths != null &&
+                _matchLengths.Count > 0 &&
+                _matchLengths[_matchLengths.Count - 1] != _possessiveMatchLength)
             {
-                int length = MatchPossessive(m, buffer, start, 0);
-                if (length >= 0)
+                int existingIndex = _matchLengths.IndexOf(_possessiveMatchLength);
+                if (existingIndex >= 0)
                 {
-                    _possessiveMatchStart = start;
-                    _possessiveMatchLength = length;
-                    return length;
-                }
-
-                // If a greedy prefix matched but fell short of _min (e.g. "(aa|aaa){2}" on "aaaa"),
-                // fall back to full search so suboptimal greedy steps do not hide valid matches.
-                if (_min > 1 && _elem.Match(m, buffer, start, 0) > 0)
-                {
-                    PopulateMatches(m, buffer, start);
-                    if (_matchLengths != null && _matchLengths.Count > 0)
-                    {
-                        _possessiveMatchStart = start;
-                        _possessiveMatchLength = _matchLengths[_matchLengths.Count - 1];
-                        return _possessiveMatchLength;
-                    }
-                }
-
-                return -1;
-            }
-
-            // Find all matches
-            if (_matchStart != start)
-            {
-                PopulateMatches(m, buffer, start);
-
-                // Ensure the length already returned by skip == 0 at this start sits at index Count - 1
-                // so backtracking (skip >= 1) visits every remaining reachable length longest-first
-                // without skipping a true longest match that MatchPossessive missed.
-                if (_possessiveMatchStart == start &&
-                    _possessiveMatchLength >= 0 &&
-                    _matchLengths != null &&
-                    _matchLengths.Count > 0 &&
-                    _matchLengths[_matchLengths.Count - 1] != _possessiveMatchLength)
-                {
-                    int existingIndex = _matchLengths.IndexOf(_possessiveMatchLength);
-                    if (existingIndex >= 0)
-                    {
-                        _matchLengths.RemoveAt(existingIndex);
-                        _matchLengths.Add(_possessiveMatchLength);
-                    }
-                }
-            }
-
-            // Find first non-skipped match (longest first)
-            if (_matchLengths == null || skip < 0 || skip >= _matchLengths.Count)
-            {
-                return -1;
-            }
-            return _matchLengths[_matchLengths.Count - 1 - skip];
-        }
-
-        private int MatchReluctant(Matcher m,
-                                   ReaderBuffer buffer,
-                                   int start,
-                                   int skip)
-        {
-            if (_matchStart != start)
-            {
-                PopulateMatches(m, buffer, start);
-            }
-
-            // Find first non-skipped match (shortest first)
-            if (_matchLengths == null || skip < 0 || skip >= _matchLengths.Count)
-            {
-                return -1;
-            }
-            return _matchLengths[skip];
-        }
-
-        private void PopulateMatches(Matcher m,
-                                     ReaderBuffer buffer,
-                                     int start)
-        {
-            _matchStart = -1;
-            if (_matches == null || _matches.Length > MaxRetainedBufferSize)
-            {
-                _matches = new BitArray(16);
-            }
-            else
-            {
-                _matches.SetAll(false);
-            }
-
-            _maxMatchLength = -1;
-            try
-            {
-                FindMatches(m, buffer, start);
-                BuildMatchLengths();
-                _matchStart = start;
-            }
-            finally
-            {
-                // Release oversized _matches after pathological inputs so normal tokens stay compact.
-                if (_matches != null && _matches.Length > MaxRetainedBufferSize)
-                {
-                    _matches = null;
+                    _matchLengths.RemoveAt(existingIndex);
+                    _matchLengths.Add(_possessiveMatchLength);
                 }
             }
         }
 
-        private int MatchPossessive(Matcher m,
-                                    ReaderBuffer buffer,
-                                    int start,
-                                    int count)
+        // Find first non-skipped match (longest first)
+        if (_matchLengths == null || skip < 0 || skip >= _matchLengths.Count)
         {
-            int length = 0;
-            int subLength = 1;
+            return -1;
+        }
 
-            // Match as many elements as possible
-            while (subLength > 0 && count < _max)
-            {
-                subLength = _elem.Match(m, buffer, start + length, 0);
-                if (subLength >= 0)
-                {
-                    count++;
-                    length += subLength;
-                }
-            }
+        return _matchLengths[_matchLengths.Count - 1 - skip];
+    }
 
-            // Return result
-            if (_min <= count && count <= _max)
+    private int MatchReluctant(
+        Matcher m,
+        ReaderBuffer buffer,
+        int start,
+        int skip)
+    {
+        if (_matchStart != start)
+        {
+            PopulateMatches(m, buffer, start);
+        }
+
+        // Find first non-skipped match (shortest first)
+        if (_matchLengths == null || skip < 0 || skip >= _matchLengths.Count)
+        {
+            return -1;
+        }
+
+        return _matchLengths[skip];
+    }
+
+    private void PopulateMatches(
+        Matcher m,
+        ReaderBuffer buffer,
+        int start)
+    {
+        _matchStart = -1;
+        if (_matches == null || _matches.Length > MaxRetainedBufferSize)
+        {
+            _matches = new BitArray(16);
+        }
+        else
+        {
+            _matches.SetAll(false);
+        }
+
+        _maxMatchLength = -1;
+        try
+        {
+            FindMatches(m, buffer, start);
+            BuildMatchLengths();
+            _matchStart = start;
+        }
+        finally
+        {
+            // Release oversized _matches after pathological inputs so normal tokens stay compact.
+            if (_matches != null && _matches.Length > MaxRetainedBufferSize)
             {
-                return length;
+                _matches = null;
             }
-            else
+        }
+    }
+
+    private int MatchPossessive(
+        Matcher m,
+        ReaderBuffer buffer,
+        int start,
+        int count)
+    {
+        int length = 0;
+        int subLength = 1;
+
+        // Match as many elements as possible
+        while (subLength > 0 && count < _max)
+        {
+            subLength = _elem.Match(
+                m,
+                buffer,
+                start + length,
+                0);
+            if (subLength >= 0)
             {
-                return -1;
+                count++;
+                length += subLength;
             }
         }
 
-        private void SetMatch(int length)
+        // Return result
+        if (_min <= count && count <= _max)
         {
-            BitArray matches = _matches!;
-            if (matches.Length <= length)
+            return length;
+        }
+        else
+        {
+            return -1;
+        }
+    }
+
+    private void SetMatch(int length)
+    {
+        BitArray matches = _matches!;
+        if (matches.Length <= length)
+        {
+            int newLength = matches.Length < 16 ? 16 : matches.Length;
+            while (newLength <= length)
             {
-                int newLength = matches.Length < 16 ? 16 : matches.Length;
-                while (newLength <= length)
-                {
-                    newLength = newLength > Int32.MaxValue / 2 ? length + 1 : newLength * 2;
-                }
-                matches.Length = newLength;
+                newLength = newLength > int.MaxValue / 2 ? length + 1 : newLength * 2;
             }
-            matches[length] = true;
-            if (length > _maxMatchLength)
-            {
-                _maxMatchLength = length;
-            }
+
+            matches.Length = newLength;
         }
 
-        private void BuildMatchLengths()
+        matches[length] = true;
+        if (length > _maxMatchLength)
         {
-            BitArray matches = _matches!;
-            if (_matchLengths == null || _matchLengths.Capacity > MaxRetainedBufferSize)
-            {
-                _matchLengths = new List<int>(8);
-            }
-            else
-            {
-                _matchLengths.Clear();
-            }
+            _maxMatchLength = length;
+        }
+    }
 
-            for (int i = 0; i <= _maxMatchLength; i++)
-            {
-                if (matches[i])
-                {
-                    _matchLengths.Add(i);
-                }
-            }
+    private void BuildMatchLengths()
+    {
+        BitArray matches = _matches!;
+        if (_matchLengths == null || _matchLengths.Capacity > MaxRetainedBufferSize)
+        {
+            _matchLengths = new List<int>(8);
+        }
+        else
+        {
+            _matchLengths.Clear();
         }
 
-        private void FindMatches(Matcher m,
-                                 ReaderBuffer buffer,
-                                 int initialStart)
+        for (int i = 0; i <= _maxMatchLength; i++)
         {
-            Stack<MatchFrame> stack = _matchStack ??= new Stack<MatchFrame>(8);
-            stack.Clear();
-            stack.Push(new MatchFrame(initialStart, 0, 0, 0));
-            int peakStackCount = 1;
-
-            try
+            if (matches[i])
             {
-                while (stack.Count > 0)
-                {
-                    MatchFrame frame = stack.Pop();
+                _matchLengths.Add(i);
+            }
+        }
+    }
 
-                    // Check match ending here
-                    if (frame.Count > _max)
-                    {
-                        continue;
-                    }
-                    if (_min <= frame.Count && frame.Attempt == 0)
+    private void FindMatches(
+        Matcher m,
+        ReaderBuffer buffer,
+        int initialStart)
+    {
+        Stack<MatchFrame> stack = _matchStack ??= new Stack<MatchFrame>(8);
+        stack.Clear();
+        stack.Push(
+            new MatchFrame(
+                initialStart,
+                0,
+                0,
+                0));
+        int peakStackCount = 1;
+
+        try
+        {
+            while (stack.Count > 0)
+            {
+                MatchFrame frame = stack.Pop();
+
+                // Check match ending here
+                if (frame.Count > _max)
+                {
+                    continue;
+                }
+
+                if (_min <= frame.Count && frame.Attempt == 0)
+                {
+                    SetMatch(frame.Length);
+                }
+
+                // Check element match
+                int subLength = _elem.Match(
+                    m,
+                    buffer,
+                    frame.Start,
+                    frame.Attempt);
+                if (subLength < 0)
+                {
+                    continue;
+                }
+                else if (subLength == 0)
+                {
+                    if (_min == frame.Count + 1)
                     {
                         SetMatch(frame.Length);
                     }
 
-                    // Check element match
-                    int subLength = _elem.Match(m, buffer, frame.Start, frame.Attempt);
-                    if (subLength < 0)
-                    {
-                        continue;
-                    }
-                    else if (subLength == 0)
-                    {
-                        if (_min == frame.Count + 1)
-                        {
-                            SetMatch(frame.Length);
-                        }
-                        continue;
-                    }
-
-                    // Push subsequent match first so alternative attempt is processed first,
-                    // matching the original recursive traversal order.
-                    stack.Push(new MatchFrame(frame.Start + subLength,
-                                              frame.Length + subLength,
-                                              frame.Count + 1,
-                                              0));
-                    stack.Push(new MatchFrame(frame.Start,
-                                              frame.Length,
-                                              frame.Count,
-                                              frame.Attempt + 1));
-                    if (stack.Count > peakStackCount)
-                    {
-                        peakStackCount = stack.Count;
-                    }
+                    continue;
                 }
-            }
-            finally
-            {
-                stack.Clear();
-                // Release oversized stack based on peak depth (independent of whether any match succeeded).
-                if (peakStackCount > MaxRetainedBufferSize)
+
+                // Push subsequent match first so alternative attempt is processed first,
+                // matching the original recursive traversal order.
+                stack.Push(
+                    new MatchFrame(
+                        frame.Start + subLength,
+                        frame.Length + subLength,
+                        frame.Count + 1,
+                        0));
+                stack.Push(
+                    new MatchFrame(
+                        frame.Start,
+                        frame.Length,
+                        frame.Count,
+                        frame.Attempt + 1));
+                if (stack.Count > peakStackCount)
                 {
-                    _matchStack = null;
+                    peakStackCount = stack.Count;
                 }
             }
         }
-
-        public override void PrintTo(TextWriter output, string indent)
+        finally
         {
-            output.Write(indent + "Repeat (" + _min + "," + _max + ")");
-            if (_type == RepeatType.RELUCTANT)
+            stack.Clear();
+            // Release oversized stack based on peak depth (independent of whether any match succeeded).
+            if (peakStackCount > MaxRetainedBufferSize)
             {
-                output.Write("?");
+                _matchStack = null;
             }
-            else if (_type == RepeatType.POSSESSIVE)
-            {
-                output.Write("+");
-            }
-            output.WriteLine();
-            _elem.PrintTo(output, indent + "  ");
         }
+    }
+
+    public override void PrintTo(TextWriter output, string indent)
+    {
+        output.Write(indent + "Repeat (" + _min + "," + _max + ")");
+        if (_type == RepeatType.RELUCTANT)
+        {
+            output.Write("?");
+        }
+        else if (_type == RepeatType.POSSESSIVE)
+        {
+            output.Write("+");
+        }
+
+        output.WriteLine();
+        _elem.PrintTo(output, indent + "  ");
     }
 }

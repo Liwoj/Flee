@@ -20,12 +20,16 @@ public sealed class ShippingQuote
     public decimal Calculate(decimal weight)
     {
         if (weight <= 0m || weight > 30m)
+        {
             throw new ArgumentOutOfRangeException(nameof(weight));
+        }
 
         quote.Context.Variables["weight"] = weight;
         decimal amount = quote.Evaluate();
         if (amount < 0m || amount > 40m)
+        {
             throw new InvalidOperationException("Quote outside the permitted range.");
+        }
 
         return amount;
     }

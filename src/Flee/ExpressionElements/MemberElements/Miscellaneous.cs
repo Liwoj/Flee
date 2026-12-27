@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/MemberElements/Miscellaneous.vb
+// Original Flee notice from Lib/ExpressionElements/MemberElements/Miscellaneous.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -22,38 +22,37 @@
 using Flee.ExpressionElements.Base;
 using Flee.InternalTypes;
 
+namespace Flee.ExpressionElements.MemberElements;
 
-namespace Flee.ExpressionElements.MemberElements
+internal class ExpressionMemberElement : MemberElement
 {
-    internal class ExpressionMemberElement : MemberElement
+    private readonly ExpressionElement _myElement;
+
+    public ExpressionMemberElement(ExpressionElement element)
     {
-        private readonly ExpressionElement _myElement;
-        public ExpressionMemberElement(ExpressionElement element)
-        {
-            _myElement = element;
-        }
-
-        protected override void ResolveInternal()
-        {
-        }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            base.Emit(ilg, services);
-            _myElement.Emit(ilg, services);
-            if (_myElement.ResultType.IsValueType && this.NextRequiresAddress)
-            {
-                EmitValueTypeLoadAddress(ilg, this.ResultType);
-            }
-        }
-
-        protected override bool SupportsInstance => true;
-
-        protected override bool IsPublic => true;
-
-        public override bool IsStatic => false;
-        public override bool IsExtensionMethod => false;
-
-        public override System.Type ResultType => _myElement.ResultType;
+        _myElement = element;
     }
+
+    protected override void ResolveInternal()
+    {
+    }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        base.Emit(ilg, services);
+        _myElement.Emit(ilg, services);
+        if (_myElement.ResultType.IsValueType && NextRequiresAddress)
+        {
+            EmitValueTypeLoadAddress(ilg, ResultType);
+        }
+    }
+
+    protected override bool SupportsInstance => true;
+
+    protected override bool IsPublic => true;
+
+    public override bool IsStatic => false;
+    public override bool IsExtensionMethod => false;
+
+    public override System.Type ResultType => _myElement.ResultType;
 }

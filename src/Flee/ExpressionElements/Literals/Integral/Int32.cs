@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/Integral/Int32.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/Integral/Int32.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -21,68 +21,69 @@
 
 using System.Globalization;
 using Flee.ExpressionElements.Base.Literals;
-
 using Flee.InternalTypes;
 
+namespace Flee.ExpressionElements.Literals.Integral;
 
-namespace Flee.ExpressionElements.Literals.Integral
+internal class Int32LiteralElement : IntegralLiteralElement
 {
-    internal class Int32LiteralElement : IntegralLiteralElement
+    private int _myValue;
+
+    public Int32LiteralElement(int value)
     {
-        private Int32 _myValue;
+        _myValue = value;
+    }
 
-        public Int32LiteralElement(Int32 value)
+    public static Int32LiteralElement TryCreate(string image, bool isHex)
+    {
+        if (isHex == true)
         {
-            _myValue = value;
-        }
+            int value = default(int);
 
-        public static Int32LiteralElement TryCreate(string image, bool isHex)
-        {
-            if (isHex == true)
+            // Since Int32.TryParse will succeed for a string like 0xFFFFFFFF we have to do some special handling
+            if (int.TryParse(
+                    image,
+                    NumberStyles.AllowHexSpecifier,
+                    null,
+                    out value) == false)
             {
-                Int32 value = default(Int32);
-
-                // Since Int32.TryParse will succeed for a string like 0xFFFFFFFF we have to do some special handling
-                if (Int32.TryParse(image, NumberStyles.AllowHexSpecifier, null, out value) == false)
-                {
-                    return null;
-                }
-                else if (value >= 0 & value <= Int32.MaxValue)
-                {
-                    return new Int32LiteralElement(value);
-                }
-                else
-                {
-                    return null;
-                }
+                return null;
+            }
+            else if (value >= 0 & value <= int.MaxValue)
+            {
+                return new Int32LiteralElement(value);
             }
             else
             {
-                Int32 value = default(Int32);
-
-                if (Int32.TryParse(image, out value) == true)
-                {
-                    return new Int32LiteralElement(value);
-                }
-                else
-                {
-                    return null;
-                }
+                return null;
             }
         }
-
-        public void Negate()
+        else
         {
-            _myValue = -_myValue;
+            int value = default(int);
+
+            if (int.TryParse(image, out value) == true)
+            {
+                return new Int32LiteralElement(value);
+            }
+            else
+            {
+                return null;
+            }
         }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            EmitLoad(_myValue, ilg);
-        }
-
-        public override System.Type ResultType => typeof(Int32);
-
-        public int Value => _myValue;
     }
+
+    public void Negate()
+    {
+        _myValue = -_myValue;
+    }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        EmitLoad(_myValue, ilg);
+    }
+
+    public override System.Type ResultType => typeof(int);
+
+    public int Value => _myValue;
 }

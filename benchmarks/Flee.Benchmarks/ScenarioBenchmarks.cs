@@ -18,7 +18,9 @@ public class ScenarioBenchmarks
     {
         _cached = Compile(_template.Clone());
         if (!NativeMargin().Equals(Evaluate(_cached)))
+        {
             throw new InvalidOperationException("The compiled margin differs from the native calculation.");
+        }
     }
 
     // Reference cost of the same calculation with inputs already in C# fields.
@@ -53,7 +55,7 @@ public class ScenarioBenchmarks
 
     private object Evaluate(IDynamicExpression expression)
     {
-        var variables = expression.Context.Variables;
+        VariableCollection variables = expression.Context.Variables;
         variables.ResolveVariableValue += ResolveValue;
         try
         {

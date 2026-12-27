@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/LogicalBitwise/Not.vb
+// Original Flee notice from Lib/ExpressionElements/LogicalBitwise/Not.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -23,66 +23,64 @@ using System.Reflection.Emit;
 using Flee.ExpressionElements.Base;
 using Flee.InternalTypes;
 
+namespace Flee.ExpressionElements.LogicalBitwise;
 
-namespace Flee.ExpressionElements.LogicalBitwise
+internal class NotElement : UnaryElement
 {
-    internal class NotElement : UnaryElement
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+        if (object.ReferenceEquals(MyChild.ResultType, typeof(bool)))
         {
-            if (object.ReferenceEquals(MyChild.ResultType, typeof(bool)))
-            {
-                this.EmitLogical(ilg, services);
-            }
-            else
-            {
-                MyChild.Emit(ilg, services);
-                ilg.Emit(OpCodes.Not);
-                EmitNarrowingConversion(ilg, this.ResultType);
-            }
+            EmitLogical(ilg, services);
         }
-
-        private static void EmitNarrowingConversion(FleeILGenerator ilg, Type resultType)
-        {
-            switch (Type.GetTypeCode(resultType))
-            {
-                case TypeCode.Byte:
-                    ilg.Emit(OpCodes.Conv_U1);
-                    break;
-                case TypeCode.SByte:
-                    ilg.Emit(OpCodes.Conv_I1);
-                    break;
-                case TypeCode.Char:
-                case TypeCode.UInt16:
-                    ilg.Emit(OpCodes.Conv_U2);
-                    break;
-                case TypeCode.Int16:
-                    ilg.Emit(OpCodes.Conv_I2);
-                    break;
-            }
-        }
-
-        private void EmitLogical(FleeILGenerator ilg, IServiceProvider services)
+        else
         {
             MyChild.Emit(ilg, services);
-            ilg.Emit(OpCodes.Ldc_I4_0);
-            ilg.Emit(OpCodes.Ceq);
+            ilg.Emit(OpCodes.Not);
+            EmitNarrowingConversion(ilg, ResultType);
         }
+    }
 
-        protected override System.Type GetResultType(System.Type childType)
+    private static void EmitNarrowingConversion(FleeILGenerator ilg, Type resultType)
+    {
+        switch (Type.GetTypeCode(resultType))
         {
-            if (object.ReferenceEquals(childType, typeof(bool)))
-            {
-                return typeof(bool);
-            }
-            else if (Utility.IsIntegralType(childType) == true)
-            {
-                return childType;
-            }
-            else
-            {
-                return null;
-            }
+            case TypeCode.Byte:
+                ilg.Emit(OpCodes.Conv_U1);
+                break;
+            case TypeCode.SByte:
+                ilg.Emit(OpCodes.Conv_I1);
+                break;
+            case TypeCode.Char:
+            case TypeCode.UInt16:
+                ilg.Emit(OpCodes.Conv_U2);
+                break;
+            case TypeCode.Int16:
+                ilg.Emit(OpCodes.Conv_I2);
+                break;
+        }
+    }
+
+    private void EmitLogical(FleeILGenerator ilg, IServiceProvider services)
+    {
+        MyChild.Emit(ilg, services);
+        ilg.Emit(OpCodes.Ldc_I4_0);
+        ilg.Emit(OpCodes.Ceq);
+    }
+
+    protected override System.Type GetResultType(System.Type childType)
+    {
+        if (object.ReferenceEquals(childType, typeof(bool)))
+        {
+            return typeof(bool);
+        }
+        else if (Utility.IsIntegralType(childType) == true)
+        {
+            return childType;
+        }
+        else
+        {
+            return null;
         }
     }
 }

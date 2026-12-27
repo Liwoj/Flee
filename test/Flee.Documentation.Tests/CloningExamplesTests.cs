@@ -14,7 +14,7 @@ public class CloningExamplesTests
         Assert.That(Cloning.Shared(), Is.EqualTo((50, 100)));
         Assert.That(Cloning.CopyContext(), Is.EqualTo((20, 50)));
         Assert.That(Cloning.CopyExpression(), Is.EqualTo((20, 50)));
-        var (original, copy) = Cloning.CopyDynamic();
+        (object? original, object? copy) = Cloning.CopyDynamic();
         Assert.That(original, Is.TypeOf<int>().And.EqualTo(20));
         Assert.That(copy, Is.TypeOf<int>().And.EqualTo(50));
     }
@@ -34,7 +34,7 @@ public class CloningExamplesTests
     [Test]
     public void RebuildDependenciesInTheirNewContext()
     {
-        var totals = Cloning.Totals();
+        ((int, int, int)[] Steps, int Original, int Rebound, int OriginalAfter, int CopyAfter) totals = Cloning.Totals();
         Assert.That(totals.Steps, Is.EqualTo(new[] { (2, 29, 29), (3, 29, 29), (3, 53, 53) }));
         Assert.That((totals.Original, totals.Rebound), Is.EqualTo((53, 41)));
         Assert.That(totals.OriginalAfter, Is.EqualTo(65));
@@ -48,14 +48,14 @@ public class CloningExamplesTests
         c.Options.ParseCulture = CultureInfo.InvariantCulture;
         c.Imports.AddType(typeof(Math), "math");
         c.Variables["n"] = int.MaxValue;
-        var copy = c.Clone();
+        ExpressionContext copy = c.Clone();
         copy.Options.Checked = true;
         copy.ParserOptions.DecimalSeparator = ',';
         copy.ParserOptions.FunctionArgumentSeparator = ';';
         copy.ParserOptions.RecreateParser();
         copy.Imports.RootImport.Clear();
         Assert.That(c.CompileGeneric<int>("n + 1").Evaluate(), Is.EqualTo(int.MinValue));
-        var addition = copy.CompileGeneric<int>("n + 1");
+        IGenericExpression<int> addition = copy.CompileGeneric<int>("n + 1");
         Assert.Throws<OverflowException>(() => addition.Evaluate());
         Assert.That(c.CompileGeneric<double>("math.Sqrt(2.25)").Evaluate(), Is.EqualTo(1.5));
         Assert.That(copy.CompileGeneric<double>("1,5").Evaluate(), Is.EqualTo(1.5));
@@ -69,11 +69,13 @@ public class CloningExamplesTests
     [TestCase("expression")]
     public void SharingMatrix(string operation)
     {
-        var rows = JsonSerializer.Deserialize<Row[]>(
+        Row[] rows = JsonSerializer.Deserialize<Row[]>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "cloning.json")), JsonSerializerOptions.Web)!;
-        var expected = rows.ToDictionary(r => r.Resource, r => operation switch
+        Dictionary<string, string> expected = rows.ToDictionary(r => r.Resource, r => operation switch
         {
-            "same" => r.Same, "context" => r.Context, _ => r.Expression
+            "same" => r.Same,
+            "context" => r.Context,
+            _ => r.Expression
         });
 
         var c = new ExpressionContext(new Owners.Store());
@@ -86,25 +88,26 @@ public class CloningExamplesTests
         int stock = 7, resolutions = 0;
         c.Variables.ResolveVariableType += (_, e) =>
         {
-            if (e.VariableName == "stock") { resolutions++; e.VariableType = typeof(int); }
+            if (e.VariableName == "stock")
+            { resolutions++; e.VariableType = typeof(int); }
         };
         EventHandler<ResolveVariableValueEventArgs> read = (_, e) => e.VariableValue = stock;
         c.Variables.ResolveVariableValue += read;
-        var original = c.CompileGeneric<int>("stock");
+        IGenericExpression<int> original = c.CompileGeneric<int>("stock");
         Assert.That(original.Context, Is.Not.SameAs(c));
         Assert.That(original.Context.Variables, Is.SameAs(c.Variables));
         resolutions = 0;
-        var next = operation switch
+        IGenericExpression<int> next = operation switch
         {
             "same" => c.CompileGeneric<int>(original.Text),
             "context" => c.Clone().CompileGeneric<int>(original.Text),
             _ => (IGenericExpression<int>)original.Clone()
         };
 
-        var other = next.Context;
-        var v = other.Variables;
-        var initial = operation == "same" ? "Shared" : "Shared initially";
-        var config = operation == "same" ? "Captured" : "Copied";
+        ExpressionContext other = next.Context;
+        VariableCollection v = other.Variables;
+        string initial = operation == "same" ? "Shared" : "Shared initially";
+        string config = operation == "same" ? "Captured" : "Copied";
         var observed = new Dictionary<string, string>
         {
             ["Compiled code"] = resolutions == 0 ? "Reused" : "Compile again",

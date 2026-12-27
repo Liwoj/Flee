@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/TimeSpan.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/TimeSpan.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -27,34 +27,41 @@ using Flee.InternalTypes;
 using Flee.PublicTypes;
 using Flee.Resources;
 
-namespace Flee.ExpressionElements.Literals
+namespace Flee.ExpressionElements.Literals;
+
+internal class TimeSpanLiteralElement : LiteralElement
 {
-    internal class TimeSpanLiteralElement : LiteralElement
+    private TimeSpan _myValue;
+
+    public TimeSpanLiteralElement(string image)
     {
-        private TimeSpan _myValue;
-        public TimeSpanLiteralElement(string image)
+        if (TimeSpan.TryParseExact(
+                image,
+                "c",
+                CultureInfo.InvariantCulture,
+                out _myValue) == false)
         {
-            if (TimeSpan.TryParseExact(image, "c", CultureInfo.InvariantCulture, out _myValue) == false)
-            {
-                base.ThrowCompileException(CompileErrorResourceKeys.CannotParseType, CompileExceptionReason.InvalidFormat, typeof(TimeSpan).Name);
-            }
+            base.ThrowCompileException(
+                CompileErrorResourceKeys.CannotParseType,
+                CompileExceptionReason.InvalidFormat,
+                typeof(TimeSpan).Name);
         }
-
-        public override void Emit(FleeILGenerator ilg, System.IServiceProvider services)
-        {
-            int index = ilg.GetTempLocalIndex(typeof(TimeSpan));
-
-            Utility.EmitLoadLocalAddress(ilg, index);
-
-            LiteralElement.EmitLoad(_myValue.Ticks, ilg);
-
-            ConstructorInfo ci = typeof(TimeSpan).GetConstructor(new Type[] { typeof(long) });
-
-            ilg.Emit(OpCodes.Call, ci);
-
-            Utility.EmitLoadLocal(ilg, index);
-        }
-
-        public override System.Type ResultType => typeof(TimeSpan);
     }
+
+    public override void Emit(FleeILGenerator ilg, System.IServiceProvider services)
+    {
+        int index = ilg.GetTempLocalIndex(typeof(TimeSpan));
+
+        Utility.EmitLoadLocalAddress(ilg, index);
+
+        LiteralElement.EmitLoad(_myValue.Ticks, ilg);
+
+        ConstructorInfo ci = typeof(TimeSpan).GetConstructor(new Type[] { typeof(long) });
+
+        ilg.Emit(OpCodes.Call, ci);
+
+        Utility.EmitLoadLocal(ilg, index);
+    }
+
+    public override System.Type ResultType => typeof(TimeSpan);
 }

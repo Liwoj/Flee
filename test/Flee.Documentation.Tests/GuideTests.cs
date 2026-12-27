@@ -9,7 +9,7 @@ public class GuideTests
     [Test]
     public void DynamicEvaluationBoxesTheInferredInteger()
     {
-        var (first, second) = Compilation.Compare();
+        (int first, object? second) = Compilation.Compare();
         Assert.That(first, Is.EqualTo(5));
         Assert.That(second, Is.TypeOf<int>().And.EqualTo(5));
     }
@@ -17,7 +17,7 @@ public class GuideTests
     [Test]
     public void GenericTypeTakesPrecedenceOverConfiguredResultType()
     {
-        var (converted, generic) = Compilation.Configure();
+        (object? converted, int generic) = Compilation.Configure();
         Assert.That(converted, Is.TypeOf<double>().And.EqualTo(3d));
         Assert.That(generic, Is.EqualTo(3));
     }
@@ -28,14 +28,14 @@ public class GuideTests
         Assert.That(Compilation.Divide<int>("units / 2"), Is.EqualTo(3));
         Assert.That(Compilation.Divide<double>("units / 2"), Is.EqualTo(3d));
         Assert.That(Compilation.Divide<double>("units / 2.0"), Is.EqualTo(3.5d));
-        var error = Assert.Throws<ExpressionCompileException>(() => Compilation.Divide<int>("units / 2.0"));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => Compilation.Divide<int>("units / 2.0"));
         Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
     }
 
     [Test]
     public void InspectRuleBeforeEvaluation()
     {
-        var (text, type, inputs) = Compilation.Inspect();
+        (string? text, Type? type, string[]? inputs) = Compilation.Inspect();
         Assert.That(text, Is.EqualTo("quantity * price"));
         Assert.That(type, Is.EqualTo(typeof(decimal)));
         Assert.That(inputs, Is.EquivalentTo(new[] { "quantity", "price" }));

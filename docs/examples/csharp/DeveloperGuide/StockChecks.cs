@@ -6,6 +6,8 @@ public static class StockChecks
     {
         var inventory = new Inventory();
         foreach (var order in orders)
+        {
             yield return inventory.CanShip(order.Available, order.Requested);
+        }
     }
 }

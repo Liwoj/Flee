@@ -17,7 +17,7 @@ public class VariableExamplesTests
     [Test]
     public void SameRuleReadsUpdatedStock()
     {
-        var orders = Rows<Stock>("stock-results.json");
+        Stock[] orders = Rows<Stock>("stock-results.json");
         Assert.That(orders, Has.Length.GreaterThanOrEqualTo(6));
         Assert.That(StockChecks.Run(orders.Select(o => (o.Available, o.Requested))),
             Is.EqualTo(orders.Select(o => o.CanShip)));
@@ -32,7 +32,7 @@ public class VariableExamplesTests
     [Test]
     public void RegistrationAndUpdates()
     {
-        var v = new ExpressionContext().Variables;
+        VariableCollection v = new ExpressionContext().Variables;
         v.Add("weight", 2m);
         Assert.Throws<ArgumentException>(() => v.Add("weight", 4m));
         Assert.Throws<ArgumentException>(() => v.DefineVariable("weight", typeof(decimal)));
@@ -62,9 +62,9 @@ public class VariableExamplesTests
         }
 
         var context = new ExpressionContext();
-        var subtotal = Compile("units * 12m");
+        IExpression subtotal = Compile("units * 12m");
         context.Variables.Add("subtotal", subtotal);
-        var total = context.CompileGeneric<decimal>("subtotal + 5m");
+        IGenericExpression<decimal> total = context.CompileGeneric<decimal>("subtotal + 5m");
         Assert.That(total.Evaluate(), Is.EqualTo(29m));
 
         subtotal.Context.Variables["units"] = 3;
@@ -73,7 +73,7 @@ public class VariableExamplesTests
         Assert.That(context.CompileDynamic("subtotal").Evaluate(), Is.EqualTo(36m));
         Assert.That(total.Evaluate(), Is.EqualTo(41m));
 
-        var replacement = Compile("10m");
+        IExpression replacement = Compile("10m");
         context.Variables["subtotal"] = replacement;
         Assert.That(context.Variables["subtotal"], Is.SameAs(replacement));
         Assert.That(total.Evaluate(), Is.EqualTo(15m));
@@ -84,13 +84,13 @@ public class VariableExamplesTests
     {
         var counter = new FormulaExamples.CalculationModels.Counter();
         var context = new ExpressionContext(counter);
-        var item = context.CompileGeneric<int>("Read()");
+        IGenericExpression<int> item = context.CompileGeneric<int>("Read()");
         context.Variables["item"] = item;
         Assert.That(context.Variables["item"], Is.SameAs(item));
         Assert.That(counter.Calls, Is.Zero);
 
         context.Variables["saved"] = item.Evaluate();
-        var total = context.CompileGeneric<int>("item + item + saved + saved");
+        IGenericExpression<int> total = context.CompileGeneric<int>("item + item + saved + saved");
         Assert.That(counter.Calls, Is.EqualTo(1));
         Assert.That(total.Evaluate(), Is.EqualTo(20));
         Assert.That(counter.Calls, Is.EqualTo(3));
@@ -99,11 +99,11 @@ public class VariableExamplesTests
     [Test]
     public void AssignmentCompatibility()
     {
-        var rows = Rows<Assignment>("assignments.json");
+        Assignment[] rows = Rows<Assignment>("assignments.json");
         Assert.That(rows, Is.Not.Empty);
-        foreach (var row in rows)
+        foreach (Assignment row in rows)
         {
-            var v = new ExpressionContext().Variables;
+            VariableCollection v = new ExpressionContext().Variables;
             Type type = row.Type switch
             {
                 "int" => typeof(int),
@@ -130,7 +130,10 @@ public class VariableExamplesTests
                 Assert.That(v["x"], Is.EqualTo(value), row.ToString());
             }
             else
+            {
                 Assert.Throws<ArgumentException>(() => v["x"] = value, row.ToString());
+            }
+
             Assert.That(v.GetVariableType("x"), Is.EqualTo(type));
         }
     }
@@ -139,7 +142,7 @@ public class VariableExamplesTests
     public void ObjectInputs()
     {
         Assert.That(VariableExamples.CheckCustomers(), Is.EqualTo((true, false)));
-        var v = new ExpressionContext().Variables;
+        VariableCollection v = new ExpressionContext().Variables;
         v["customer"] = new PremiumCustomer(120);
         Assert.That(v.GetVariableType("customer"), Is.EqualTo(typeof(PremiumCustomer)));
         Assert.Throws<ArgumentException>(() => v["customer"] = new Customer(50));
@@ -148,14 +151,14 @@ public class VariableExamplesTests
     [Test]
     public void MissingAndDefaultValues()
     {
-        var v = new ExpressionContext().Variables;
+        VariableCollection v = new ExpressionContext().Variables;
         Assert.Throws<ArgumentNullException>(() => v["label"] = null!);
         Assert.That(v.ContainsKey("label"), Is.False);
         Assert.That(v.TryGetValue("label", out _), Is.False);
         Assert.Throws<ArgumentException>(() => _ = v["label"]);
         Assert.Throws<ArgumentException>(() => v.GetVariableType("label"));
         v.DefineVariable("label", typeof(string));
-        Assert.That(v.TryGetValue("label", out var label), Is.True);
+        Assert.That(v.TryGetValue("label", out object? label), Is.True);
         Assert.That(label, Is.Null);
         v["label"] = "Gift";
         v["label"] = null!;
@@ -173,7 +176,7 @@ public class VariableExamplesTests
         Assert.That(VariableExamples.ReadQuantity(), Is.EqualTo((4, 0)));
         var c = new ExpressionContext();
         c.Variables.DefineVariable("quantity", typeof(int?));
-        var present = c.CompileGeneric<bool>("quantity.HasValue");
+        IGenericExpression<bool> present = c.CompileGeneric<bool>("quantity.HasValue");
         c.Variables["quantity"] = 4;
         Assert.That(present.Evaluate(), Is.True);
         c.Variables["quantity"] = null!;
@@ -189,7 +192,7 @@ public class VariableExamplesTests
     {
         var c = new ExpressionContext();
         c.Variables.DefineVariable("quantity", typeof(int?));
-        var error = Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic(text));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic(text));
         Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
     }
 
@@ -198,9 +201,9 @@ public class VariableExamplesTests
     {
         var c = new ExpressionContext();
         c.Variables["quantity"] = 7;
-        var expression = c.CompileGeneric<int>("quantity");
+        IGenericExpression<int> expression = c.CompileGeneric<int>("quantity");
         c.Variables.Remove("quantity");
-        var error = Assert.Throws<ExpressionCompileException>(() => c.CompileGeneric<int>("quantity"));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => c.CompileGeneric<int>("quantity"));
         Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
         Assert.That(VariableExamples.RemoveInput(), Is.Zero);
         c.Variables.ResolveVariableValue += (_, e) => e.VariableValue = 5;
