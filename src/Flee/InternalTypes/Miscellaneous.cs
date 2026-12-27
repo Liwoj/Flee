@@ -772,18 +772,18 @@ internal class LocalBasedElement : ExpressionElement
 /// <summary>Stores strongly typed properties.</summary>
 internal class PropertyDictionary
 {
-    private readonly Dictionary<string, object> _myProperties;
+    private readonly Dictionary<string, object?> _myProperties;
 
     public PropertyDictionary()
     {
-        _myProperties = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        _myProperties = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
     }
 
     public PropertyDictionary Clone()
     {
         var copy = new PropertyDictionary();
 
-        foreach (KeyValuePair<string, object> pair in _myProperties)
+        foreach (KeyValuePair<string, object?> pair in _myProperties)
         {
             copy.SetValue(pair.Key, pair.Value);
         }
@@ -793,7 +793,7 @@ internal class PropertyDictionary
 
     public T GetValue<T>(string name)
     {
-        object value = default(T);
+        object? value = default(T);
         if (_myProperties.TryGetValue(name, out value) == false)
         {
             Debug.Fail($"Unknown property '{name}'");
@@ -808,7 +808,7 @@ internal class PropertyDictionary
         SetValue(name, value);
     }
 
-    public void SetValue(string name, object value)
+    public void SetValue(string name, object? value)
     {
         _myProperties[name] = value;
     }

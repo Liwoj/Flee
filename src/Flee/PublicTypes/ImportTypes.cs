@@ -105,9 +105,9 @@ public abstract class ImportBase : IEnumerable<ImportBase>, IEquatable<ImportBas
     }
 
     internal abstract bool IsMatch(string name);
-    internal abstract Type FindType(string typename);
+    internal abstract Type? FindType(string typename);
 
-    internal virtual ImportBase FindImport(string name)
+    internal virtual ImportBase? FindImport(string name)
     {
         return null;
     }
@@ -244,7 +244,7 @@ public sealed class TypeImport : ImportBase
         }
     }
 
-    internal override Type FindType(string typeName)
+    internal override Type? FindType(string typeName)
     {
         if (string.Equals(typeName, _myType.Name, Context.Options.MemberStringComparison) == true)
         {
@@ -341,7 +341,7 @@ public sealed class MethodImport : ImportBase
         return false;
     }
 
-    internal override Type FindType(string typeName)
+    internal override Type? FindType(string typeName)
     {
         return null;
     }
@@ -426,11 +426,11 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
     {
     }
 
-    internal override Type FindType(string typeName)
+    internal override Type? FindType(string typeName)
     {
         foreach (ImportBase import in NonContainerImports)
         {
-            Type t = import.FindType(typeName);
+            Type? t = import.FindType(typeName);
 
             if ((t != null))
             {
@@ -441,7 +441,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
         return null;
     }
 
-    internal override ImportBase FindImport(string name)
+    internal override ImportBase? FindImport(string name)
     {
         foreach (ImportBase import in _myImports)
         {

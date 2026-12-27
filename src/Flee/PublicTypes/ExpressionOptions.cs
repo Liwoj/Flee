@@ -60,7 +60,7 @@ public sealed class ExpressionOptions
         _myProperties.SetToDefault<bool>("CaseSensitive");
         _myProperties.SetToDefault<bool>("Checked");
         _myProperties.SetToDefault<bool>("EmitToAssembly");
-        _myProperties.SetToDefault<Type>("ResultType");
+        _myProperties.SetToDefault<Type?>("ResultType");
         _myProperties.SetToDefault<bool>("IsGeneric");
         _myProperties.SetToDefault<bool>("IntegersAsDoubles");
         _myProperties.SetValue("ParseCulture", CultureInfo.CurrentCulture);
@@ -100,7 +100,7 @@ public sealed class ExpressionOptions
     /// </remarks>
     public Type ResultType
     {
-        get { return _myProperties.GetValue<Type>("ResultType"); }
+        get { return _myProperties.GetValue<Type?>("ResultType"); }
         set
         {
             Utility.AssertNotNull(value, "value");
