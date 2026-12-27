@@ -54,7 +54,7 @@ internal class SingleLiteralElement : RealLiteralElement
 
             return new SingleLiteralElement(value);
         }
-        catch (OverflowException ex)
+        catch (OverflowException)
         {
             element.OnParseOverflow(image);
             return null;
