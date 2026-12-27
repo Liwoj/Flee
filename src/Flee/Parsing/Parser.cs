@@ -30,7 +30,7 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-[Obsolete(" A base parser class. This class provides the standard parser interface, as well as token handling.")]
+/// <summary>Provides token handling and the common interface for parsers.</summary>
 internal abstract class Parser
 {
     private bool _initialized;

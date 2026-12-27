@@ -23,7 +23,7 @@ using System.Reflection.Emit;
 
 namespace Flee.InternalTypes;
 
-[Obsolete("Manages branch information and allows us to determine if we should emit a short or long branch")]
+/// <summary>Tracks IL branches to determine whether to emit short or long branches.</summary>
 internal class BranchManager
 {
     private readonly IList<BranchInfo> MyBranchInfos;
@@ -177,7 +177,7 @@ internal class BranchManager
     }
 }
 
-[Obsolete("Represents a location in an IL stream")]
+/// <summary>Represents a position in an IL stream.</summary>
 internal class ILLocation : IEquatable<ILLocation>, IComparable<ILLocation>
 {
     private int _myPosition;
@@ -249,7 +249,7 @@ internal class ILLocation : IEquatable<ILLocation>, IComparable<ILLocation>
     }
 }
 
-[Obsolete("Represents a branch from a start location to an end location")]
+/// <summary>Tracks the source and target of an IL branch.</summary>
 internal class BranchInfo
 {
     private readonly ILLocation _myStart;

@@ -227,7 +227,7 @@ internal class DefaultExpressionOwner
     public static object Instance => OurInstance;
 }
 
-[Obsolete("Helper class to resolve overloads")]
+/// <summary>Represents a candidate method during overload resolution.</summary>
 internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<CustomMethodInfo>
 {
     /// <summary>
@@ -744,7 +744,7 @@ internal class ShortCircuitInfo
     }
 }
 
-[Obsolete("Wraps an expression element so that it is loaded from a local slot")]
+/// <summary>Loads an expression element from a local variable slot.</summary>
 internal class LocalBasedElement : ExpressionElement
 {
     private readonly int _myIndex;
@@ -765,7 +765,7 @@ internal class LocalBasedElement : ExpressionElement
     public override System.Type ResultType => _myTarget.ResultType;
 }
 
-[Obsolete("Helper class for storing strongly-typed properties")]
+/// <summary>Stores strongly typed properties.</summary>
 internal class PropertyDictionary
 {
     private readonly Dictionary<string, object> _myProperties;

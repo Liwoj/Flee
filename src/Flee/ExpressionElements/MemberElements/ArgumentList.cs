@@ -25,7 +25,7 @@ using Flee.InternalTypes;
 
 namespace Flee.ExpressionElements.MemberElements;
 
-[Obsolete("Encapsulates an argument list")]
+/// <summary>Stores the arguments of a function call or indexer.</summary>
 internal class ArgumentList
 {
     private readonly IList<ExpressionElement> _myElements;

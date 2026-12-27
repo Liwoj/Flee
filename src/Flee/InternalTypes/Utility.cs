@@ -28,7 +28,7 @@ using Flee.Resources;
 
 namespace Flee.InternalTypes;
 
-[Obsolete("Holds various shared utility methods")]
+/// <summary>Provides shared helper methods for expression compilation.</summary>
 internal class Utility
 {
     private Utility()
