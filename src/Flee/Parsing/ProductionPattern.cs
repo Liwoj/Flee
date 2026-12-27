@@ -119,14 +119,22 @@ internal class ProductionPattern
         }
         set
         {
-            _defaultAlt = 0;
+            if (value is null)
+            {
+                _defaultAlt = -1;
+                return;
+            }
+
             for (int i = 0; i < _alternatives.Count; i++)
             {
-                if (_alternatives[i] == value)
+                if (ReferenceEquals(_alternatives[i], value))
                 {
                     _defaultAlt = i;
+                    return;
                 }
             }
+
+            throw new ArgumentException("The alternative does not belong to this production pattern.", nameof(value));
         }
     }
 
