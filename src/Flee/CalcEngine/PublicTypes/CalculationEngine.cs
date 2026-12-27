@@ -112,8 +112,8 @@ public class CalculationEngine
         return pair;
     }
 
-    // Identifier checks HasTail after Add registers the temporary head.
-    // Keep GetTail's validation and missing-name behavior during compilation.
+    // Identifier checks HasTail during resolution. IL emission assumes the tail is still registered.
+    // Keep GetTail's behavior if a reentrant callback removes it during compilation.
     private ExpressionResultPair GetRegisteredTail(string name) => GetTail(name)!;
 
     private ExpressionResultPair GetTailWithValidate(string tailName)
@@ -346,7 +346,7 @@ public class CalculationEngine
             (!typeof(T).IsValueType || Nullable.GetUnderlyingType(typeof(T)) != null))
         {
             // A null literal intentionally returns null through the existing T signature.
-            return default(T)!;
+            return default(T);
         }
 
         if ((!object.ReferenceEquals(typeof(T), tail.ResultType)))
@@ -358,7 +358,7 @@ public class CalculationEngine
 
         var actualTail = (GenericExpressionResultPair<T>)tail;
         // A typed expression can itself evaluate to null, including for a reference T.
-        return actualTail.Result!;
+        return actualTail.Result;
     }
 
     /// <summary>Reads the cached result as an object without reevaluating the expression.</summary>
@@ -369,7 +369,7 @@ public class CalculationEngine
     {
         ExpressionResultPair tail = GetTailWithValidate(name);
         // The public object signature predates nullable annotations and also returns null literals.
-        return tail.ResultAsObject!;
+        return tail.ResultAsObject;
     }
 
     /// <summary>Gets a compiled expression by name.</summary>
@@ -380,7 +380,7 @@ public class CalculationEngine
     {
         ExpressionResultPair tail = GetTailWithValidate(name);
         // Reentrant callers can observe the temporary head before compilation finishes.
-        return tail.Expression!;
+        return tail.Expression;
     }
 
     /// <summary>Gets the expressions that directly reference the named expression.</summary>

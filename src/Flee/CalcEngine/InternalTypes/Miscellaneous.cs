@@ -84,7 +84,8 @@ internal class GenericExpressionResultPair<T> : ExpressionResultPair
 
     public override void Recalculate()
     {
-        // FixTemporaryHead installs the expression before the first evaluation.
+        // FixTemporaryHead normally installs the expression before evaluation.
+        // A reentrant Recalculate during Add can still reach the temporary head and throw here.
         MyResult = (T)MyExpression!.Evaluate();
     }
 
@@ -141,5 +142,5 @@ public sealed class NodeEventArgs : EventArgs
     public string Name => _myName!;
 
     /// <summary>Gets its newly cached result.</summary>
-    public object Result => _myResult!;
+    public object Result => _myResult;
 }
