@@ -204,7 +204,8 @@ internal class Tokenizer
             {
                 throw new ParseException(
                     ParseException.ErrorType.INVALID_TOKEN,
-                    token.Pattern.ErrorMessage!, // Setting Error supplies a message.
+                    // Error = true supplies a default message. No caller assigns null to ErrorMessage directly.
+                    token.Pattern.ErrorMessage!,
                     token.StartLine,
                     token.StartColumn);
             }
