@@ -250,7 +250,7 @@ public sealed class VariableCollection : IDictionary<string, object>
 
         // Create the generic variable instance
         variableType = variableType.MakeGenericType(variableValueType);
-        var v = (IVariable)Activator.CreateInstance(variableType);
+        var v = (IVariable)Activator.CreateInstance(variableType)!;
 
         return v;
     }
@@ -301,8 +301,8 @@ public sealed class VariableCollection : IDictionary<string, object>
     internal static MethodInfo GetVariableLoadMethod(Type variableType)
     {
         MethodInfo mi = typeof(VariableCollection).GetMethod(
-            "GetVariableValueInternal",
-            BindingFlags.Public | BindingFlags.Instance);
+            nameof(GetVariableValueInternal),
+            BindingFlags.Public | BindingFlags.Instance)!;
         mi = mi.MakeGenericMethod(variableType);
         return mi;
     }
@@ -310,8 +310,8 @@ public sealed class VariableCollection : IDictionary<string, object>
     internal static MethodInfo GetFunctionInvokeMethod(Type returnType)
     {
         MethodInfo mi = typeof(VariableCollection).GetMethod(
-            "GetFunctionResultInternal",
-            BindingFlags.Public | BindingFlags.Instance);
+            nameof(GetFunctionResultInternal),
+            BindingFlags.Public | BindingFlags.Instance)!;
         mi = mi.MakeGenericMethod(returnType);
         return mi;
     }
@@ -319,11 +319,11 @@ public sealed class VariableCollection : IDictionary<string, object>
     internal static MethodInfo GetVirtualPropertyLoadMethod(Type returnType)
     {
         MethodInfo mi = typeof(VariableCollection).GetMethod(
-            "GetVirtualPropertyValueInternal",
+            nameof(GetVirtualPropertyValueInternal),
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
             null,
             new[] { typeof(string), typeof(object), typeof(bool) },
-            null);
+            null)!;
         mi = mi.MakeGenericMethod(returnType);
         return mi;
     }
