@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using Flee.PublicTypes;
 
 namespace Flee.Test.ExpressionTests;
@@ -186,6 +187,50 @@ public class BindingTests
             Assert.That(context.CompileGeneric<int>("CountObjects(names)").Evaluate(), Is.EqualTo(2));
             Assert.That(context.CompileGeneric<string>("PickArrayOverload(names)").Evaluate(), Is.EqualTo("object[]"));
             Assert.That(context.CompileGeneric<string>("PickElementArrayOverload(names)").Evaluate(), Is.EqualTo("IComparable[]"));
+        }
+    }
+
+    [Test]
+    public void ImportedDateTimeConstant_PreservesReflectedTicksAndKind()
+    {
+        var name = new AssemblyName("ImportedConstants");
+#if NETFRAMEWORK
+        AssemblyBuilder assembly = AppDomain.CurrentDomain.DefineDynamicAssembly(name, AssemblyBuilderAccess.Run);
+#else
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(name, AssemblyBuilderAccess.Run);
+#endif
+        TypeBuilder builder = assembly.DefineDynamicModule("M").DefineType("Constants", TypeAttributes.Public);
+        DateTime stamp = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddTicks(123);
+        const FieldAttributes attributes = FieldAttributes.Public | FieldAttributes.Static | FieldAttributes.Literal;
+        builder.DefineField("Stamp", typeof(DateTime), attributes).SetConstant(stamp);
+        Type host = builder.CreateType()!;
+        // Constant metadata stores ticks only. Preserve the kind supplied by reflection.
+        var reflected = (DateTime)host.GetField("Stamp")!.GetValue(null)!;
+        var context = new ExpressionContext();
+        context.Imports.AddType(host, "H");
+
+        object actual = context.CompileDynamic("H.Stamp").Evaluate();
+        long ticks = context.CompileGeneric<long>("H.Stamp.Ticks").Evaluate();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(actual, Is.EqualTo(stamp));
+            Assert.That(((DateTime)actual).Kind, Is.EqualTo(reflected.Kind));
+            Assert.That(ticks, Is.EqualTo(stamp.Ticks));
+        }
+    }
+
+    [Test]
+    public void ImportedConstants_PreserveIntegerAndEnumValues()
+    {
+        var context = new ExpressionContext();
+        context.Imports.AddType(typeof(int), "Number");
+        context.Imports.AddType(typeof(DayOfWeek), "Day");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(context.CompileDynamic("Number.MaxValue").Evaluate(), Is.EqualTo(int.MaxValue));
+            Assert.That(context.CompileDynamic("Day.Friday").Evaluate(), Is.EqualTo(DayOfWeek.Friday));
         }
     }
 

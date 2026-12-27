@@ -20,7 +20,6 @@
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Emit;
 using Flee.CalcEngine.PublicTypes;
@@ -362,7 +361,7 @@ internal class IdentifierElement : MemberElement
     /// <param name="fi"></param>
     /// <param name="ilg"></param>
     /// <param name="services"></param>
-    private static void EmitLiteral(System.Reflection.FieldInfo fi, FleeILGenerator ilg, IServiceProvider services)
+    private void EmitLiteral(System.Reflection.FieldInfo fi, FleeILGenerator ilg, IServiceProvider services)
     {
         object? value = fi.GetValue(null);
         if (value == null)
@@ -373,7 +372,7 @@ internal class IdentifierElement : MemberElement
 
         Type t = value.GetType();
         TypeCode code = Type.GetTypeCode(t);
-        var elem = default(LiteralElement);
+        LiteralElement elem;
 
         switch (code)
         {
@@ -406,10 +405,15 @@ internal class IdentifierElement : MemberElement
             case TypeCode.String:
                 elem = new StringLiteralElement((string)value);
                 break;
-            default:
-                elem = null;
-                Debug.Fail("Unsupported constant type");
+            case TypeCode.DateTime:
+                elem = new DateTimeLiteralElement((DateTime)value);
                 break;
+            default:
+                ThrowCompileException(
+                    CompileErrorResourceKeys.OperationNotDefinedForType,
+                    CompileExceptionReason.TypeMismatch,
+                    t.Name);
+                return;
         }
 
         elem.Emit(ilg, services);
