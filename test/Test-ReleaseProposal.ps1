@@ -29,6 +29,10 @@ function Get-SampleProposal {
     & $proposal -Repository $sample @args
 }
 
+function Get-SamplePreview($Base, $Head = 'HEAD') {
+    & "$root/tools/Get-PullRequestReleasePreview.ps1" -Repository $sample -Base $Base -Head $Head
+}
+
 # Replay the real bootstrap history locally, independent of tags created after #24.
 $snapshot = 'e9f06401adc1eef7454d8879a17370554b3cef49'
 Invoke-SampleGit init -q -b main
@@ -67,6 +71,7 @@ foreach ($type in 'test', 'ci', 'docs', 'build') {
 $empty = Get-SampleProposal
 Assert-Equal $empty.Version $null
 Assert-Equal $empty.Notes ''
+Assert-Equal (Get-SamplePreview v2.0.1).Contains('adds no release notes') $true
 Assert-Rejected { Get-SampleProposal -Bump patch } 'No releasable'
 
 Invoke-SampleGit commit -q --allow-empty -m 'build(package): ship sources'
@@ -83,6 +88,14 @@ foreach ($issue in 41,42,43,44) {
     Assert-Equal ([regex]::Matches($preview.Notes, "/issues/$issue\)").Count) 1
 }
 Assert-Equal (Get-SampleProposal -Bump minor -Channel preview).Version '2.1.0-preview.1'
+
+$pr = Get-SamplePreview v2.0.2
+Assert-Equal $pr.Contains('before PR | No release') $true
+Assert-Equal $pr.Contains('after PR | 2.0.3') $true
+Assert-Equal $pr.Contains('Correct the result of GetType().') $true
+Assert-Equal $pr.Contains('/issues/42') $true
+Assert-Equal $pr.Contains('patch | Included') $true
+Assert-Equal $pr.Contains('Ship sources') $false
 
 Invoke-SampleGit tag v2.0.3-preview.1
 Invoke-SampleGit commit -q --allow-empty -m 'perf: reduce allocations'
@@ -111,6 +124,15 @@ $breaking = Get-SampleProposal
 Assert-Equal $breaking.Version '3.0.0'
 Assert-Equal $breaking.Notes.Contains('Replace old operators.') $true
 Assert-Rejected { Get-SampleProposal -Bump minor } 'required major'
+$pr = Get-SamplePreview $feature
+Assert-Equal $pr.Contains('raises the minimum release from minor to major') $true
+Assert-Equal $pr.Contains('Replace old operators.') $true
+Assert-Equal $pr.Contains('Release notes added | 2') $true
+Assert-Equal $pr.Contains('Add an operator') $false
+$patch = Get-SamplePreview $feature 'HEAD~1'
+Assert-Equal $patch.Contains('after PR | 2.1.0') $true
+Assert-Equal $patch.Contains('required by this PR | patch') $true
+
 Invoke-SampleGit tag v3.0.0
 Invoke-SampleGit commit -q --allow-empty -m 'fix!: remove legacy syntax' -m "Release-note: Remove legacy syntax.`nFixes #55"
 Assert-Equal (Get-SampleProposal).Version '4.0.0'
@@ -119,5 +141,16 @@ Assert-Rejected { Get-SampleProposal -Target $feature -Bump major } 'already exi
 Invoke-SampleGit tag v4.0.0
 Invoke-SampleGit commit -q --allow-empty -m 'perf: reduce memory use'
 Assert-Equal (Get-SampleProposal).Version '4.0.1'
+
+# A branch that diverged before the latest stable tag uses the target's baseline.
+Invoke-SampleGit checkout -q --detach v2.0.3
+Invoke-SampleGit commit -q --allow-empty -m 'feat: add a new operator'
+Invoke-SampleGit commit -q --allow-empty -m 'test: cover a | b'
+$pr = Get-SamplePreview main
+Assert-Equal $pr.Contains('before PR | 4.0.1') $true
+Assert-Equal $pr.Contains('after PR | 4.1.0') $true
+Assert-Equal $pr.Contains('cover a &#124; b') $true
+Assert-Equal $pr.Contains('Internal |') $true
+Assert-Equal $pr.Contains('Reduce memory use') $false
 
 Write-Host 'Release proposal checks passed.'
