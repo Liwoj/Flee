@@ -1,3 +1,12 @@
+# C# changes
+
+Follow [C# style](docs/development/csharp-style.md) and the repository
+EditorConfig. Use .NET SDK 11 and PowerShell 7.4 or newer for formatting.
+Run `./tools/Format-CSharp.ps1` before committing C# changes, review the
+diff and keep unrelated edits out of the commit.
+Use `-All -Check` for the CI check. Preserve expression literals, public
+contracts and functional regions in documentation examples.
+
 # Pull requests
 
 Start a short-lived branch from the latest `origin/master`. Open pull requests
