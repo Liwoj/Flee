@@ -358,6 +358,8 @@ internal class FunctionCallElement : MemberElement
 
     // Emit the arguments to a paramArray method call (regular or extension method)
     private void EmitParamArrayArguments(
+        int fixedCount,
+        Type? elementType,
         ParameterInfo[] parameters,
         ExpressionElement[] elements,
         FleeILGenerator ilg,
@@ -371,7 +373,7 @@ internal class FunctionCallElement : MemberElement
         }
 
         // Get the fixed parameters (skipping the extension receiver when present)
-        var fixedParameters = new ParameterInfo[BoundMethod.MyFixedArgTypes.Length];
+        var fixedParameters = new ParameterInfo[fixedCount];
         Array.Copy(
             parameters,
             fixedParamOffset,
@@ -380,7 +382,7 @@ internal class FunctionCallElement : MemberElement
             fixedParameters.Length);
 
         // Get the corresponding fixed arguments
-        var fixedElements = new ExpressionElement[BoundMethod.MyFixedArgTypes.Length];
+        var fixedElements = new ExpressionElement[fixedCount];
         Array.Copy(elements, fixedElements, fixedElements.Length);
 
         // Emit the fixed arguments
@@ -402,7 +404,7 @@ internal class FunctionCallElement : MemberElement
         // Emit them into an array
         EmitElementArrayLoad(
             paramArrayElements,
-            BoundMethod.ParamArrayElementType,
+            elementType,
             ilg,
             services);
     }
@@ -455,28 +457,27 @@ internal class FunctionCallElement : MemberElement
         ExpressionElement[] elements = _myArguments.ToArray();
 
         // Emit either a regular or paramArray call
-        if (BoundMethod.IsParamArray == false)
+        if (BoundMethod.ExpandedArguments is { } arguments)
         {
-            if (BoundMethod.IsExtensionMethod == false)
-            {
-                EmitRegularFunctionInternal(
-                    parameters,
-                    elements,
-                    ilg,
-                    services);
-            }
-            else
-            {
-                EmitExtensionFunctionInternal(
-                    parameters,
-                    elements,
-                    ilg,
-                    services);
-            }
+            EmitParamArrayArguments(
+                arguments.Fixed.Length,
+                arguments.ElementType,
+                parameters,
+                elements,
+                ilg,
+                services);
+        }
+        else if (BoundMethod.IsExtensionMethod)
+        {
+            EmitExtensionFunctionInternal(
+                parameters,
+                elements,
+                ilg,
+                services);
         }
         else
         {
-            EmitParamArrayArguments(
+            EmitRegularFunctionInternal(
                 parameters,
                 elements,
                 ilg,
