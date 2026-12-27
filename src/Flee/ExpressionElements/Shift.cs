@@ -34,7 +34,7 @@ internal class ShiftElement : BinaryExpressionElement
     {
     }
 
-    protected override System.Type GetResultType(System.Type leftType, System.Type rightType)
+    protected override System.Type? GetResultType(System.Type leftType, System.Type rightType)
     {
         // Right argument (shift count) must be convertible to int32
         if (ImplicitConverter.EmitImplicitNumericConvert(rightType, typeof(int), null) == false)

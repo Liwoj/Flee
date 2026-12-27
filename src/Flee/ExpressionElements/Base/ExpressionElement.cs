@@ -49,6 +49,13 @@ internal abstract class ExpressionElement
         return Name;
     }
 
+    // Expression<T>.AddServices registers the compilation services before parsing and emission.
+    internal static T GetCompilationService<T>(IServiceProvider services) where T : class =>
+        (T)services.GetService(typeof(T))!;
+
+#if !NETSTANDARD2_0
+    [System.Diagnostics.CodeAnalysis.DoesNotReturn]
+#endif
     protected void ThrowCompileException(string messageKey, CompileExceptionReason reason, params object[] arguments)
     {
         string messageTemplate = FleeResourceManager.Instance.GetCompileErrorString(messageKey);

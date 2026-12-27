@@ -36,8 +36,11 @@ internal class InvocationListElement : ExpressionElement
         HandleFirstElement(elements, services);
         LinkElements(elements);
         Resolve(elements, services);
-        _myTail = (MemberElement)elements[elements.Count - 1];
+        _myTail = MemberAt(elements, elements.Count - 1);
     }
+
+    // HandleFirstElement wraps a leading expression. All remaining parser entries are members.
+    private static MemberElement MemberAt(IList elements, int index) => (MemberElement)elements[index]!;
 
     /// <summary>
     /// Arrange elements as a linked list
@@ -47,11 +50,11 @@ internal class InvocationListElement : ExpressionElement
     {
         for (int i = 0; i <= elements.Count - 1; i++)
         {
-            var current = (MemberElement)elements[i];
-            MemberElement nextElement = null;
+            MemberElement current = MemberAt(elements, i);
+            MemberElement? nextElement = null;
             if (i + 1 < elements.Count)
             {
-                nextElement = (MemberElement)elements[i + 1];
+                nextElement = MemberAt(elements, i + 1);
             }
 
             current.Link(nextElement);
@@ -60,7 +63,7 @@ internal class InvocationListElement : ExpressionElement
 
     private void HandleFirstElement(IList elements, IServiceProvider services)
     {
-        var first = (ExpressionElement)elements[0];
+        var first = (ExpressionElement)elements[0]!;
 
         // If the first element is not a member element, then we assume it is an expression and replace it with the correct member element
         if (!(first is MemberElement))
@@ -76,19 +79,19 @@ internal class InvocationListElement : ExpressionElement
 
     private void ResolveNamespaces(IList elements, IServiceProvider services)
     {
-        var context = (ExpressionContext)services.GetService(typeof(ExpressionContext));
+        ExpressionContext context = GetCompilationService<ExpressionContext>(services);
         ImportBase currentImport = context.Imports.RootImport;
 
         while (true)
         {
-            string name = GetName(elements);
+            string? name = GetName(elements);
 
             if (name == null)
             {
                 break; // TODO: might not be correct. Was : Exit While
             }
 
-            ImportBase import = currentImport.FindImport(name);
+            ImportBase? import = currentImport.FindImport(name);
 
             if (import == null)
             {
@@ -100,7 +103,7 @@ internal class InvocationListElement : ExpressionElement
 
             if (elements.Count > 0)
             {
-                var newFirst = (MemberElement)elements[0];
+                MemberElement newFirst = MemberAt(elements, 0);
                 newFirst.SetImport(currentImport);
             }
         }
@@ -114,7 +117,7 @@ internal class InvocationListElement : ExpressionElement
         }
     }
 
-    private static string GetName(IList elements)
+    private static string? GetName(IList elements)
     {
         if (elements.Count == 0)
         {

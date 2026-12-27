@@ -54,10 +54,10 @@ internal class CompareElement : BinaryExpressionElement
         _myOperation = (LogicalCompareOperation)operation;
     }
 
-    protected override System.Type GetResultType(System.Type leftType, System.Type rightType)
+    protected override System.Type? GetResultType(System.Type leftType, System.Type rightType)
     {
-        Type binaryResultType = ImplicitConverter.GetBinaryResultType(leftType, rightType);
-        MethodInfo overloadedOperator = GetOverloadedCompareOperator();
+        Type? binaryResultType = ImplicitConverter.GetBinaryResultType(leftType, rightType);
+        MethodInfo? overloadedOperator = GetOverloadedCompareOperator();
         bool isEqualityOp = IsOpTypeEqualOrNotEqual(_myOperation);
 
         // Use our string equality instead of overloaded operator
@@ -98,7 +98,7 @@ internal class CompareElement : BinaryExpressionElement
         }
     }
 
-    private MethodInfo GetOverloadedCompareOperator()
+    private MethodInfo? GetOverloadedCompareOperator()
     {
         string name = GetCompareOperatorName(_myOperation);
         return base.GetOverloadedBinaryOperator(name, _myOperation);
@@ -128,8 +128,8 @@ internal class CompareElement : BinaryExpressionElement
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        Type binaryResultType = ImplicitConverter.GetBinaryResultType(MyLeftChild.ResultType, MyRightChild.ResultType);
-        MethodInfo overloadedOperator = GetOverloadedCompareOperator();
+        Type? binaryResultType = ImplicitConverter.GetBinaryResultType(MyLeftChild.ResultType, MyRightChild.ResultType);
+        MethodInfo? overloadedOperator = GetOverloadedCompareOperator();
 
         if (AreBothChildrenOfType(typeof(string)))
         {
@@ -187,7 +187,7 @@ internal class CompareElement : BinaryExpressionElement
     private static void EmitStringEquality(FleeILGenerator ilg, LogicalCompareOperation op, IServiceProvider services)
     {
         // Get the StringComparison from the options
-        var options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+        ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
         var ic = new Int32LiteralElement((int)options.StringComparison);
 
         ic.Emit(ilg, services);
@@ -196,7 +196,7 @@ internal class CompareElement : BinaryExpressionElement
         System.Reflection.MethodInfo mi = typeof(string).GetMethod(
             "Equals",
             new Type[] { typeof(string), typeof(string), typeof(StringComparison) },
-            null);
+            null)!;
         ilg.Emit(OpCodes.Call, mi);
 
         if (op == LogicalCompareOperation.NotEqual)

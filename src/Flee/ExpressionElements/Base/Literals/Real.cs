@@ -31,7 +31,7 @@ internal abstract class RealLiteralElement : LiteralElement
     {
     }
 
-    public static LiteralElement CreateFromInteger(string image, IServiceProvider services)
+    public static LiteralElement? CreateFromInteger(string image, IServiceProvider services)
     {
         var element = default(LiteralElement);
 
@@ -49,7 +49,7 @@ internal abstract class RealLiteralElement : LiteralElement
             return element;
         }
 
-        var options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+        ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
 
         // Convert to a double if option is set
         if (options.IntegersAsDoubles == true)
@@ -92,7 +92,7 @@ internal abstract class RealLiteralElement : LiteralElement
 
     private static LiteralElement CreateImplicitReal(string image, IServiceProvider services)
     {
-        var options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+        ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
         RealLiteralDataType realType = options.RealLiteralDataType;
 
         switch (realType)
@@ -109,7 +109,7 @@ internal abstract class RealLiteralElement : LiteralElement
         }
     }
 
-    private static DoubleLiteralElement CreateDouble(string image, IServiceProvider services)
+    private static DoubleLiteralElement? CreateDouble(string image, IServiceProvider services)
     {
         if (image.EndsWith("d", StringComparison.OrdinalIgnoreCase) == true)
         {
@@ -122,7 +122,7 @@ internal abstract class RealLiteralElement : LiteralElement
         }
     }
 
-    private static SingleLiteralElement CreateSingle(string image, IServiceProvider services)
+    private static SingleLiteralElement? CreateSingle(string image, IServiceProvider services)
     {
         if (image.EndsWith("f", StringComparison.OrdinalIgnoreCase) == true)
         {
@@ -135,7 +135,7 @@ internal abstract class RealLiteralElement : LiteralElement
         }
     }
 
-    private static DecimalLiteralElement CreateDecimal(string image, IServiceProvider services)
+    private static DecimalLiteralElement? CreateDecimal(string image, IServiceProvider services)
     {
         if (image.EndsWith("m", StringComparison.OrdinalIgnoreCase) == true)
         {

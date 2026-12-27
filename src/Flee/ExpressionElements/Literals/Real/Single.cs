@@ -41,7 +41,7 @@ internal class SingleLiteralElement : RealLiteralElement
 
     public static SingleLiteralElement Parse(string image, IServiceProvider services)
     {
-        var options = (ExpressionParserOptions)services.GetService(typeof(ExpressionParserOptions));
+        ExpressionParserOptions options = GetCompilationService<ExpressionParserOptions>(services);
         var element = new SingleLiteralElement();
 
         try
@@ -57,7 +57,7 @@ internal class SingleLiteralElement : RealLiteralElement
         catch (OverflowException)
         {
             element.OnParseOverflow(image);
-            return null;
+            throw;
         }
     }
 

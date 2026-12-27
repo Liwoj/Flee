@@ -37,7 +37,7 @@ internal class UInt32LiteralElement : IntegralLiteralElement
 
     public bool CanNegateToInt32MinValue { get; }
 
-    public static UInt32LiteralElement TryCreate(
+    public static UInt32LiteralElement? TryCreate(
         string image,
         System.Globalization.NumberStyles ns,
         bool allowInt32MinValueNegation = false)

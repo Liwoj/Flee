@@ -44,7 +44,7 @@ internal class RootExpressionElement : ExpressionElement
         _myChild.Emit(ilg, services);
         ImplicitConverter.EmitImplicitConvert(_myChild.ResultType, _myResultType, ilg);
 
-        var options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+        ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
 
         if (options.IsGeneric == false)
         {

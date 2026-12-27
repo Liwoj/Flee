@@ -38,11 +38,11 @@ namespace Flee.ExpressionElements.MemberElements;
 /// <summary>Represents an identifier in an expression.</summary>
 internal class IdentifierElement : MemberElement
 {
-    private FieldInfo _myField;
-    private PropertyInfo _myProperty;
-    private PropertyDescriptor _myPropertyDescriptor;
-    private Type _myVariableType;
-    private Type _myCalcEngineReferenceType;
+    private FieldInfo? _myField;
+    private PropertyInfo? _myProperty;
+    private PropertyDescriptor? _myPropertyDescriptor;
+    private Type? _myVariableType;
+    private Type? _myCalcEngineReferenceType;
 
     public IdentifierElement(string name)
     {
@@ -97,7 +97,7 @@ internal class IdentifierElement : MemberElement
         }
     }
 
-    private bool ResolveFieldProperty(MemberElement previous)
+    private bool ResolveFieldProperty(MemberElement? previous)
     {
         MemberInfo[] members = GetMembers(MemberTypes.Field | MemberTypes.Property);
 
@@ -208,7 +208,7 @@ internal class IdentifierElement : MemberElement
         return filtered.ToArray();
     }
 
-    private bool ResolveVirtualProperty(MemberElement previous)
+    private bool ResolveVirtualProperty(MemberElement? previous)
     {
         if (previous == null)
         {
@@ -221,7 +221,7 @@ internal class IdentifierElement : MemberElement
         return (_myPropertyDescriptor != null);
     }
 
-    private void AddReferencedVariable(MemberElement previous)
+    private void AddReferencedVariable(MemberElement? previous)
     {
         if ((previous != null))
         {
@@ -230,7 +230,7 @@ internal class IdentifierElement : MemberElement
 
         if ((_myVariableType != null) || MyOptions.IsOwnerType(MemberOwnerType) == true)
         {
-            var info = (ExpressionInfo)MyServices.GetService(typeof(ExpressionInfo));
+            ExpressionInfo info = GetCompilationService<ExpressionInfo>(MyServices);
             info.AddReferencedVariable(MyName);
         }
     }
@@ -247,7 +247,7 @@ internal class IdentifierElement : MemberElement
         }
         else if ((_myVariableType != null))
         {
-            EmitVariableLoad(ilg);
+            EmitVariableLoad(ilg, _myVariableType);
         }
         else if ((_myField != null))
         {
@@ -255,11 +255,11 @@ internal class IdentifierElement : MemberElement
         }
         else if ((_myPropertyDescriptor != null))
         {
-            EmitVirtualPropertyLoad(ilg);
+            EmitVirtualPropertyLoad(ilg, MyPrevious!);
         }
         else
         {
-            EmitPropertyLoad(_myProperty, ilg);
+            EmitPropertyLoad(ilg);
         }
     }
 
@@ -294,9 +294,9 @@ internal class IdentifierElement : MemberElement
         }
     }
 
-    private void EmitVariableLoad(FleeILGenerator ilg)
+    private void EmitVariableLoad(FleeILGenerator ilg, Type variableType)
     {
-        MethodInfo mi = VariableCollection.GetVariableLoadMethod(_myVariableType);
+        MethodInfo mi = VariableCollection.GetVariableLoadMethod(variableType);
         ilg.Emit(OpCodes.Ldstr, MyName);
         EmitMethodCall(mi, ilg);
     }
@@ -415,9 +415,13 @@ internal class IdentifierElement : MemberElement
         elem.Emit(ilg, services);
     }
 
-    private void EmitPropertyLoad(System.Reflection.PropertyInfo pi, FleeILGenerator ilg)
+    // The remaining binding after excluding other identifier kinds is a property.
+    // IsMemberAccessible excludes properties without a getter.
+    private MethodInfo PropertyGetter => _myProperty!.GetGetMethod(true)!;
+
+    private void EmitPropertyLoad(FleeILGenerator ilg)
     {
-        System.Reflection.MethodInfo getter = pi.GetGetMethod(true);
+        System.Reflection.MethodInfo getter = PropertyGetter;
         base.EmitMethodCall(getter, ilg);
     }
 
@@ -425,12 +429,13 @@ internal class IdentifierElement : MemberElement
     /// Load a PropertyDescriptor based property
     /// </summary>
     /// <param name="ilg"></param>
-    private void EmitVirtualPropertyLoad(FleeILGenerator ilg)
+    /// <param name="previous">The receiver required by ResolveVirtualProperty.</param>
+    private void EmitVirtualPropertyLoad(FleeILGenerator ilg, MemberElement previous)
     {
         // The previous value is already on the top of the stack but we need it at the bottom
 
         // Get a temporary local index
-        int index = ilg.GetTempLocalIndex(MyPrevious.ResultType);
+        int index = ilg.GetTempLocalIndex(previous.ResultType);
 
         // Store the previous value there
         Utility.EmitStoreLocal(ilg, index);
@@ -442,7 +447,7 @@ internal class IdentifierElement : MemberElement
 
         // Load the previous value and convert it to object
         Utility.EmitLoadLocal(ilg, index);
-        ImplicitConverter.EmitImplicitConvert(MyPrevious.ResultType, typeof(object), ilg);
+        ImplicitConverter.EmitImplicitConvert(previous.ResultType, typeof(object), ilg);
 
         // Load compile-time ignoreCase flag
         ilg.Emit(MyOptions.CaseSensitive ? OpCodes.Ldc_I4_0 : OpCodes.Ldc_I4_1);
@@ -497,7 +502,7 @@ internal class IdentifierElement : MemberElement
             }
             else
             {
-                MethodInfo mi = _myProperty.GetGetMethod(true);
+                MethodInfo mi = PropertyGetter;
                 return mi.ReturnType;
             }
         }
@@ -527,7 +532,7 @@ internal class IdentifierElement : MemberElement
             }
             else
             {
-                MethodInfo mi = _myProperty.GetGetMethod(true);
+                MethodInfo mi = PropertyGetter;
                 return mi.IsPublic;
             }
         }
@@ -609,7 +614,7 @@ internal class IdentifierElement : MemberElement
             }
             else
             {
-                MethodInfo mi = _myProperty.GetGetMethod(true);
+                MethodInfo mi = PropertyGetter;
                 return mi.IsStatic;
             }
         }
