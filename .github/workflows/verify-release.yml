@@ -12,6 +12,8 @@ on:
 permissions:
   contents: read
 
+cache-mode: none
+
 env:
   FLEE_VERSION: ${{ inputs.version }}
   DOTNET_NOLOGO: true

@@ -25,6 +25,8 @@ on:
 permissions:
   contents: read
 
+cache-mode: none
+
 concurrency:
   group: flee-next-release
   cancel-in-progress: false
