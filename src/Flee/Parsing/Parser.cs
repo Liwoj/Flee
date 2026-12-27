@@ -454,8 +454,8 @@ internal abstract class Parser
 
         for (i = 0; i < prod.Count; i++)
         {
-            LookAheadSet set = prod[i].CalculatedLookAhead;
-            if (set.GetMaxLength() > 1)
+            LookAheadSet? set = prod[i].LookAhead;
+            if (set != null && set.GetMaxLength() > 1)
             {
                 buffer.Append("Using ");
                 buffer.Append(set.GetMaxLength());
@@ -504,7 +504,7 @@ internal abstract class Parser
         }
         else
         {
-            buffer.Append(GetPreparedPattern(elem.Id).Name);
+            buffer.Append(GetPattern(elem.Id)?.Name ?? $"<undefined production {elem.Id}>");
         }
 
         if (min == 0 && max == 1)
