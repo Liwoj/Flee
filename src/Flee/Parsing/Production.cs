@@ -25,7 +25,6 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-
 namespace Flee.Parsing;
 
 /**
