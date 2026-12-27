@@ -70,38 +70,38 @@ internal abstract class CustomBinder : Binder
         System.Reflection.BindingFlags bindingAttr,
         System.Reflection.FieldInfo[] match,
         object value,
-        System.Globalization.CultureInfo culture)
+        System.Globalization.CultureInfo? culture)
     {
         return null;
     }
 
-    public System.Reflection.MethodBase BindToMethod(
+    public System.Reflection.MethodBase? BindToMethod(
         System.Reflection.BindingFlags bindingAttr,
         System.Reflection.MethodBase[] match,
-        ref object[] args,
-        System.Reflection.ParameterModifier[] modifiers,
-        System.Globalization.CultureInfo culture,
-        string[] names,
+        ref object?[] args,
+        System.Reflection.ParameterModifier[]? modifiers,
+        System.Globalization.CultureInfo? culture,
+        string[]? names,
         ref object state)
     {
         return null;
     }
 
-    public override object ChangeType(object value, System.Type type, System.Globalization.CultureInfo culture)
+    public override object ChangeType(object value, System.Type type, System.Globalization.CultureInfo? culture)
     {
         return null;
     }
 
-    public override void ReorderArgumentArray(ref object[] args, object state)
+    public override void ReorderArgumentArray(ref object?[] args, object state)
     {
     }
 
-    public override System.Reflection.PropertyInfo SelectProperty(
+    public override System.Reflection.PropertyInfo? SelectProperty(
         System.Reflection.BindingFlags bindingAttr,
         System.Reflection.PropertyInfo[] match,
-        System.Type returnType,
-        System.Type[] indexes,
-        System.Reflection.ParameterModifier[] modifiers)
+        System.Type? returnType,
+        System.Type[]? indexes,
+        System.Reflection.ParameterModifier[]? modifiers)
     {
         return null;
     }
@@ -122,11 +122,11 @@ internal class ExplicitOperatorMethodBinder : CustomBinder
     public override MethodBase BindToMethod(
         BindingFlags bindingAttr,
         MethodBase[] match,
-        ref object[] args,
-        ParameterModifier[] modifiers,
-        CultureInfo culture,
-        string[] names,
-        out object state)
+        ref object?[] args,
+        ParameterModifier[]? modifiers,
+        CultureInfo? culture,
+        string[]? names,
+        out object? state)
     {
         return _customBinderImplementation.BindToMethod(
             bindingAttr,
@@ -138,11 +138,11 @@ internal class ExplicitOperatorMethodBinder : CustomBinder
             out state);
     }
 
-    public override System.Reflection.MethodBase SelectMethod(
+    public override System.Reflection.MethodBase? SelectMethod(
         System.Reflection.BindingFlags bindingAttr,
         System.Reflection.MethodBase[] match,
         System.Type[] types,
-        System.Reflection.ParameterModifier[] modifiers)
+        System.Reflection.ParameterModifier[]? modifiers)
     {
         foreach (MethodInfo mi in match)
         {
@@ -174,11 +174,11 @@ internal class BinaryOperatorBinder : CustomBinder
     public override MethodBase BindToMethod(
         BindingFlags bindingAttr,
         MethodBase[] match,
-        ref object[] args,
-        ParameterModifier[] modifiers,
-        CultureInfo culture,
-        string[] names,
-        out object state)
+        ref object?[] args,
+        ParameterModifier[]? modifiers,
+        CultureInfo? culture,
+        string[]? names,
+        out object? state)
     {
         return _customBinderImplementation.BindToMethod(
             bindingAttr,
@@ -190,11 +190,11 @@ internal class BinaryOperatorBinder : CustomBinder
             out state);
     }
 
-    public override System.Reflection.MethodBase SelectMethod(
+    public override System.Reflection.MethodBase? SelectMethod(
         System.Reflection.BindingFlags bindingAttr,
         System.Reflection.MethodBase[] match,
         System.Type[] types,
-        System.Reflection.ParameterModifier[] modifiers)
+        System.Reflection.ParameterModifier[]? modifiers)
     {
         foreach (MethodInfo mi in match)
         {
@@ -242,10 +242,13 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
 
     public bool IsParamArray;
     public Type[] MyFixedArgTypes;
-    public Type[] MyParamArrayArgTypes;
+    public Type[]? MyParamArrayArgTypes;
     public bool IsExtensionMethod;
     public Type ParamArrayElementType;
     private Type? _myExtensionReceiverType;
+
+    // IsMatch binds the previous element or the non-null expression owner before scoring an extension.
+    private Type ExtensionReceiverType => _myExtensionReceiverType!;
 
     public CustomMethodInfo(MethodInfo target)
     {
@@ -285,7 +288,7 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         Debug.Assert(parameters.Length == argTypes.Length + 1);
         // Average conversion distance across receiver + call-site arguments so fixed
         // extension overloads use the same normalized scale as regular and params overloads.
-        int sum = ImplicitConverter.GetImplicitConvertScore(_myExtensionReceiverType, parameters[0].ParameterType);
+        int sum = ImplicitConverter.GetImplicitConvertScore(ExtensionReceiverType, parameters[0].ParameterType);
 
         for (int i = 0; i <= argTypes.Length - 1; i++)
         {
@@ -345,7 +348,8 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
 
         int paramArraySum = 0;
 
-        foreach (Type argType in MyParamArrayArgTypes)
+        // Both expanded forms populate the argument types before setting IsParamArray.
+        foreach (Type argType in MyParamArrayArgTypes!)
         {
             paramArraySum += ImplicitConverter.GetImplicitConvertScore(argType, paramArrayElementType);
         }
@@ -355,7 +359,7 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         if (IsExtensionMethod)
         {
             totalSum += ImplicitConverter.GetImplicitConvertScore(
-                _myExtensionReceiverType,
+                ExtensionReceiverType,
                 parameters[0].ParameterType);
             totalCount += 1;
         }
@@ -376,7 +380,7 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
     /// </summary>
     public bool IsMatch(
         Type[] argTypes,
-        MemberElement previous,
+        MemberElement? previous,
         ExpressionContext context,
         bool allowExtensionMethod = true)
     {
@@ -504,7 +508,7 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         Type[] argTypes,
         ParameterInfo[] parameters,
         ParameterInfo paramArrayParameter,
-        MemberElement previous,
+        MemberElement? previous,
         ExpressionContext context)
     {
         // Extension methods require parameters[0] to be the receiver and the params array
@@ -563,7 +567,7 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         return true;
     }
 
-    private static Type? GetExtensionReceiverType(MemberElement previous, ExpressionContext context)
+    private static Type? GetExtensionReceiverType(MemberElement? previous, ExpressionContext context)
     {
         if (previous != null)
         {
@@ -575,7 +579,7 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
 
     private static bool IsValidExtensionReceiver(
         ParameterInfo receiverParameter,
-        MemberElement previous,
+        MemberElement? previous,
         ExpressionContext context)
     {
         Type? receiverType = GetExtensionReceiverType(previous, context);
@@ -636,7 +640,7 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
     private static bool AreValidExtensionMethodArgumentsForParameters(
         Type[] argTypes,
         ParameterInfo[] parameters,
-        MemberElement previous,
+        MemberElement? previous,
         ExpressionContext context)
     {
         Debug.Assert(argTypes.Length + 1 == parameters.Length);

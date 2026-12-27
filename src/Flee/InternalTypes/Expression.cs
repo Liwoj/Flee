@@ -68,13 +68,14 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
 
         _myInfo = new ExpressionInfo(_myContext.Options.StringComparer);
 
-        SetupOptions(_myContext.Options, isGeneric);
+        _myOptions = _myContext.Options;
+        SetupOptions(isGeneric);
 
         _myContext.Imports.ImportOwner(_myOptions.OwnerType);
 
         ValidateOwner(_myOwner);
 
-        Compile(expression, _myOptions);
+        _myEvaluator = Compile(expression, _myOptions, out _myCompiledResultType);
 
         if (_myContext.CalculationEngine != null && _myContext.CalcEngineExpressionName != null)
         {
@@ -83,10 +84,8 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         }
     }
 
-    private void SetupOptions(ExpressionOptions options, bool isGeneric)
+    private void SetupOptions(bool isGeneric)
     {
-        // Make sure we clone the options
-        _myOptions = options;
         _myOptions.IsGeneric = isGeneric;
 
         if (isGeneric)
@@ -97,7 +96,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         _myOptions.SetOwnerType(_myOwner.GetType());
     }
 
-    private void Compile(string expression, ExpressionOptions options)
+    private ExpressionEvaluator<T> Compile(string expression, ExpressionOptions options, out Type compiledResultType)
     {
         // Add the services that will be used by elements during the compile
         IServiceContainer services = new ServiceContainer();
@@ -112,7 +111,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         }
 
         var rootElement = new RootExpressionElement(topElement, options.ResultType);
-        _myCompiledResultType = options.ResultType;
+        compiledResultType = options.ResultType;
 
         DynamicMethod dm = CreateDynamicMethod();
 
@@ -137,7 +136,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         }
 
         Type delegateType = typeof(ExpressionEvaluator<>).MakeGenericType(typeof(T));
-        _myEvaluator = (ExpressionEvaluator<T>)dm.CreateDelegate(delegateType);
+        return (ExpressionEvaluator<T>)dm.CreateDelegate(delegateType);
     }
 
     private DynamicMethod CreateDynamicMethod()
