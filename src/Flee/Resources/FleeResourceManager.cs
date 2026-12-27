@@ -38,7 +38,7 @@ internal class FleeResourceManager
     {
         lock (this)
         {
-            ResourceManager rm = null;
+            ResourceManager? rm = null;
             if (MyResourceManagers.TryGetValue(resourceFile, out rm) == false)
             {
                 Type t = typeof(FleeResourceManager);

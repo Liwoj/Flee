@@ -45,7 +45,7 @@ internal class AndOrElement : BinaryExpressionElement
 
     protected override System.Type? GetResultType(System.Type leftType, System.Type rightType)
     {
-        Type bitwiseOpType = Utility.GetBitwiseOpType(leftType, rightType);
+        Type? bitwiseOpType = Utility.GetBitwiseOpType(leftType, rightType);
         if ((bitwiseOpType != null))
         {
             return bitwiseOpType;

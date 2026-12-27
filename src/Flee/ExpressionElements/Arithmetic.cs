@@ -113,11 +113,11 @@ internal class ArithmeticElement : BinaryExpressionElement
     private MethodInfo? GetOverloadedArithmeticOperator()
     {
         // Get the name of the operator
-        string name = GetOverloadedOperatorFunctionName(_myOperation);
+        string? name = GetOverloadedOperatorFunctionName(_myOperation);
         return base.GetOverloadedBinaryOperator(name, _myOperation);
     }
 
-    private static string GetOverloadedOperatorFunctionName(BinaryArithmeticOperation op)
+    private static string? GetOverloadedOperatorFunctionName(BinaryArithmeticOperation op)
     {
         switch (op)
         {

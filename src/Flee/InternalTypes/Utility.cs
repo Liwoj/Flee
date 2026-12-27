@@ -242,7 +242,7 @@ internal class Utility
         }
     }
 
-    public static Type GetBitwiseOpType(Type leftType, Type rightType)
+    public static Type? GetBitwiseOpType(Type leftType, Type rightType)
     {
         if (IsIntegralType(leftType) == false || IsIntegralType(rightType) == false)
         {
@@ -370,8 +370,8 @@ internal class Utility
     [DynamicDependency("op_LessThanOrEqual", typeof(decimal))]
     [DynamicDependency("op_Explicit", typeof(decimal))]
 #endif
-    public static MethodInfo GetOverloadedOperator(
-        string name,
+    public static MethodInfo? GetOverloadedOperator(
+        string? name,
         Type sourceType,
         Binder binder,
         params Type[] argumentTypes)

@@ -29,7 +29,7 @@ internal class XorElement : BinaryExpressionElement
 {
     protected override System.Type? GetResultType(System.Type leftType, System.Type rightType)
     {
-        Type bitwiseType = Utility.GetBitwiseOpType(leftType, rightType);
+        Type? bitwiseType = Utility.GetBitwiseOpType(leftType, rightType);
 
         if ((bitwiseType != null))
         {

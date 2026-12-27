@@ -60,7 +60,7 @@ internal abstract class RealLiteralElement : LiteralElement
         return null;
     }
 
-    public static LiteralElement Create(string image, IServiceProvider services)
+    public static LiteralElement? Create(string image, IServiceProvider services)
     {
         var element = default(LiteralElement);
 
@@ -90,7 +90,7 @@ internal abstract class RealLiteralElement : LiteralElement
         return element;
     }
 
-    private static LiteralElement CreateImplicitReal(string image, IServiceProvider services)
+    private static LiteralElement? CreateImplicitReal(string image, IServiceProvider services)
     {
         ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
         RealLiteralDataType realType = options.RealLiteralDataType;

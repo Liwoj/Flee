@@ -457,7 +457,7 @@ internal class IdentifierElement : MemberElement
         EmitMethodCall(mi, ilg);
     }
 
-    private Type MemberOwnerType
+    private Type? MemberOwnerType
     {
         get
         {
