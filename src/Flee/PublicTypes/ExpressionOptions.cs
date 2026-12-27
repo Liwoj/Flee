@@ -80,7 +80,7 @@ public sealed class ExpressionOptions
         po.DateTimeFormat = dateTimeFormat;
     }
 
-    internal bool IsOwnerType(Type t)
+    internal bool IsOwnerType(Type? t)
     {
         return _myOwnerType.IsAssignableFrom(t);
     }

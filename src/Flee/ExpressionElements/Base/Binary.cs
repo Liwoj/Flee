@@ -77,7 +77,7 @@ internal abstract class BinaryExpressionElement : ExpressionElement
         }
     }
 
-    protected MethodInfo? GetOverloadedBinaryOperator(string name, object operation)
+    protected MethodInfo? GetOverloadedBinaryOperator(string? name, object operation)
     {
         Type leftType = MyLeftChild.ResultType;
         Type rightType = MyRightChild.ResultType;

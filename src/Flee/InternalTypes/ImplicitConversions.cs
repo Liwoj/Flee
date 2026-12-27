@@ -30,7 +30,7 @@ internal class ImplicitConverter
     /// <summary>
     /// Table of results for binary operations using primitives
     /// </summary>
-    private static readonly Type[,] OurBinaryResultTable;
+    private static readonly Type?[,] OurBinaryResultTable;
 
     /// <summary>
     /// Primitive types we support
@@ -46,7 +46,7 @@ internal class ImplicitConverter
             typeof(long), typeof(ulong), typeof(float), typeof(double)
         };
         OurBinaryTypes = types;
-        var table = new Type[types.Length, types.Length];
+        var table = new Type?[types.Length, types.Length];
         OurBinaryResultTable = table;
         FillIdentities(types, table);
 
@@ -126,7 +126,7 @@ internal class ImplicitConverter
     {
     }
 
-    private static void FillIdentities(Type[] typeList, Type[,] table)
+    private static void FillIdentities(Type[] typeList, Type?[,] table)
     {
         for (int i = 0; i <= typeList.Length - 1; i++)
         {
@@ -439,7 +439,7 @@ internal class ImplicitConverter
     /// <param name="t1"></param>
     /// <param name="t2"></param>
     /// <returns></returns>
-    public static Type GetBinaryResultType(Type t1, Type t2)
+    public static Type? GetBinaryResultType(Type t1, Type t2)
     {
         int index1 = GetTypeIndex(t1);
         int index2 = GetTypeIndex(t2);

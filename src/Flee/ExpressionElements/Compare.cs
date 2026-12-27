@@ -100,11 +100,11 @@ internal class CompareElement : BinaryExpressionElement
 
     private MethodInfo? GetOverloadedCompareOperator()
     {
-        string name = GetCompareOperatorName(_myOperation);
+        string? name = GetCompareOperatorName(_myOperation);
         return base.GetOverloadedBinaryOperator(name, _myOperation);
     }
 
-    private static string GetCompareOperatorName(LogicalCompareOperation op)
+    private static string? GetCompareOperatorName(LogicalCompareOperation op)
     {
         switch (op)
         {
