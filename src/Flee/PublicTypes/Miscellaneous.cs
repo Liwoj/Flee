@@ -167,7 +167,7 @@ public sealed class ExpressionOwnerMemberAccessAttribute : Attribute
 public class ResolveVariableTypeEventArgs : EventArgs
 {
     private readonly string _myName;
-    private Type _myType;
+    private Type? _myType;
 
     internal ResolveVariableTypeEventArgs(string name)
     {
@@ -197,7 +197,7 @@ public class ResolveVariableValueEventArgs : EventArgs
     private readonly string _myName;
     private readonly Type _myType;
 
-    private object MyValue;
+    private object? MyValue;
 
     internal ResolveVariableValueEventArgs(string name, Type t)
     {
@@ -234,7 +234,7 @@ public class ResolveFunctionEventArgs : EventArgs
     private readonly string MyName;
     private readonly Type[] MyArgumentTypes;
 
-    private Type _myReturnType;
+    private Type? _myReturnType;
 
     internal ResolveFunctionEventArgs(string name, Type[] argumentTypes)
     {
@@ -268,11 +268,11 @@ public class ResolveFunctionEventArgs : EventArgs
 public class InvokeFunctionEventArgs : EventArgs
 {
     private readonly string _myName;
-    private readonly object[] _myArguments;
+    private readonly object?[] _myArguments;
 
-    private object _myFunctionResult;
+    private object? _myFunctionResult;
 
-    internal InvokeFunctionEventArgs(string name, object[] arguments)
+    internal InvokeFunctionEventArgs(string name, object?[] arguments)
     {
         _myName = name;
         _myArguments = arguments;
