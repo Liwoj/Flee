@@ -79,7 +79,7 @@ internal class Analyzer
             {
                 try
                 {
-                    Child(prod, Analyze(node[i], log));
+                    Child(prod, Analyze(node.GetExistingChild(i), log));
                 }
                 catch (ParseException e)
                 {
@@ -157,7 +157,7 @@ internal class Analyzer
                 -1);
         }
 
-        Node child = node[pos];
+        Node? child = node[pos];
         if (child == null)
         {
             throw new ParseException(
@@ -184,7 +184,7 @@ internal class Analyzer
 
         for (int i = 0; i < node.Count; i++)
         {
-            Node child = node[i];
+            Node? child = node[i];
             if (child != null && child.Id == id)
             {
                 return child;
@@ -265,7 +265,7 @@ internal class Analyzer
 
         for (int i = 0; i < node.Count; i++)
         {
-            Node child = node[i];
+            Node child = node.GetExistingChild(i);
             ArrayList values = child.Values;
             if (values != null)
             {

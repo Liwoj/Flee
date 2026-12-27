@@ -105,8 +105,8 @@ internal class RecursiveDescentParser : Parser
     protected override Node ParseStart()
     {
         _stackdepth = 0;
-        Node node = ParsePattern(GetStartPattern());
-        Token token = PeekToken(0);
+        Node node = ParsePattern(StartPattern);
+        Token? token = PeekToken(0);
         if (token != null)
         {
             var list = new ArrayList(1) { "<EOF>" };
@@ -147,7 +147,7 @@ internal class RecursiveDescentParser : Parser
                 ThrowParseException(FindUnion(pattern));
             }
 
-            return ParseAlternative(defaultAlt);
+            return ParseAlternative(defaultAlt!); // ThrowParseException never returns.
         }
         finally
         {
@@ -193,7 +193,7 @@ internal class RecursiveDescentParser : Parser
                 }
                 else
                 {
-                    child = ParsePattern(GetPattern(elem.Id));
+                    child = ParsePattern(GetPreparedPattern(elem.Id));
                     AddNode(node, child);
                 }
             }
@@ -206,7 +206,7 @@ internal class RecursiveDescentParser : Parser
 
     private bool IsNext(ProductionPattern pattern)
     {
-        LookAheadSet set = pattern.LookAhead;
+        LookAheadSet? set = pattern.LookAhead;
 
         if (set == null)
         {
@@ -220,7 +220,7 @@ internal class RecursiveDescentParser : Parser
 
     private bool IsNext(ProductionPatternAlternative alt)
     {
-        LookAheadSet set = alt.LookAhead;
+        LookAheadSet? set = alt.LookAhead;
 
         if (set == null)
         {
@@ -234,7 +234,7 @@ internal class RecursiveDescentParser : Parser
 
     private bool IsNext(ProductionPatternElement elem)
     {
-        LookAheadSet set = elem.LookAhead;
+        LookAheadSet? set = elem.LookAhead;
 
         if (set != null)
         {
@@ -246,7 +246,7 @@ internal class RecursiveDescentParser : Parser
         }
         else
         {
-            return IsNext(GetPattern(elem.Id));
+            return IsNext(GetPreparedPattern(elem.Id));
         }
     }
 
@@ -412,7 +412,7 @@ internal class RecursiveDescentParser : Parser
         ProductionPattern pattern,
         int length,
         CallStack stack,
-        LookAheadSet filter)
+        LookAheadSet? filter)
     {
         // Check for infinite loop
         if (stack.Contains(pattern.Name, length))
@@ -420,7 +420,7 @@ internal class RecursiveDescentParser : Parser
             throw new ParserCreationException(
                 ParserCreationException.ErrorType.INFINITE_LOOP,
                 pattern.Name,
-                (string)null);
+                null);
         }
 
         // Find pattern look-ahead
@@ -447,7 +447,7 @@ internal class RecursiveDescentParser : Parser
         int length,
         int pos,
         CallStack stack,
-        LookAheadSet filter)
+        LookAheadSet? filter)
     {
         LookAheadSet follow;
         // Check trivial cases
@@ -504,7 +504,7 @@ internal class RecursiveDescentParser : Parser
         ProductionPatternElement elem,
         int length,
         CallStack stack,
-        LookAheadSet filter)
+        LookAheadSet? filter)
     {
         // Find initial element look-ahead
         LookAheadSet first = FindLookAhead(
@@ -558,7 +558,7 @@ internal class RecursiveDescentParser : Parser
         int length,
         int dummy,
         CallStack stack,
-        LookAheadSet filter)
+        LookAheadSet? filter)
     {
         LookAheadSet result;
 
@@ -569,7 +569,7 @@ internal class RecursiveDescentParser : Parser
         }
         else
         {
-            ProductionPattern pattern = GetPattern(elem.Id);
+            ProductionPattern pattern = GetPreparedPattern(elem.Id);
             result = FindLookAhead(
                 pattern,
                 length,
@@ -591,10 +591,10 @@ internal class RecursiveDescentParser : Parser
         var result = new LookAheadSet(maxLength);
         for (int i = 0; i < pattern.Count; i++)
         {
-            LookAheadSet set1 = pattern[i].LookAhead;
+            LookAheadSet set1 = pattern[i].CalculatedLookAhead;
             for (int j = 0; j < i; j++)
             {
-                LookAheadSet set2 = pattern[j].LookAhead;
+                LookAheadSet set2 = pattern[j].CalculatedLookAhead;
                 result.AddAll(set1.CreateIntersection(set2));
             }
         }
@@ -630,7 +630,7 @@ internal class RecursiveDescentParser : Parser
 
         for (i = 0; i < pattern.Count; i++)
         {
-            result = pattern[i].LookAhead;
+            result = pattern[i].CalculatedLookAhead;
             if (result.GetMaxLength() > length)
             {
                 length = result.GetMaxLength();
@@ -640,7 +640,7 @@ internal class RecursiveDescentParser : Parser
         result = new LookAheadSet(length);
         for (i = 0; i < pattern.Count; i++)
         {
-            result.AddAll(pattern[i].LookAhead);
+            result.AddAll(pattern[i].CalculatedLookAhead);
         }
 
         return result;
@@ -675,7 +675,7 @@ internal class RecursiveDescentParser : Parser
 
     private void ThrowAmbiguityException(
         string pattern,
-        string location,
+        string? location,
         LookAheadSet set)
     {
         var list = new ArrayList();
@@ -697,8 +697,8 @@ internal class RecursiveDescentParser : Parser
 
     private class CallStack
     {
-        private readonly ArrayList _nameStack = new ArrayList();
-        private readonly ArrayList _valueStack = new ArrayList();
+        private readonly List<string> _nameStack = new List<string>();
+        private readonly List<int> _valueStack = new List<int>();
 
         public bool Contains(string name)
         {

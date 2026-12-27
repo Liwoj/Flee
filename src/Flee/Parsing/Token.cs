@@ -43,8 +43,8 @@ internal class Token : Node
     private readonly int _startColumn;
     private readonly int _endLine;
     private readonly int _endColumn;
-    private Token _previous = null;
-    private Token _next = null;
+    private Token? _previous = null;
+    private Token? _next = null;
 
     public Token(
         TokenPattern pattern,
@@ -87,7 +87,7 @@ internal class Token : Node
 
     internal TokenPattern Pattern => _pattern;
 
-    public Token Previous
+    public Token? Previous
     {
         get
         {
@@ -108,12 +108,12 @@ internal class Token : Node
         }
     }
 
-    public Token GetPreviousToken()
+    public Token? GetPreviousToken()
     {
         return Previous;
     }
 
-    public Token Next
+    public Token? Next
     {
         get
         {
@@ -134,7 +134,7 @@ internal class Token : Node
         }
     }
 
-    public Token GetNextToken()
+    public Token? GetNextToken()
     {
         return Next;
     }

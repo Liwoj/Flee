@@ -25,7 +25,6 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-using System.Collections;
 using System.Globalization;
 using System.Text;
 
@@ -109,7 +108,7 @@ internal class RegExp
 
     private Element ParseTerm()
     {
-        var list = new ArrayList();
+        var list = new List<Element>();
 
         list.Add(ParseFact());
         while (true)
@@ -510,15 +509,15 @@ internal class RegExp
         }
     }
 
-    private Element CombineElements(ArrayList list)
+    private Element CombineElements(List<Element> list)
     {
         Element elem;
         int i;
         // Concatenate string elements
-        var prev = (Element)list[0];
+        Element prev = list[0];
         for (i = 1; i < list.Count; i++)
         {
-            elem = (Element)list[i];
+            elem = list[i];
             if (prev is StringElement
                 && elem is StringElement)
             {
@@ -534,10 +533,10 @@ internal class RegExp
         }
 
         // Combine all remaining elements
-        elem = (Element)list[list.Count - 1];
+        elem = list[list.Count - 1];
         for (i = list.Count - 2; i >= 0; i--)
         {
-            prev = (Element)list[i];
+            prev = list[i];
             elem = new CombineElement(prev, elem);
         }
 

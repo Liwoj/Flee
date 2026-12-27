@@ -533,7 +533,7 @@ internal class LookAheadSet
             for (int i = 0; i < _tokens.Count; i++)
             {
                 int id = _tokens[i];
-                Token token = parser.PeekToken(i);
+                Token? token = parser.PeekToken(i);
                 if (token == null || token.Id != id)
                 {
                     return false;
@@ -553,7 +553,7 @@ internal class LookAheadSet
             for (int i = 0; i < length; i++)
             {
                 int id = _tokens[i];
-                Token token = parser.PeekToken(i);
+                Token? token = parser.PeekToken(i);
                 if (token == null || token.Id != id)
                 {
                     return false;
@@ -583,7 +583,7 @@ internal class LookAheadSet
                 for (int i = 0; i < _tokens.Count; i++)
                 {
                     int id = _tokens[i];
-                    string str = tokenizer.GetPatternDescription(id);
+                    string? str = tokenizer.GetPatternDescription(id);
                     if (i > 0)
                     {
                         buffer.Append(" ");

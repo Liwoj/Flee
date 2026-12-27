@@ -25,14 +25,13 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-using System.Collections;
 using System.Text;
 
 namespace Flee.Parsing;
 
 internal class ParserLogException : Exception
 {
-    private readonly ArrayList _errors = new ArrayList();
+    private readonly List<ParseException> _errors = new List<ParseException>();
 
     public ParserLogException()
     {
@@ -65,7 +64,7 @@ internal class ParserLogException : Exception
         return Count;
     }
 
-    public ParseException this[int index] => (ParseException)_errors[index];
+    public ParseException this[int index] => _errors[index];
 
     public ParseException GetError(int index)
     {

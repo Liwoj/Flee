@@ -37,8 +37,11 @@ namespace Flee.Parsing;
 
 internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 {
-    private IServiceProvider _myServices;
+    private IServiceProvider? _myServices;
     private readonly Regex _myEscapeRegex;
+
+    // ExpressionContext assigns services for each parse and resets them in finally.
+    private IServiceProvider Services => _myServices!;
 
     internal FleeExpressionAnalyzer()
     {
@@ -56,6 +59,10 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     {
         _myServices = null;
     }
+
+    // AddValue skips null, and AddValues only forwards values from child nodes.
+    // Keep the original IList indexing and casts, including their failure behavior.
+    private static object ChildValue(IList values, int index) => values[index]!;
 
     public override Node ExitExpression(Production node)
     {
@@ -129,7 +136,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
         IList childValues = GetChildValues(node);
 
         // Get last child
-        var childElement = (ExpressionElement)childValues[childValues.Count - 1];
+        var childElement = (ExpressionElement?)childValues[childValues.Count - 1];
 
         if (childValues.Count == 2)
         {
@@ -176,7 +183,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 
     private static bool IsDirectLiteral(Production negateNode)
     {
-        Node current = negateNode[negateNode.Count - 1];
+        Node? current = negateNode[negateNode.Count - 1];
         while (current is Production prod && prod.Count == 1)
         {
             if (prod.Id == (int)ExpressionConstants.EXPRESSION_GROUP)
@@ -193,7 +200,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     public override Node ExitMemberExpression(Production node)
     {
         IList childValues = GetChildValues(node);
-        object first = childValues[0];
+        object? first = childValues[0];
 
         if (childValues.Count == 1 && !(first is MemberElement))
         {
@@ -201,7 +208,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
         }
         else
         {
-            var list = new InvocationListElement(childValues, _myServices);
+            var list = new InvocationListElement(childValues, Services);
             node.AddValue(list);
         }
 
@@ -219,7 +226,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 
     public override Node ExitMemberAccessExpression(Production node)
     {
-        node.AddValue(node.GetChildAt(1).GetValue(0));
+        node.AddValue(node.GetExistingChild(1).GetValue(0));
         return node;
     }
 
@@ -233,9 +240,9 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     {
         IList childValues = GetChildValues(node);
         var op = new ConditionalElement(
-            (ExpressionElement)childValues[0],
-            (ExpressionElement)childValues[1],
-            (ExpressionElement)childValues[2]);
+            (ExpressionElement)ChildValue(childValues, 0),
+            (ExpressionElement)ChildValue(childValues, 1),
+            (ExpressionElement)ChildValue(childValues, 2));
         node.AddValue(op);
         return node;
     }
@@ -250,8 +257,8 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
             return node;
         }
 
-        var operand = (ExpressionElement)childValues[0];
-        object second = childValues[1];
+        var operand = (ExpressionElement)ChildValue(childValues, 0);
+        object second = ChildValue(childValues, 1);
         InElement op = second is IList list
             ? new InElement(operand, list)
             : new InElement(operand, (ExpressionElement)second);
@@ -263,7 +270,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     public override Node ExitInTargetExpression(Production node)
     {
         IList childValues = GetChildValues(node);
-        object first = childValues[0];
+        object? first = childValues[0];
 
         if (childValues.Count == 1 && !(first is MemberElement))
         {
@@ -271,7 +278,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
         }
         else
         {
-            var list = new InvocationListElement(childValues, _myServices);
+            var list = new InvocationListElement(childValues, Services);
             node.AddValue(list);
         }
 
@@ -288,13 +295,13 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     public override Node ExitCastExpression(Production node)
     {
         IList childValues = GetChildValues(node);
-        string[] destTypeParts = (string[])childValues[1];
-        bool isArray = (bool)childValues[2];
+        string[] destTypeParts = (string[])ChildValue(childValues, 1);
+        bool isArray = (bool)ChildValue(childValues, 2);
         var op = new CastElement(
-            (ExpressionElement)childValues[0],
+            (ExpressionElement)ChildValue(childValues, 0),
             destTypeParts,
             isArray,
-            _myServices);
+            Services);
         node.AddValue(op);
         return node;
     }
@@ -331,7 +338,8 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     public override Node ExitFieldPropertyExpression(Production node)
     {
         //string name = ((Token)node.GetChildAt(0))?.Image;
-        string name = node.GetChildAt(0).GetValue(0).ToString();
+        // ExitIdentifier stores the token image as the first value.
+        string name = node.GetExistingChild(0).GetValue(0)!.ToString()!;
         var elem = new IdentifierElement(name);
         node.AddValue(elem);
         return node;
@@ -340,7 +348,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     public override Node ExitFunctionCallExpression(Production node)
     {
         IList childValues = GetChildValues(node);
-        string name = (string)childValues[0];
+        string name = (string)ChildValue(childValues, 0);
         childValues.RemoveAt(0);
         var args = new ArgumentList(childValues);
         var funcCall = new FunctionCallElement(name, args);
@@ -380,7 +388,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
         if (childValues.Count == 2)
         {
             var element = new TElement();
-            element.SetChild((ExpressionElement)childValues[1]);
+            element.SetChild((ExpressionElement)ChildValue(childValues, 1));
             node.AddValue(element);
         }
         else
@@ -411,7 +419,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     public override Node ExitReal(Token node)
     {
         string image = node.Image;
-        LiteralElement element = RealLiteralElement.Create(image, _myServices);
+        LiteralElement element = RealLiteralElement.Create(image, Services);
 
         node.AddValue(element);
         return node;
@@ -419,14 +427,14 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 
     public override Node ExitInteger(Token node)
     {
-        LiteralElement element = IntegralLiteralElement.Create(node.Image, false, _myServices);
+        LiteralElement element = IntegralLiteralElement.Create(node.Image, false, Services);
         node.AddValue(element);
         return node;
     }
 
     public override Node ExitHexliteral(Token node)
     {
-        LiteralElement element = IntegralLiteralElement.Create(node.Image, true, _myServices);
+        LiteralElement element = IntegralLiteralElement.Create(node.Image, true, Services);
         node.AddValue(element);
         return node;
     }
@@ -466,7 +474,8 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 
     public override Node ExitDatetime(Token node)
     {
-        var context = (ExpressionContext)_myServices.GetService(typeof(ExpressionContext));
+        // Expression.AddServices registers the owning context before parsing.
+        var context = (ExpressionContext)Services.GetService(typeof(ExpressionContext))!;
         string image = node.Image.Substring(1, node.Image.Length - 2);
         var element = new DateTimeLiteralElement(image, context);
         node.AddValue(element);

@@ -26,7 +26,7 @@ namespace Flee.Parsing;
 
 internal class Automaton
 {
-    private object _value;
+    private object? _value;
     private readonly AutomatonTree _tree = new AutomatonTree();
 
     public Automaton()
@@ -41,7 +41,7 @@ internal class Automaton
         }
         else
         {
-            Automaton state = _tree.Find(str[0], caseInsensitive);
+            Automaton? state = _tree.Find(str[0], caseInsensitive);
             if (state == null)
             {
                 state = new Automaton();
@@ -55,10 +55,10 @@ internal class Automaton
         }
     }
 
-    public object MatchFrom(LookAheadReader input, int pos, bool caseInsensitive)
+    public object? MatchFrom(LookAheadReader input, int pos, bool caseInsensitive)
     {
-        object result = null;
-        Automaton state = null;
+        object? result = null;
+        Automaton? state = null;
         int c = 0;
 
         c = input.Peek(pos);
@@ -80,16 +80,17 @@ internal class Automaton
 // * to another. All transitions are linked to a single character.
 internal class AutomatonTree
 {
+    // Add initializes both branches and the state whenever the key is nonzero.
     private char _value;
-    private Automaton _state;
-    private AutomatonTree _left;
-    private AutomatonTree _right;
+    private Automaton? _state;
+    private AutomatonTree? _left;
+    private AutomatonTree? _right;
 
     public AutomatonTree()
     {
     }
 
-    public Automaton Find(char c, bool lowerCase)
+    public Automaton? Find(char c, bool lowerCase)
     {
         if (lowerCase)
         {
@@ -102,11 +103,11 @@ internal class AutomatonTree
         }
         else if (_value > c)
         {
-            return _left.Find(c, false);
+            return _left!.Find(c, false);
         }
         else
         {
-            return _right.Find(c, false);
+            return _right!.Find(c, false);
         }
     }
 
@@ -126,11 +127,11 @@ internal class AutomatonTree
         }
         else if (_value > c)
         {
-            _left.Add(c, false, state);
+            _left!.Add(c, false, state);
         }
         else
         {
-            _right.Add(c, false, state);
+            _right!.Add(c, false, state);
         }
     }
 }

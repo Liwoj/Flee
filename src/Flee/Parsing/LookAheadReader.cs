@@ -39,7 +39,7 @@ internal class LookAheadReader : TextReader
     private char[] _buffer = new char[StreamBlockSize];
     private int _pos;
     private int _length;
-    private TextReader _input = null;
+    private TextReader? _input = null;
     private int _line = 1;
     private int _column = 1;
 
@@ -95,7 +95,7 @@ internal class LookAheadReader : TextReader
         }
     }
 
-    public string ReadString(int len)
+    public string? ReadString(int len)
     {
         ReadAhead(len);
         if (_pos >= _length)
@@ -135,7 +135,7 @@ internal class LookAheadReader : TextReader
         }
     }
 
-    public string PeekString(int off, int len)
+    public string? PeekString(int off, int len)
     {
         ReadAhead(off + len + 1);
         if (_pos + off >= _length)
@@ -232,7 +232,7 @@ internal class LookAheadReader : TextReader
 
     private void EnsureBufferCapacity(int size)
     {
-        char[] newbuf = null;
+        char[] newbuf;
 
         if (_buffer.Length >= size)
         {

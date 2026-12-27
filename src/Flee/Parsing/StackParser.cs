@@ -47,7 +47,12 @@ internal class StackParser : Parser
         /**
          * pattern for this state
          */
-        internal ProductionPattern pattern;
+        internal readonly ProductionPattern pattern;
+
+        internal ParseState(ProductionPattern pattern)
+        {
+            this.pattern = pattern;
+        }
 
         /**
          * index of the alt pattern we are currently checking
@@ -67,7 +72,10 @@ internal class StackParser : Parser
         /**
          * The node for current state
          */
-        internal Node node;
+        internal Node? node;
+
+        // ParseAlternative creates the node before processing elements or pushing children.
+        internal Node CurrentNode => node!;
 
         /**
          * true if we already checked IsNext on the current pattern
@@ -141,9 +149,9 @@ internal class StackParser : Parser
 
     protected override Node ParseStart()
     {
-        Node node = ParsePatterns(GetStartPattern());
+        Node node = ParsePatterns(StartPattern);
 
-        Token token = PeekToken(0);
+        Token? token = PeekToken(0);
         if (token != null)
         {
             var list = new ArrayList(1) { "<EOF>" };
@@ -160,9 +168,8 @@ internal class StackParser : Parser
 
     private ParseState NewState(ProductionPattern pattern)
     {
-        return new ParseState()
+        return new ParseState(pattern)
         {
-            pattern = pattern,
             altindex = 0,
             elementindex = 0,
             tokenindex = 0,
@@ -183,12 +190,12 @@ internal class StackParser : Parser
         var _stack = new Stack<ParseState>();
         _stack.Push(NewState(start));
 
-        while (_stack.Count > 0)
+        while (true)
         {
             ParseState state = _stack.Peek();
             ProductionPattern pattern = state.pattern;
-            ProductionPatternAlternative defaultAlt = pattern.DefaultAlternative;
-            ProductionPattern nextpattern = null;
+            ProductionPatternAlternative? defaultAlt = pattern.DefaultAlternative;
+            ProductionPattern? nextpattern = null;
             while (state.altindex < pattern.Count)
             {
                 ProductionPatternAlternative alt = pattern[state.altindex];
@@ -215,7 +222,8 @@ internal class StackParser : Parser
                 else
                 {
                     state.validnext = true;
-                    nextpattern = ParseAlternative(state, defaultAlt);
+                    // A resumed default branch already matched on the previous pass.
+                    nextpattern = ParseAlternative(state, defaultAlt!);
                 }
             }
 
@@ -228,7 +236,7 @@ internal class StackParser : Parser
             else
             {
                 // if we have a node set, add it to the parent
-                Node child = state.node;
+                Node child = state.CurrentNode;
                 _stack.Pop();
                 if (_stack.Count == 0)
                 {
@@ -237,18 +245,15 @@ internal class StackParser : Parser
                 }
 
                 state = _stack.Peek();
-                AddNode((Production)state.node, child);
+                AddNode((Production)state.CurrentNode, child);
             }
         }
-
-        // should never get here, but must show we return something.
-        return null;
     }
 
     /**
      * return the pattern to push onto stack and process next.
      */
-    private ProductionPattern ParseAlternative(ParseState state, ProductionPatternAlternative alt)
+    private ProductionPattern? ParseAlternative(ParseState state, ProductionPatternAlternative alt)
     {
         if (state.node == null)
         {
@@ -261,7 +266,7 @@ internal class StackParser : Parser
         {
             try
             {
-                ProductionPattern pattern = ParseElement(state, alt[state.elementindex]);
+                ProductionPattern? pattern = ParseElement(state, alt[state.elementindex]);
                 if (pattern == null)
                 {
                     state.elementindex++;
@@ -282,7 +287,7 @@ internal class StackParser : Parser
         return null;
     }
 
-    private ProductionPattern ParseElement(
+    private ProductionPattern? ParseElement(
         ParseState state,
         ProductionPatternElement elem)
     {
@@ -295,14 +300,14 @@ internal class StackParser : Parser
                 {
                     child = NextToken(elem.Id);
                     EnterNode(child);
-                    AddNode((Production)state.node, ExitNode(child));
+                    AddNode((Production)state.CurrentNode, ExitNode(child));
                 }
                 else
                 {
                     // continue from next token when we return
                     state.tokenindex = i + 1;
                     // return to start processing the new pattern at this state
-                    return GetPattern(elem.Id);
+                    return GetPreparedPattern(elem.Id);
                     ;
                 }
             }
@@ -320,7 +325,7 @@ internal class StackParser : Parser
 
     private bool IsNext(ProductionPattern pattern)
     {
-        LookAheadSet set = pattern.LookAhead;
+        LookAheadSet? set = pattern.LookAhead;
 
         if (set == null)
         {
@@ -334,7 +339,7 @@ internal class StackParser : Parser
 
     private bool IsNext(ProductionPatternAlternative alt)
     {
-        LookAheadSet set = alt.LookAhead;
+        LookAheadSet? set = alt.LookAhead;
 
         if (set == null)
         {
@@ -348,7 +353,7 @@ internal class StackParser : Parser
 
     private bool IsNext(ProductionPatternElement elem)
     {
-        LookAheadSet set = elem.LookAhead;
+        LookAheadSet? set = elem.LookAhead;
 
         if (set != null)
         {
@@ -360,7 +365,7 @@ internal class StackParser : Parser
         }
         else
         {
-            return IsNext(GetPattern(elem.Id));
+            return IsNext(GetPreparedPattern(elem.Id));
         }
     }
 
@@ -526,7 +531,7 @@ internal class StackParser : Parser
         ProductionPattern pattern,
         int length,
         CallStack stack,
-        LookAheadSet filter)
+        LookAheadSet? filter)
     {
         // Check for infinite loop
         if (stack.Contains(pattern.Name, length))
@@ -534,7 +539,7 @@ internal class StackParser : Parser
             throw new ParserCreationException(
                 ParserCreationException.ErrorType.INFINITE_LOOP,
                 pattern.Name,
-                (string)null);
+                null);
         }
 
         // Find pattern look-ahead
@@ -561,7 +566,7 @@ internal class StackParser : Parser
         int length,
         int pos,
         CallStack stack,
-        LookAheadSet filter)
+        LookAheadSet? filter)
     {
         LookAheadSet follow;
         // Check trivial cases
@@ -618,7 +623,7 @@ internal class StackParser : Parser
         ProductionPatternElement elem,
         int length,
         CallStack stack,
-        LookAheadSet filter)
+        LookAheadSet? filter)
     {
         // Find initial element look-ahead
         LookAheadSet first = FindLookAhead(
@@ -672,7 +677,7 @@ internal class StackParser : Parser
         int length,
         int dummy,
         CallStack stack,
-        LookAheadSet filter)
+        LookAheadSet? filter)
     {
         LookAheadSet result;
 
@@ -683,7 +688,7 @@ internal class StackParser : Parser
         }
         else
         {
-            ProductionPattern pattern = GetPattern(elem.Id);
+            ProductionPattern pattern = GetPreparedPattern(elem.Id);
             result = FindLookAhead(
                 pattern,
                 length,
@@ -705,10 +710,10 @@ internal class StackParser : Parser
         var result = new LookAheadSet(maxLength);
         for (int i = 0; i < pattern.Count; i++)
         {
-            LookAheadSet set1 = pattern[i].LookAhead;
+            LookAheadSet set1 = pattern[i].CalculatedLookAhead;
             for (int j = 0; j < i; j++)
             {
-                LookAheadSet set2 = pattern[j].LookAhead;
+                LookAheadSet set2 = pattern[j].CalculatedLookAhead;
                 result.AddAll(set1.CreateIntersection(set2));
             }
         }
@@ -744,7 +749,7 @@ internal class StackParser : Parser
 
         for (i = 0; i < pattern.Count; i++)
         {
-            result = pattern[i].LookAhead;
+            result = pattern[i].CalculatedLookAhead;
             if (result.GetMaxLength() > length)
             {
                 length = result.GetMaxLength();
@@ -754,7 +759,7 @@ internal class StackParser : Parser
         result = new LookAheadSet(length);
         for (i = 0; i < pattern.Count; i++)
         {
-            result.AddAll(pattern[i].LookAhead);
+            result.AddAll(pattern[i].CalculatedLookAhead);
         }
 
         return result;
@@ -789,7 +794,7 @@ internal class StackParser : Parser
 
     private void ThrowAmbiguityException(
         string pattern,
-        string location,
+        string? location,
         LookAheadSet set)
     {
         var list = new ArrayList();
@@ -811,8 +816,8 @@ internal class StackParser : Parser
 
     private class CallStack
     {
-        private readonly ArrayList _nameStack = new ArrayList();
-        private readonly ArrayList _valueStack = new ArrayList();
+        private readonly List<string> _nameStack = new List<string>();
+        private readonly List<int> _valueStack = new List<int>();
 
         public bool Contains(string name)
         {

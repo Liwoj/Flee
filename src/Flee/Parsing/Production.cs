@@ -25,7 +25,6 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-using System.Collections;
 
 namespace Flee.Parsing;
 
@@ -38,12 +37,12 @@ namespace Flee.Parsing;
 internal class Production : Node
 {
     private readonly ProductionPattern _pattern;
-    private readonly ArrayList _children;
+    private readonly List<Node> _children;
 
     public Production(ProductionPattern pattern)
     {
         _pattern = pattern;
-        _children = new ArrayList();
+        _children = new List<Node>();
     }
 
     public override int Id => _pattern.Id;
@@ -52,7 +51,7 @@ internal class Production : Node
 
     public override int Count => _children.Count;
 
-    public override Node this[int index]
+    public override Node? this[int index]
     {
         get
         {
@@ -62,12 +61,12 @@ internal class Production : Node
             }
             else
             {
-                return (Node)_children[index];
+                return _children[index];
             }
         }
     }
 
-    public void AddChild(Node child)
+    public void AddChild(Node? child)
     {
         if (child != null)
         {

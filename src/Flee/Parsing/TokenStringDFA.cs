@@ -38,7 +38,7 @@ namespace Flee.Parsing;
  */
 internal class TokenStringDFA
 {
-    private readonly DFAState[] _ascii = new DFAState[128];
+    private readonly DFAState?[] _ascii = new DFAState[128];
     private readonly DFAState _nonAscii = new DFAState();
 
     public TokenStringDFA()
@@ -47,7 +47,7 @@ internal class TokenStringDFA
 
     public void AddMatch(string str, bool caseInsensitive, TokenPattern value)
     {
-        DFAState state;
+        DFAState? state;
         char c = str[0];
         int start = 0;
 
@@ -73,7 +73,7 @@ internal class TokenStringDFA
 
         for (int i = start; i < str.Length; i++)
         {
-            DFAState next = state.Tree.Find(str[i], caseInsensitive);
+            DFAState? next = state.Tree.Find(str[i], caseInsensitive);
             if (next == null)
             {
                 next = new DFAState();
@@ -86,10 +86,10 @@ internal class TokenStringDFA
         state.Value = value;
     }
 
-    public TokenPattern Match(ReaderBuffer buffer, bool caseInsensitive)
+    public TokenPattern? Match(ReaderBuffer buffer, bool caseInsensitive)
     {
-        TokenPattern result = null;
-        DFAState state;
+        TokenPattern? result = null;
+        DFAState? state;
         int pos = 0;
 
         int c = buffer.Peek(0);
@@ -146,17 +146,17 @@ internal class TokenStringDFA
 
         for (int i = 0; i < _ascii.Length; i++)
         {
-            if (_ascii[i] != null)
+            if (_ascii[i] is DFAState state)
             {
                 buffer.Append((char)i);
-                if (_ascii[i].Value != null)
+                if (state.Value != null)
                 {
                     buffer.Append(": ");
-                    buffer.Append(_ascii[i].Value);
+                    buffer.Append(state.Value);
                     buffer.Append("\n");
                 }
 
-                _ascii[i].Tree.PrintTo(buffer, " ");
+                state.Tree.PrintTo(buffer, " ");
             }
         }
 
@@ -167,23 +167,24 @@ internal class TokenStringDFA
 
 internal class DFAState
 {
-    internal TokenPattern Value;
+    internal TokenPattern? Value;
 
     internal TransitionTree Tree = new TransitionTree();
 }
 
 internal class TransitionTree
 {
+    // Add initializes both branches and the state whenever the key is nonzero.
     private char _value = '\0';
-    private DFAState _state;
-    private TransitionTree _left;
-    private TransitionTree _right;
+    private DFAState? _state;
+    private TransitionTree? _left;
+    private TransitionTree? _right;
 
     public TransitionTree()
     {
     }
 
-    public DFAState Find(char c, bool lowerCase)
+    public DFAState? Find(char c, bool lowerCase)
     {
         if (lowerCase)
         {
@@ -196,11 +197,11 @@ internal class TransitionTree
         }
         else if (_value > c)
         {
-            return _left.Find(c, false);
+            return _left!.Find(c, false);
         }
         else
         {
-            return _right.Find(c, false);
+            return _right!.Find(c, false);
         }
     }
 
@@ -220,11 +221,11 @@ internal class TransitionTree
         }
         else if (_value > c)
         {
-            _left.Add(c, false, state);
+            _left!.Add(c, false, state);
         }
         else
         {
-            _right.Add(c, false, state);
+            _right!.Add(c, false, state);
         }
     }
 
@@ -239,7 +240,7 @@ internal class TransitionTree
             }
 
             buffer.Append(_value);
-            if (_state.Value != null)
+            if (_state!.Value != null)
             {
                 buffer.Append(": ");
                 buffer.Append(_state.Value);

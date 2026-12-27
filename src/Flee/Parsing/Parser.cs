@@ -36,9 +36,9 @@ internal abstract class Parser
     private bool _initialized;
     private readonly Tokenizer _tokenizer;
     private Analyzer _analyzer;
-    private readonly ArrayList _patterns = new ArrayList();
+    private readonly List<ProductionPattern> _patterns = new List<ProductionPattern>();
     private readonly Hashtable _patternIds = new Hashtable();
-    private readonly ArrayList _tokens = new ArrayList();
+    private readonly List<Token> _tokens = new List<Token>();
     private ParserLogException _errorLog = new ParserLogException();
     private int _errorRecovery = -1;
 
@@ -56,7 +56,7 @@ internal abstract class Parser
     /// </summary>
     /// <param name="input"></param>
     /// <param name="analyzer"></param>
-    internal Parser(TextReader input, Analyzer analyzer)
+    internal Parser(TextReader input, Analyzer? analyzer)
     {
         _tokenizer = NewTokenizer(input);
         _analyzer = analyzer ?? NewAnalyzer();
@@ -72,7 +72,7 @@ internal abstract class Parser
     {
     }
 
-    internal Parser(Tokenizer tokenizer, Analyzer analyzer)
+    internal Parser(Tokenizer tokenizer, Analyzer? analyzer)
     {
         _tokenizer = tokenizer;
         _analyzer = analyzer ?? NewAnalyzer();
@@ -147,7 +147,7 @@ internal abstract class Parser
 
         for (int i = 0; i < _patterns.Count; i++)
         {
-            CheckPattern((ProductionPattern)_patterns[i]);
+            CheckPattern(_patterns[i]);
         }
 
         SetInitialized(true);
@@ -200,7 +200,7 @@ internal abstract class Parser
 
     public Node Parse()
     {
-        Node root = null;
+        Node? root = null;
 
         // Initialize parser
         if (!_initialized)
@@ -228,7 +228,8 @@ internal abstract class Parser
             throw _errorLog;
         }
 
-        return root;
+        // A failed ParseStart always leaves an error in the log above.
+        return root!;
     }
 
     protected abstract Node ParseStart();
@@ -251,12 +252,18 @@ internal abstract class Parser
         }
     }
 
-    internal ProductionPattern GetPattern(int id)
+    internal ProductionPattern? GetPattern(int id)
     {
-        return (ProductionPattern)_patternIds[id];
+        return (ProductionPattern?)_patternIds[id];
     }
 
-    internal ProductionPattern GetStartPattern()
+    // Prepare checks every production reference before look-ahead and parsing.
+    internal ProductionPattern GetPreparedPattern(int id) => GetPattern(id)!;
+
+    // Prepare rejects grammars without a start pattern.
+    internal ProductionPattern StartPattern => GetStartPattern()!;
+
+    internal ProductionPattern? GetStartPattern()
     {
         if (_patterns.Count <= 0)
         {
@@ -264,7 +271,7 @@ internal abstract class Parser
         }
         else
         {
-            return (ProductionPattern)_patterns[0];
+            return _patterns[0];
         }
     }
 
@@ -319,14 +326,15 @@ internal abstract class Parser
         {
             for (int i = 0; i < child.Count; i++)
             {
-                AddNode(node, child[i]);
+                AddNode(node, child.GetExistingChild(i));
             }
         }
         else
         {
             try
             {
-                _analyzer.Child(node, child);
+                // Both parser implementations supply a parsed token or production.
+                _analyzer.Child(node, child!);
             }
             catch (ParseException e)
             {
@@ -337,7 +345,7 @@ internal abstract class Parser
 
     internal Token NextToken()
     {
-        Token token = PeekToken(0);
+        Token? token = PeekToken(0);
 
         if (token != null)
         {
@@ -379,13 +387,13 @@ internal abstract class Parser
         }
     }
 
-    internal Token PeekToken(int steps)
+    internal Token? PeekToken(int steps)
     {
         while (steps >= _tokens.Count)
         {
             try
             {
-                Token token = _tokenizer.Next();
+                Token? token = _tokenizer.Next();
                 if (token == null)
                 {
                     return null;
@@ -401,7 +409,7 @@ internal abstract class Parser
             }
         }
 
-        return (Token)_tokens[steps];
+        return _tokens[steps];
     }
 
     public override string ToString()
@@ -410,7 +418,7 @@ internal abstract class Parser
 
         for (int i = 0; i < _patterns.Count; i++)
         {
-            buffer.Append(ToString((ProductionPattern)_patterns[i]));
+            buffer.Append(ToString(_patterns[i]));
             buffer.Append("\n");
         }
 
@@ -447,7 +455,7 @@ internal abstract class Parser
 
         for (i = 0; i < prod.Count; i++)
         {
-            LookAheadSet set = prod[i].LookAhead;
+            LookAheadSet set = prod[i].CalculatedLookAhead;
             if (set.GetMaxLength() > 1)
             {
                 buffer.Append("Using ");
@@ -497,7 +505,7 @@ internal abstract class Parser
         }
         else
         {
-            buffer.Append(GetPattern(elem.Id).Name);
+            buffer.Append(GetPreparedPattern(elem.Id).Name);
         }
 
         if (min == 0 && max == 1)
@@ -524,7 +532,7 @@ internal abstract class Parser
         return buffer.ToString();
     }
 
-    internal string GetTokenDescription(int token)
+    internal string? GetTokenDescription(int token)
     {
         if (_tokenizer == null)
         {
