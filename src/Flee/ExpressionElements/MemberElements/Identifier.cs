@@ -35,7 +35,7 @@ using Flee.Resources;
 
 namespace Flee.ExpressionElements.MemberElements;
 
-[Obsolete("Represents an identifier")]
+/// <summary>Represents an identifier in an expression.</summary>
 internal class IdentifierElement : MemberElement
 {
     private FieldInfo _myField;

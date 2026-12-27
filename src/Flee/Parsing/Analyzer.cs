@@ -29,7 +29,7 @@ using System.Collections;
 
 namespace Flee.Parsing;
 
-[Obsolete("Creates a new parse tree analyzer.")]
+/// <summary>Provides callbacks for analyzing parse tree nodes.</summary>
 internal class Analyzer
 {
     public Analyzer()

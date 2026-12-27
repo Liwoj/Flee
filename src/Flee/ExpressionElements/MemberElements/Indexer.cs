@@ -28,7 +28,7 @@ using Flee.Resources;
 
 namespace Flee.ExpressionElements.MemberElements;
 
-[Obsolete("Element representing an array index")]
+/// <summary>Represents access to an array element or an indexer.</summary>
 internal class IndexerElement : MemberElement
 {
     private ExpressionElement _myIndexerElement;

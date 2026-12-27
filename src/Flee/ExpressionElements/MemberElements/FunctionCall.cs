@@ -30,7 +30,7 @@ using Flee.Resources;
 
 namespace Flee.ExpressionElements.MemberElements;
 
-[Obsolete("Represents a function call")]
+/// <summary>Represents a function call in an expression.</summary>
 internal class FunctionCallElement : MemberElement
 {
     private readonly ArgumentList _myArguments;

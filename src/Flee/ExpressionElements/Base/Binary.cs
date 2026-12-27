@@ -29,7 +29,7 @@ using Flee.Resources;
 
 namespace Flee.ExpressionElements.Base;
 
-[Obsolete("Base class for expression elements that operate on two child elements")]
+/// <summary>Provides the base for expressions with two operands.</summary>
 internal abstract class BinaryExpressionElement : ExpressionElement
 {
     protected ExpressionElement MyLeftChild;
