@@ -26,6 +26,7 @@
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
 using System.Collections;
+using System.Collections.Generic;
 using System.Text;
 
 namespace Flee.Parsing;
@@ -44,7 +45,7 @@ namespace Flee.Parsing;
  */
 internal class LookAheadSet
 {
-    private readonly ArrayList _elements = new ArrayList();
+    private readonly List<Sequence> _elements = new();
     private readonly int _maxLength;
 
     public LookAheadSet(int maxLength)
@@ -69,7 +70,7 @@ internal class LookAheadSet
 
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq = (Sequence)_elements[i];
+            Sequence seq = _elements[i];
             if (min < 0 || seq.Length() < min)
             {
                 min = seq.Length();
@@ -84,7 +85,7 @@ internal class LookAheadSet
         int max = 0;
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq = (Sequence)_elements[i];
+            Sequence seq = _elements[i];
             if (seq.Length() > max)
             {
                 max = seq.Length();
@@ -96,22 +97,17 @@ internal class LookAheadSet
 
     public int[] GetInitialTokens()
     {
-        var list = new ArrayList();
-        int i;
-        for (i = 0; i < _elements.Count; i++)
+        var list = new List<int>();
+        for (int i = 0; i < _elements.Count; i++)
         {
-            object token = ((Sequence)_elements[i]).GetToken(0);
-            if (token != null && !list.Contains(token))
+            if (_elements[i].GetToken(0) is int token && !list.Contains(token))
             {
                 list.Add(token);
             }
         }
 
         int[] result = new int[list.Count];
-        for (i = 0; i < list.Count; i++)
-        {
-            result[i] = (int)list[i];
-        }
+        list.CopyTo(result);
 
         return result;
     }
@@ -120,7 +116,7 @@ internal class LookAheadSet
     {
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq = (Sequence)_elements[i];
+            Sequence seq = _elements[i];
             if (seq.IsRepetitive())
             {
                 return true;
@@ -134,7 +130,7 @@ internal class LookAheadSet
     {
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq = (Sequence)_elements[i];
+            Sequence seq = _elements[i];
             if (seq.IsNext(parser))
             {
                 return true;
@@ -148,7 +144,7 @@ internal class LookAheadSet
     {
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq = (Sequence)_elements[i];
+            Sequence seq = _elements[i];
             if (seq.IsNext(parser, length))
             {
                 return true;
@@ -162,7 +158,7 @@ internal class LookAheadSet
     {
         for (int i = 0; i < _elements.Count; i++)
         {
-            if (set.IsOverlap((Sequence)_elements[i]))
+            if (set.IsOverlap(_elements[i]))
             {
                 return true;
             }
@@ -175,7 +171,7 @@ internal class LookAheadSet
     {
         for (int i = 0; i < _elements.Count; i++)
         {
-            var elem = (Sequence)_elements[i];
+            Sequence elem = _elements[i];
             if (seq.StartsWith(elem) || elem.StartsWith(seq))
             {
                 return true;
@@ -194,7 +190,7 @@ internal class LookAheadSet
     {
         for (int i = 0; i < _elements.Count; i++)
         {
-            if (set.Contains((Sequence)_elements[i]))
+            if (set.Contains(_elements[i]))
             {
                 return true;
             }
@@ -203,13 +199,13 @@ internal class LookAheadSet
         return false;
     }
 
-    private Sequence FindSequence(Sequence elem)
+    private Sequence? FindSequence(Sequence elem)
     {
         for (int i = 0; i < _elements.Count; i++)
         {
             if (_elements[i].Equals(elem))
             {
-                return (Sequence)_elements[i];
+                return _elements[i];
             }
         }
 
@@ -238,7 +234,7 @@ internal class LookAheadSet
     {
         for (int i = 0; i < set._elements.Count; i++)
         {
-            Add((Sequence)set._elements[i]);
+            Add(set._elements[i]);
         }
     }
 
@@ -256,7 +252,7 @@ internal class LookAheadSet
     {
         for (int i = 0; i < set._elements.Count; i++)
         {
-            Remove((Sequence)set._elements[i]);
+            Remove(set._elements[i]);
         }
     }
 
@@ -265,9 +261,8 @@ internal class LookAheadSet
         var result = new LookAheadSet(_maxLength - 1);
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq = (Sequence)_elements[i];
-            object value = seq.GetToken(0);
-            if (value != null && token == (int)value)
+            Sequence seq = _elements[i];
+            if (seq.GetToken(0) == token)
             {
                 result.Add(seq.Subsequence(1));
             }
@@ -281,7 +276,7 @@ internal class LookAheadSet
         var result = new LookAheadSet(_maxLength);
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq1 = (Sequence)_elements[i];
+            Sequence seq1 = _elements[i];
             Sequence? seq2 = set.FindSequence(seq1);
             if (seq2 != null && seq1.IsRepetitive())
             {
@@ -313,7 +308,7 @@ internal class LookAheadSet
         // Create combinations
         for (int i = 0; i < _elements.Count; i++)
         {
-            var first = (Sequence)_elements[i];
+            Sequence first = _elements[i];
             if (first.Length() >= _maxLength)
             {
                 result.Add(first);
@@ -326,7 +321,7 @@ internal class LookAheadSet
             {
                 for (int j = 0; j < set._elements.Count; j++)
                 {
-                    var second = (Sequence)set._elements[j];
+                    Sequence second = set._elements[j];
                     result.Add(first.Concat(_maxLength, second));
                 }
             }
@@ -341,7 +336,7 @@ internal class LookAheadSet
 
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq = (Sequence)_elements[i];
+            Sequence seq = _elements[i];
             if (set.IsOverlap(seq))
             {
                 result.Add(seq);
@@ -364,10 +359,10 @@ internal class LookAheadSet
         // Create combinations
         for (int i = 0; i < _elements.Count; i++)
         {
-            var first = (Sequence)_elements[i];
+            Sequence first = _elements[i];
             for (int j = 0; j < set._elements.Count; j++)
             {
-                var second = (Sequence)set._elements[j];
+                Sequence second = set._elements[j];
                 if (first.StartsWith(second))
                 {
                     result.Add(first.Subsequence(second.Length()));
@@ -384,7 +379,7 @@ internal class LookAheadSet
 
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq = (Sequence)_elements[i];
+            Sequence seq = _elements[i];
             if (seq.IsRepetitive())
             {
                 result.Add(seq);
@@ -403,14 +398,14 @@ internal class LookAheadSet
         return ToString(null);
     }
 
-    public string ToString(Tokenizer tokenizer)
+    public string ToString(Tokenizer? tokenizer)
     {
         var buffer = new StringBuilder();
 
         buffer.Append("{");
         for (int i = 0; i < _elements.Count; i++)
         {
-            var seq = (Sequence)_elements[i];
+            Sequence seq = _elements[i];
             buffer.Append("\n  ");
             buffer.Append(seq.ToString(tokenizer));
         }
@@ -422,25 +417,25 @@ internal class LookAheadSet
     private class Sequence
     {
         private bool _repeat;
-        private readonly ArrayList _tokens;
+        private readonly List<int> _tokens;
 
         public Sequence()
         {
             _repeat = false;
-            _tokens = new ArrayList(0);
+            _tokens = new List<int>(0);
         }
 
         public Sequence(bool repeat, int token)
         {
             _repeat = false;
-            _tokens = new ArrayList(1);
+            _tokens = new List<int>(1);
             _tokens.Add(token);
         }
 
         public Sequence(int length, Sequence seq)
         {
             _repeat = seq._repeat;
-            _tokens = new ArrayList(length);
+            _tokens = new List<int>(length);
             if (seq.Length() < length)
             {
                 length = seq.Length();
@@ -463,7 +458,7 @@ internal class LookAheadSet
             return _tokens.Count;
         }
 
-        public object GetToken(int pos)
+        public int? GetToken(int pos)
         {
             if (pos >= 0 && pos < _tokens.Count)
             {
@@ -475,7 +470,7 @@ internal class LookAheadSet
             }
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
             if (obj is Sequence)
             {
@@ -537,7 +532,7 @@ internal class LookAheadSet
         {
             for (int i = 0; i < _tokens.Count; i++)
             {
-                int id = (int)_tokens[i];
+                int id = _tokens[i];
                 Token token = parser.PeekToken(i);
                 if (token == null || token.Id != id)
                 {
@@ -557,7 +552,7 @@ internal class LookAheadSet
 
             for (int i = 0; i < length; i++)
             {
-                int id = (int)_tokens[i];
+                int id = _tokens[i];
                 Token token = parser.PeekToken(i);
                 if (token == null || token.Id != id)
                 {
@@ -573,20 +568,21 @@ internal class LookAheadSet
             return ToString(null);
         }
 
-        public string ToString(Tokenizer tokenizer)
+        public string ToString(Tokenizer? tokenizer)
         {
             var buffer = new StringBuilder();
 
             if (tokenizer == null)
             {
-                buffer.Append(_tokens.ToString());
+                // Preserve the original ArrayList.ToString() output when no tokenizer is available.
+                buffer.Append(typeof(ArrayList).FullName);
             }
             else
             {
                 buffer.Append("[");
                 for (int i = 0; i < _tokens.Count; i++)
                 {
-                    int id = (int)_tokens[i];
+                    int id = _tokens[i];
                     string str = tokenizer.GetPatternDescription(id);
                     if (i > 0)
                     {
