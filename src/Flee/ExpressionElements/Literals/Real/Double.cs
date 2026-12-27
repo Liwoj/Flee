@@ -54,7 +54,7 @@ internal class DoubleLiteralElement : RealLiteralElement
 
             return new DoubleLiteralElement(value);
         }
-        catch (OverflowException ex)
+        catch (OverflowException)
         {
             element.OnParseOverflow(image);
             return null;

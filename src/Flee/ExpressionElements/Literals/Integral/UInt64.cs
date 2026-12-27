@@ -39,7 +39,7 @@ internal class UInt64LiteralElement : IntegralLiteralElement
             _myValue = ulong.Parse(image, ns);
             CanNegateToInt64MinValue = allowInt64MinValueNegation && _myValue == Int64MinMagnitude;
         }
-        catch (OverflowException ex)
+        catch (OverflowException)
         {
             base.OnParseOverflow(image);
         }
