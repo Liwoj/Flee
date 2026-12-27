@@ -690,17 +690,17 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         return true;
     }
 
-    public int CompareTo(CustomMethodInfo other)
+    public int CompareTo(CustomMethodInfo? other)
     {
-        return _myScore.CompareTo(other._myScore);
+        return other is null ? 1 : _myScore.CompareTo(other._myScore);
     }
 
-    private bool Equals1(CustomMethodInfo other)
+    private bool Equals1(CustomMethodInfo? other)
     {
-        return _myScore == other._myScore;
+        return other is not null && _myScore == other._myScore;
     }
 
-    bool System.IEquatable<CustomMethodInfo>.Equals(CustomMethodInfo other)
+    bool System.IEquatable<CustomMethodInfo>.Equals(CustomMethodInfo? other)
     {
         return Equals1(other);
     }
