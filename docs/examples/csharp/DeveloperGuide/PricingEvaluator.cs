@@ -24,14 +24,18 @@ public sealed class PricingEvaluator
     internal IGenericExpression<decimal> GetOrCompile(PricingRule rule)
     {
         if (cache.TryGetValue(rule.Id, out var entry) && entry.Rule == rule)
+        {
             return entry.Expression;
+        }
 
         var context = Configuration.CreatePricingContext();
         var expression = context.CompileGeneric<decimal>(rule.Formula);
 
         // A failed compilation leaves the previous entry intact.
         if (entry is null && cache.Count >= Capacity)
+        {
             cache.Clear();
+        }
 
         cache[rule.Id] = new Entry(rule, expression);
         return expression;

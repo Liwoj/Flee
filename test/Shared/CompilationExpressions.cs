@@ -1,13 +1,13 @@
-namespace Flee.Shared
-{
-    internal static class CompilationExpressions
-    {
-        public const string Small = "(4 ^ 3.4 * 18 - VAR1) * (14 / 3) + VAR2";
-        public const string ShortBranch = "if(flag, a+a+a+a+a+a+a+a+a+a, c)";
-        public const string LongBranch = "if(flag, a+a+a+a+a+a+a+a+a+a+a, c)";
+namespace Flee.Shared;
 
-        // Keep the original large membership expression as a fixed input for both suites.
-        public const string Large = @"
+internal static class CompilationExpressions
+{
+    public const string Small = "(4 ^ 3.4 * 18 - VAR1) * (14 / 3) + VAR2";
+    public const string ShortBranch = "if(flag, a+a+a+a+a+a+a+a+a+a, c)";
+    public const string LongBranch = "if(flag, a+a+a+a+a+a+a+a+a+a+a, c)";
+
+    // Keep the original large membership expression as a fixed input for both suites.
+    public const string Large = @"
 (
     NOT
     (
@@ -544,5 +544,4 @@ AND NOT
     OR ( 492 In (VAR29))
     OR ( 492 In (VAR30))
 )";
-    }
 }

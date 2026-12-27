@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/Integral/Int64.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/Integral/Int64.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -21,66 +21,68 @@
 
 using System.Globalization;
 using Flee.ExpressionElements.Base.Literals;
-
 using Flee.InternalTypes;
 
-namespace Flee.ExpressionElements.Literals.Integral
+namespace Flee.ExpressionElements.Literals.Integral;
+
+internal class Int64LiteralElement : IntegralLiteralElement
 {
-    internal class Int64LiteralElement : IntegralLiteralElement
+    private long _myValue;
+
+    public Int64LiteralElement(long value)
     {
-        private Int64 _myValue;
+        _myValue = value;
+    }
 
-        public Int64LiteralElement(Int64 value)
+    public static Int64LiteralElement TryCreate(string image, bool isHex)
+    {
+        if (isHex == true)
         {
-            _myValue = value;
-        }
+            long value = default(long);
 
-        public static Int64LiteralElement TryCreate(string image, bool isHex)
-        {
-            if (isHex == true)
+            if (long.TryParse(
+                    image,
+                    NumberStyles.AllowHexSpecifier,
+                    null,
+                    out value) == false)
             {
-                Int64 value = default(Int64);
-
-                if (Int64.TryParse(image, NumberStyles.AllowHexSpecifier, null, out value) == false)
-                {
-                    return null;
-                }
-                else if (value >= 0 & value <= Int64.MaxValue)
-                {
-                    return new Int64LiteralElement(value);
-                }
-                else
-                {
-                    return null;
-                }
+                return null;
+            }
+            else if (value >= 0 & value <= long.MaxValue)
+            {
+                return new Int64LiteralElement(value);
             }
             else
             {
-                Int64 value = default(Int64);
-
-                if (Int64.TryParse(image, out value) == true)
-                {
-                    return new Int64LiteralElement(value);
-                }
-                else
-                {
-                    return null;
-                }
+                return null;
             }
         }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+        else
         {
-            EmitLoad(_myValue, ilg);
+            long value = default(long);
+
+            if (long.TryParse(image, out value) == true)
+            {
+                return new Int64LiteralElement(value);
+            }
+            else
+            {
+                return null;
+            }
         }
-
-        public void Negate()
-        {
-            _myValue = -_myValue;
-        }
-
-        public override System.Type ResultType => typeof(Int64);
-
-        public long Value => _myValue;
     }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        EmitLoad(_myValue, ilg);
+    }
+
+    public void Negate()
+    {
+        _myValue = -_myValue;
+    }
+
+    public override System.Type ResultType => typeof(long);
+
+    public long Value => _myValue;
 }

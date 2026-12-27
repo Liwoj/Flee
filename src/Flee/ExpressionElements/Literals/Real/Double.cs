@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/Real/Double.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/Real/Double.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -24,48 +24,47 @@ using Flee.ExpressionElements.Base.Literals;
 using Flee.InternalTypes;
 using Flee.PublicTypes;
 
+namespace Flee.ExpressionElements.Literals.Real;
 
-namespace Flee.ExpressionElements.Literals.Real
+internal class DoubleLiteralElement : RealLiteralElement
 {
-    internal class DoubleLiteralElement : RealLiteralElement
+    private readonly double _myValue;
+
+    private DoubleLiteralElement()
     {
-        private readonly double _myValue;
+    }
 
-        private DoubleLiteralElement()
+    public DoubleLiteralElement(double value)
+    {
+        _myValue = value;
+    }
+
+    public static DoubleLiteralElement Parse(string image, IServiceProvider services)
+    {
+        var options = (ExpressionParserOptions)services.GetService(typeof(ExpressionParserOptions));
+        var element = new DoubleLiteralElement();
+
+        try
         {
-        }
-
-        public DoubleLiteralElement(double value)
-        {
-            _myValue = value;
-        }
-
-        public static DoubleLiteralElement Parse(string image, IServiceProvider services)
-        {
-            ExpressionParserOptions options = (ExpressionParserOptions)services.GetService(typeof(ExpressionParserOptions));
-            DoubleLiteralElement element = new DoubleLiteralElement();
-
-            try
-            {
-                double value = options.ParseDouble(image);
-                if (double.IsInfinity(value))
-                {
-                    element.OnParseOverflow(image);
-                }
-                return new DoubleLiteralElement(value);
-            }
-            catch (OverflowException ex)
+            double value = options.ParseDouble(image);
+            if (double.IsInfinity(value))
             {
                 element.OnParseOverflow(image);
-                return null;
             }
-        }
 
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+            return new DoubleLiteralElement(value);
+        }
+        catch (OverflowException ex)
         {
-            ilg.Emit(OpCodes.Ldc_R8, _myValue);
+            element.OnParseOverflow(image);
+            return null;
         }
-
-        public override System.Type ResultType => typeof(double);
     }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        ilg.Emit(OpCodes.Ldc_R8, _myValue);
+    }
+
+    public override System.Type ResultType => typeof(double);
 }

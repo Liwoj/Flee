@@ -1,4 +1,4 @@
-﻿// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
+// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
 /*
  * Element.cs
  *
@@ -25,22 +25,22 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-namespace Flee.Parsing
-{
-    /**
-     * A regular expression element. This is the common base class for
-     * all regular expression elements, i.e. the parts of the regular
-     * expression.
-     */
-    internal abstract class Element : ICloneable
-    {
-        public abstract object Clone();
+namespace Flee.Parsing;
 
-        public abstract int Match(Matcher m,
-                                  ReaderBuffer buffer,
-                                  int start,
-                                  int skip);
-       
-        public abstract void PrintTo(TextWriter output, string indent);
-    }
+/**
+ * A regular expression element. This is the common base class for
+ * all regular expression elements, i.e. the parts of the regular
+ * expression.
+ */
+internal abstract class Element : ICloneable
+{
+    public abstract object Clone();
+
+    public abstract int Match(
+        Matcher m,
+        ReaderBuffer buffer,
+        int start,
+        int skip);
+
+    public abstract void PrintTo(TextWriter output, string indent);
 }

@@ -19,7 +19,10 @@ public static class OrderFunctions
     {
         int total = 0;
         foreach (int value in values)
+        {
             total += value;
+        }
+
         return total;
     }
 }

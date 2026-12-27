@@ -1,4 +1,4 @@
-﻿// Original Grammatica notice for the code adapted in Flee.
+// Original Grammatica notice for the code adapted in Flee.
 /*
  * Automaton.cs
  *
@@ -22,114 +22,115 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-namespace Flee.Parsing
+namespace Flee.Parsing;
+
+internal class Automaton
 {
-    internal class Automaton
+    private object _value;
+    private readonly AutomatonTree _tree = new AutomatonTree();
+
+    public Automaton()
     {
-        private object _value;
-        private readonly AutomatonTree _tree = new AutomatonTree();
+    }
 
-        public Automaton()
+    public void AddMatch(string str, bool caseInsensitive, object value)
+    {
+        if (str.Length == 0)
         {
+            _value = value;
         }
-
-        public void AddMatch(string str, bool caseInsensitive, object value)
+        else
         {
-            if (str.Length == 0)
+            Automaton state = _tree.Find(str[0], caseInsensitive);
+            if (state == null)
             {
-                this._value = value;
+                state = new Automaton();
+                state.AddMatch(str.Substring(1), caseInsensitive, value);
+                _tree.Add(str[0], caseInsensitive, state);
             }
             else
             {
-                var state = _tree.Find(str[0], caseInsensitive);
-                if (state == null)
-                {
-                    state = new Automaton();
-                    state.AddMatch(str.Substring(1), caseInsensitive, value);
-                    _tree.Add(str[0], caseInsensitive, state);
-                }
-                else
-                {
-                    state.AddMatch(str.Substring(1), caseInsensitive, value);
-                }
+                state.AddMatch(str.Substring(1), caseInsensitive, value);
             }
-        }
-
-        public object MatchFrom(LookAheadReader input, int pos, bool caseInsensitive)
-        {
-
-            object result = null;
-            Automaton state = null;
-            int c = 0;
-
-            c = input.Peek(pos);
-            if (_tree != null && c >= 0)
-            {
-                state = _tree.Find(Convert.ToChar(c), caseInsensitive);
-                if (state != null)
-                {
-                    result = state.MatchFrom(input, pos + 1, caseInsensitive);
-                }
-            }
-            return result ?? _value;
         }
     }
 
-    // * An automaton state transition tree. This class contains a 
-    // * binary search tree for the automaton transitions from one state 
-    // * to another. All transitions are linked to a single character. 
-    internal class AutomatonTree
+    public object MatchFrom(LookAheadReader input, int pos, bool caseInsensitive)
     {
-        private char _value;
-        private Automaton _state;
-        private AutomatonTree _left;
-        private AutomatonTree _right;
+        object result = null;
+        Automaton state = null;
+        int c = 0;
 
-        public AutomatonTree()
+        c = input.Peek(pos);
+        if (_tree != null && c >= 0)
         {
-        }
-
-        public Automaton Find(char c, bool lowerCase)
-        {
-            if (lowerCase)
+            state = _tree.Find(Convert.ToChar(c), caseInsensitive);
+            if (state != null)
             {
-                c = Char.ToLowerInvariant(c);
-            }
-            if (_value == (char)0 || _value == c)
-            {
-                return _state;
-            }
-            else if (_value > c)
-            {
-                return _left.Find(c, false);
-            }
-            else
-            {
-                return _right.Find(c, false);
+                result = state.MatchFrom(input, pos + 1, caseInsensitive);
             }
         }
 
-        public void Add(char c, bool lowerCase, Automaton state)
+        return result ?? _value;
+    }
+}
+
+// * An automaton state transition tree. This class contains a
+// * binary search tree for the automaton transitions from one state
+// * to another. All transitions are linked to a single character.
+internal class AutomatonTree
+{
+    private char _value;
+    private Automaton _state;
+    private AutomatonTree _left;
+    private AutomatonTree _right;
+
+    public AutomatonTree()
+    {
+    }
+
+    public Automaton Find(char c, bool lowerCase)
+    {
+        if (lowerCase)
         {
-            if (lowerCase)
-            {
-                c = Char.ToLowerInvariant(c);
-            }
-            if (_value == (char)0)
-            {
-                this._value = c;
-                this._state = state;
-                this._left = new AutomatonTree();
-                this._right = new AutomatonTree();
-            }
-            else if (_value > c)
-            {
-                _left.Add(c, false, state);
-            }
-            else
-            {
-                _right.Add(c, false, state);
-            }
+            c = char.ToLowerInvariant(c);
+        }
+
+        if (_value == (char)0 || _value == c)
+        {
+            return _state;
+        }
+        else if (_value > c)
+        {
+            return _left.Find(c, false);
+        }
+        else
+        {
+            return _right.Find(c, false);
+        }
+    }
+
+    public void Add(char c, bool lowerCase, Automaton state)
+    {
+        if (lowerCase)
+        {
+            c = char.ToLowerInvariant(c);
+        }
+
+        if (_value == (char)0)
+        {
+            _value = c;
+            _state = state;
+            _left = new AutomatonTree();
+            _right = new AutomatonTree();
+        }
+        else if (_value > c)
+        {
+            _left.Add(c, false, state);
+        }
+        else
+        {
+            _right.Add(c, false, state);
         }
     }
 }

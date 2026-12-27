@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Reflection;
 using System.Runtime.Versioning;
 using System.Text.Json;
@@ -10,7 +13,9 @@ var json = new JsonSerializerOptions(JsonSerializerOptions.Strict) { PropertyNam
 var guide = JsonSerializer.Deserialize<Guide>(
     File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "migration.json")), json)!;
 if (guide.From != "Flee 2.0.0" || guide.To != "FleeNext 2.0.1" || guide.Groups.Count == 0)
+{
     throw new InvalidDataException("Unexpected migration guide.");
+}
 
 #if UPSTREAM
 const bool upstream = true;
@@ -23,12 +28,18 @@ var framework = assembly.GetCustomAttribute<TargetFrameworkAttribute>()?.Framewo
 var expectedFramework = upstream ? ".NETCoreApp,Version=v6.0" : ".NETCoreApp,Version=v10.0";
 if (framework != expectedFramework || assembly.GetName().Name != "Flee" ||
     assembly.GetName().Version != new Version(1, 0, 0, 0))
+{
     throw new InvalidOperationException($"Unexpected assembly {assembly.FullName} ({framework}).");
+}
 
 var count = 0;
 foreach (var (name, group) in guide.Groups)
 {
-    if (group.Examples.Length == 0) throw new InvalidDataException(name);
+    if (group.Examples.Length == 0)
+    {
+        throw new InvalidDataException(name);
+    }
+
     foreach (var example in group.Examples)
     {
         var actual = Observe(group, example);
@@ -48,7 +59,11 @@ static Outcome Observe(Group group, Example example)
     var context = new ExpressionContext();
     context.Options.ParseCulture = CultureInfo.InvariantCulture;
     context.Options.Checked = group.Checked;
-    if (group.MathImport != null) context.Imports.AddType(typeof(Math), group.MathImport);
+    if (group.MathImport != null)
+    {
+        context.Imports.AddType(typeof(Math), group.MathImport);
+    }
+
     foreach (var (name, input) in group.Variables ?? [])
     {
         context.Variables[name] = input.Type switch
@@ -86,7 +101,11 @@ static Outcome Observe(Group group, Example example)
                 variables.DefineVariable("count", typeof(int));
                 var original = context.CompileGeneric<int>("count");
                 stage = "Assign";
-                if (example.Action == "replace") variables.Remove("count");
+                if (example.Action == "replace")
+                {
+                    variables.Remove("count");
+                }
+
                 variables["count"] = 7m;
                 stage = "Evaluate";
                 return Value(original.Evaluate());

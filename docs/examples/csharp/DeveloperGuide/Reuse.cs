@@ -14,7 +14,10 @@ public static class Reuse
             var context = new ExpressionContext();
             context.Variables["amount"] = amount;
             var rule = context.CompileGeneric<bool>("amount >= 1000m");
-            if (rule.Evaluate()) accepted++;
+            if (rule.Evaluate())
+            {
+                accepted++;
+            }
         }
         #endregion
         return accepted;
@@ -31,7 +34,10 @@ public static class Reuse
         foreach (decimal amount in amounts)
         {
             context.Variables["amount"] = amount;
-            if (rule.Evaluate()) accepted++;
+            if (rule.Evaluate())
+            {
+                accepted++;
+            }
         }
         #endregion
         return accepted;

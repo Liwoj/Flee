@@ -29,7 +29,7 @@ public class OrderBatchTests
     [TestCase(true)]
     public void LoadAndRefresh(bool reverse)
     {
-        var definitions = reverse ? Data.Definitions.Reverse() : Data.Definitions;
+        IEnumerable<FormulaDefinition> definitions = reverse ? Data.Definitions.Reverse() : Data.Definitions;
         var active = OrderBatch.Build(definitions, 2);
         Assert.That(active.Engine.Count, Is.EqualTo(5));
         Assert.That(active.Engine.GetResult<decimal>("payable"), Is.EqualTo(35.09m));
@@ -41,10 +41,10 @@ public class OrderBatchTests
     [TestCaseSource(nameof(Cases))]
     public void LoadOnExistingEngine(Scenario row)
     {
-        var context = Inputs();
+        ExpressionContext context = Inputs();
         var engine = new CalculationEngine();
         engine.Add("existing", "42", context);
-        var loader = engine.CreateBatchLoader();
+        BatchLoader loader = engine.CreateBatchLoader();
         Exception? error = null;
         bool loading = false;
         try
@@ -63,7 +63,7 @@ public class OrderBatchTests
         }
 
         Assert.That(error?.GetType().Name, Is.EqualTo(row.Error));
-        var stage = error switch
+        string stage = error switch
         {
             _ when !loading => "Collect",
             CircularReferenceException => "Sort",
@@ -74,7 +74,10 @@ public class OrderBatchTests
         };
         Assert.That(stage, Is.EqualTo(row.Stage));
         if (!loading && error is ExpressionCompileException)
+        {
             Assert.That(loader.Contains(row.Name!), Is.False);
+        }
+
         if (error is BatchLoadCompileException wrapper)
         {
             Assert.That(wrapper.AtomName, Is.EqualTo(row.Name));
@@ -86,7 +89,9 @@ public class OrderBatchTests
         Assert.That(engine.Count, Is.EqualTo(row.Preserved ? 1 : 0));
         Assert.That(engine.Contains("existing"), Is.EqualTo(row.Preserved));
         if (row.Preserved)
+        {
             Assert.That(engine.GetResult<int>("existing"), Is.EqualTo(42));
+        }
     }
 
     [Test]
@@ -97,7 +102,10 @@ public class OrderBatchTests
         {
             var candidate = OrderBatch.Build(definitions, 3);
             if (!candidate.Engine.Contains("payable"))
+            {
                 throw new InvalidOperationException("Missing payable");
+            }
+
             active = candidate;
         }
         Assert.Throws<InvalidOperationException>(() => Replace([]));
@@ -115,9 +123,9 @@ public class OrderBatchTests
     [TestCase(false)]
     public void ContainsChecksRegisteredNamesOnly(bool caseSensitive)
     {
-        var context = Inputs();
+        ExpressionContext context = Inputs();
         context.Options.CaseSensitive = caseSensitive;
-        var loader = new CalculationEngine().CreateBatchLoader();
+        BatchLoader loader = new CalculationEngine().CreateBatchLoader();
         loader.Add("total", "subtotal + freight", context);
         Assert.That(loader.Contains("total"), Is.True);
         Assert.That(loader.Contains("TOTAL"), Is.True);
@@ -130,10 +138,10 @@ public class OrderBatchTests
     [Test]
     public void RepeatedLoadsReplaceTheGraphWithCurrentValues()
     {
-        var context = Inputs();
+        ExpressionContext context = Inputs();
         var engine = new CalculationEngine();
         engine.Add("existing", "42", context);
-        var loader = engine.CreateBatchLoader();
+        BatchLoader loader = engine.CreateBatchLoader();
         loader.Add("total", "subtotal + freight", context);
         loader.Add("freight", "5m", context);
         loader.Add("subtotal", "units * 12m", context);

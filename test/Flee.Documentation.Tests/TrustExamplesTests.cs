@@ -11,8 +11,11 @@ public class TrustExamplesTests
     {
         var quote = new ShippingQuote();
         Assert.That(quote.Calculate(2m), Is.EqualTo(5.50m));
-        foreach (var invalid in new[] { -5m, 0m, 30.01m })
+        foreach (decimal invalid in new[] { -5m, 0m, 30.01m })
+        {
             Assert.Throws<ArgumentOutOfRangeException>(() => quote.Calculate(invalid));
+        }
+
         Assert.Throws<InvalidOperationException>(() => quote.Calculate(30m));
         Assert.That(quote.Calculate(29.6m), Is.EqualTo(40m));
     }
@@ -28,9 +31,9 @@ public class TrustExamplesTests
     [Test]
     public void OnlyTheSelectedPricingMethodIsImported()
     {
-        var c = TrustExamples.SelectDiscount();
+        ExpressionContext c = TrustExamples.SelectDiscount();
         Assert.That(c.CompileGeneric<decimal>("pricing.Discount(1200m)").Evaluate(), Is.EqualTo(120m));
-        var error = Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic("pricing.Shipping(1200m)"));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic("pricing.Shipping(1200m)"));
         Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
     }
 
@@ -38,7 +41,7 @@ public class TrustExamplesTests
     [TestCase("shipping.Quote(weight)")]
     public void VariableNamesDoNotDescribeMethodCalls(string formula)
     {
-        var expression = TrustExamples.Inspect(formula);
+        IGenericExpression<decimal> expression = TrustExamples.Inspect(formula);
         Assert.That(expression.Info.GetReferencedVariables(), Is.EqualTo(new[] { "weight" }));
         Assert.That(expression.Evaluate(), Is.EqualTo(5.50m));
     }

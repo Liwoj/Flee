@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Compare.vb
+// Original Flee notice from Lib/ExpressionElements/Compare.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -20,243 +20,254 @@
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
 using System.Diagnostics;
-using System.Reflection.Emit;
 using System.Reflection;
+using System.Reflection.Emit;
 using Flee.ExpressionElements.Base;
 using Flee.ExpressionElements.Literals.Integral;
-
 using Flee.InternalTypes;
 using Flee.PublicTypes;
 
+namespace Flee.ExpressionElements;
 
-namespace Flee.ExpressionElements
+internal class CompareElement : BinaryExpressionElement
 {
-    internal class CompareElement : BinaryExpressionElement
+    private LogicalCompareOperation _myOperation;
+
+    public CompareElement()
     {
-        private LogicalCompareOperation _myOperation;
+    }
 
-        public CompareElement()
+    public void Initialize(ExpressionElement leftChild, ExpressionElement rightChild, LogicalCompareOperation op)
+    {
+        MyLeftChild = leftChild;
+        MyRightChild = rightChild;
+        _myOperation = op;
+    }
+
+    public void Validate()
+    {
+        ValidateInternal(_myOperation);
+    }
+
+    protected override void GetOperation(object operation)
+    {
+        _myOperation = (LogicalCompareOperation)operation;
+    }
+
+    protected override System.Type GetResultType(System.Type leftType, System.Type rightType)
+    {
+        Type binaryResultType = ImplicitConverter.GetBinaryResultType(leftType, rightType);
+        MethodInfo overloadedOperator = GetOverloadedCompareOperator();
+        bool isEqualityOp = IsOpTypeEqualOrNotEqual(_myOperation);
+
+        // Use our string equality instead of overloaded operator
+        if (object.ReferenceEquals(leftType, typeof(string)) & object.ReferenceEquals(rightType, typeof(string)) &
+            isEqualityOp == true)
         {
+            // String equality
+            return typeof(bool);
         }
-
-        public void Initialize(ExpressionElement leftChild, ExpressionElement rightChild, LogicalCompareOperation op)
+        else if ((overloadedOperator != null))
         {
-            MyLeftChild = leftChild;
-            MyRightChild = rightChild;
-            _myOperation = op;
+            return overloadedOperator.ReturnType;
         }
-
-        public void Validate()
+        else if ((binaryResultType != null))
         {
-            this.ValidateInternal(_myOperation);
+            // Comparison of numeric operands
+            return typeof(bool);
         }
-
-        protected override void GetOperation(object operation)
+        else if (object.ReferenceEquals(leftType, typeof(bool)) & object.ReferenceEquals(rightType, typeof(bool)) &
+                 isEqualityOp == true)
         {
-            _myOperation = (LogicalCompareOperation)operation;
+            // Boolean equality
+            return typeof(bool);
         }
-
-        protected override System.Type GetResultType(System.Type leftType, System.Type rightType)
+        else if (AreBothChildrenReferenceTypes() == true & isEqualityOp == true)
         {
-            Type binaryResultType = ImplicitConverter.GetBinaryResultType(leftType, rightType);
-            MethodInfo overloadedOperator = this.GetOverloadedCompareOperator();
-            bool isEqualityOp = IsOpTypeEqualOrNotEqual(_myOperation);
+            // Comparison of reference types
+            return typeof(bool);
+        }
+        else if (AreBothChildrenSameEnum() == true)
+        {
+            return typeof(bool);
+        }
+        else
+        {
+            // Invalid operands
+            return null;
+        }
+    }
 
-            // Use our string equality instead of overloaded operator
-            if (object.ReferenceEquals(leftType, typeof(string)) & object.ReferenceEquals(rightType, typeof(string)) & isEqualityOp == true)
-            {
-                // String equality
-                return typeof(bool);
-            }
-            else if ((overloadedOperator != null))
-            {
-                return overloadedOperator.ReturnType;
-            }
-            else if ((binaryResultType != null))
-            {
-                // Comparison of numeric operands
-                return typeof(bool);
-            }
-            else if (object.ReferenceEquals(leftType, typeof(bool)) & object.ReferenceEquals(rightType, typeof(bool)) & isEqualityOp == true)
-            {
-                // Boolean equality
-                return typeof(bool);
-            }
-            else if (this.AreBothChildrenReferenceTypes() == true & isEqualityOp == true)
-            {
-                // Comparison of reference types
-                return typeof(bool);
-            }
-            else if (this.AreBothChildrenSameEnum() == true)
-            {
-                return typeof(bool);
-            }
-            else
-            {
-                // Invalid operands
+    private MethodInfo GetOverloadedCompareOperator()
+    {
+        string name = GetCompareOperatorName(_myOperation);
+        return base.GetOverloadedBinaryOperator(name, _myOperation);
+    }
+
+    private static string GetCompareOperatorName(LogicalCompareOperation op)
+    {
+        switch (op)
+        {
+            case LogicalCompareOperation.Equal:
+                return "Equality";
+            case LogicalCompareOperation.NotEqual:
+                return "Inequality";
+            case LogicalCompareOperation.GreaterThan:
+                return "GreaterThan";
+            case LogicalCompareOperation.LessThan:
+                return "LessThan";
+            case LogicalCompareOperation.GreaterThanOrEqual:
+                return "GreaterThanOrEqual";
+            case LogicalCompareOperation.LessThanOrEqual:
+                return "LessThanOrEqual";
+            default:
+                Debug.Assert(false, "unknown compare type");
                 return null;
-            }
         }
+    }
 
-        private MethodInfo GetOverloadedCompareOperator()
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        Type binaryResultType = ImplicitConverter.GetBinaryResultType(MyLeftChild.ResultType, MyRightChild.ResultType);
+        MethodInfo overloadedOperator = GetOverloadedCompareOperator();
+
+        if (AreBothChildrenOfType(typeof(string)))
         {
-            string name = GetCompareOperatorName(_myOperation);
-            return base.GetOverloadedBinaryOperator(name, _myOperation);
-        }
-
-        private static string GetCompareOperatorName(LogicalCompareOperation op)
-        {
-            switch (op)
-            {
-                case LogicalCompareOperation.Equal:
-                    return "Equality";
-                case LogicalCompareOperation.NotEqual:
-                    return "Inequality";
-                case LogicalCompareOperation.GreaterThan:
-                    return "GreaterThan";
-                case LogicalCompareOperation.LessThan:
-                    return "LessThan";
-                case LogicalCompareOperation.GreaterThanOrEqual:
-                    return "GreaterThanOrEqual";
-                case LogicalCompareOperation.LessThanOrEqual:
-                    return "LessThanOrEqual";
-                default:
-                    Debug.Assert(false, "unknown compare type");
-                    return null;
-            }
-        }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            Type binaryResultType = ImplicitConverter.GetBinaryResultType(MyLeftChild.ResultType, MyRightChild.ResultType);
-            MethodInfo overloadedOperator = this.GetOverloadedCompareOperator();
-
-            if (this.AreBothChildrenOfType(typeof(string)))
-            {
-                // String equality
-                MyLeftChild.Emit(ilg, services);
-                MyRightChild.Emit(ilg, services);
-                EmitStringEquality(ilg, _myOperation, services);
-            }
-            else if ((overloadedOperator != null))
-            {
-                base.EmitOverloadedOperatorCall(overloadedOperator, ilg, services);
-            }
-            else if ((binaryResultType != null))
-            {
-                // Emit a compare of numeric operands
-                EmitChildWithConvert(MyLeftChild, binaryResultType, ilg, services);
-                EmitChildWithConvert(MyRightChild, binaryResultType, ilg, services);
-                EmitCompareOperation(ilg, _myOperation, binaryResultType);
-            }
-            else if (this.AreBothChildrenOfType(typeof(bool)))
-            {
-                // Boolean equality
-                this.EmitRegular(ilg, services);
-            }
-            else if (this.AreBothChildrenReferenceTypes() == true)
-            {
-                // Reference equality
-                this.EmitRegular(ilg, services);
-            }
-            else if (MyLeftChild.ResultType.IsEnum == true & MyRightChild.ResultType.IsEnum == true)
-            {
-                this.EmitRegular(ilg, services);
-            }
-            else
-            {
-                Debug.Fail("unknown operand types");
-            }
-        }
-
-        private void EmitRegular(FleeILGenerator ilg, IServiceProvider services)
-        {
+            // String equality
             MyLeftChild.Emit(ilg, services);
             MyRightChild.Emit(ilg, services);
-            EmitCompareOperation(ilg, _myOperation, MyLeftChild.ResultType);
+            EmitStringEquality(ilg, _myOperation, services);
+        }
+        else if ((overloadedOperator != null))
+        {
+            base.EmitOverloadedOperatorCall(overloadedOperator, ilg, services);
+        }
+        else if ((binaryResultType != null))
+        {
+            // Emit a compare of numeric operands
+            EmitChildWithConvert(
+                MyLeftChild,
+                binaryResultType,
+                ilg,
+                services);
+            EmitChildWithConvert(
+                MyRightChild,
+                binaryResultType,
+                ilg,
+                services);
+            EmitCompareOperation(ilg, _myOperation, binaryResultType);
+        }
+        else if (AreBothChildrenOfType(typeof(bool)))
+        {
+            // Boolean equality
+            EmitRegular(ilg, services);
+        }
+        else if (AreBothChildrenReferenceTypes() == true)
+        {
+            // Reference equality
+            EmitRegular(ilg, services);
+        }
+        else if (MyLeftChild.ResultType.IsEnum == true & MyRightChild.ResultType.IsEnum == true)
+        {
+            EmitRegular(ilg, services);
+        }
+        else
+        {
+            Debug.Fail("unknown operand types");
+        }
+    }
+
+    private void EmitRegular(FleeILGenerator ilg, IServiceProvider services)
+    {
+        MyLeftChild.Emit(ilg, services);
+        MyRightChild.Emit(ilg, services);
+        EmitCompareOperation(ilg, _myOperation, MyLeftChild.ResultType);
+    }
+
+    private static void EmitStringEquality(FleeILGenerator ilg, LogicalCompareOperation op, IServiceProvider services)
+    {
+        // Get the StringComparison from the options
+        var options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
+        var ic = new Int32LiteralElement((int)options.StringComparison);
+
+        ic.Emit(ilg, services);
+
+        // and emit the method call
+        System.Reflection.MethodInfo mi = typeof(string).GetMethod(
+            "Equals",
+            new Type[] { typeof(string), typeof(string), typeof(StringComparison) },
+            null);
+        ilg.Emit(OpCodes.Call, mi);
+
+        if (op == LogicalCompareOperation.NotEqual)
+        {
+            ilg.Emit(OpCodes.Ldc_I4_0);
+            ilg.Emit(OpCodes.Ceq);
+        }
+    }
+
+    private static bool IsOpTypeEqualOrNotEqual(LogicalCompareOperation op)
+    {
+        return op == LogicalCompareOperation.Equal | op == LogicalCompareOperation.NotEqual;
+    }
+
+    private bool AreBothChildrenReferenceTypes()
+    {
+        return MyLeftChild.ResultType.IsValueType == false & MyRightChild.ResultType.IsValueType == false;
+    }
+
+    private bool AreBothChildrenSameEnum()
+    {
+        return MyLeftChild.ResultType.IsEnum == true &&
+               object.ReferenceEquals(MyLeftChild.ResultType, MyRightChild.ResultType);
+    }
+
+    /// <summary>
+    /// Emit the actual compare
+    /// </summary>
+    /// <param name="ilg"></param>
+    /// <param name="op"></param>
+    /// <param name="operandType">The operand type after numeric promotion.</param>
+    private static void EmitCompareOperation(FleeILGenerator ilg, LogicalCompareOperation op, Type operandType)
+    {
+        if (operandType.IsEnum)
+        {
+            operandType = Enum.GetUnderlyingType(operandType);
         }
 
-        private static void EmitStringEquality(FleeILGenerator ilg, LogicalCompareOperation op, IServiceProvider services)
+        bool unsigned = operandType == typeof(uint) || operandType == typeof(ulong);
+        OpCode ltOpcode = unsigned ? OpCodes.Clt_Un : OpCodes.Clt;
+        OpCode gtOpcode = unsigned ? OpCodes.Cgt_Un : OpCodes.Cgt;
+
+        switch (op)
         {
-            // Get the StringComparison from the options
-            ExpressionOptions options = (ExpressionOptions)services.GetService(typeof(ExpressionOptions));
-            Int32LiteralElement ic = new Int32LiteralElement((int)options.StringComparison);
-
-            ic.Emit(ilg, services);
-
-            // and emit the method call
-            System.Reflection.MethodInfo mi = typeof(string).GetMethod("Equals", new Type[] { typeof(string), typeof(string), typeof(StringComparison) }, null);
-            ilg.Emit(OpCodes.Call, mi);
-
-            if (op == LogicalCompareOperation.NotEqual)
-            {
+            case LogicalCompareOperation.Equal:
+                ilg.Emit(OpCodes.Ceq);
+                break;
+            case LogicalCompareOperation.LessThan:
+                ilg.Emit(ltOpcode);
+                break;
+            case LogicalCompareOperation.GreaterThan:
+                ilg.Emit(gtOpcode);
+                break;
+            case LogicalCompareOperation.NotEqual:
+                ilg.Emit(OpCodes.Ceq);
                 ilg.Emit(OpCodes.Ldc_I4_0);
                 ilg.Emit(OpCodes.Ceq);
-            }
-        }
-
-        private static bool IsOpTypeEqualOrNotEqual(LogicalCompareOperation op)
-        {
-            return op == LogicalCompareOperation.Equal | op == LogicalCompareOperation.NotEqual;
-        }
-
-        private bool AreBothChildrenReferenceTypes()
-        {
-            return MyLeftChild.ResultType.IsValueType == false & MyRightChild.ResultType.IsValueType == false;
-        }
-
-        private bool AreBothChildrenSameEnum()
-        {
-            return MyLeftChild.ResultType.IsEnum == true && object.ReferenceEquals(MyLeftChild.ResultType, MyRightChild.ResultType);
-        }
-
-        /// <summary>
-        /// Emit the actual compare
-        /// </summary>
-        /// <param name="ilg"></param>
-        /// <param name="op"></param>
-        /// <param name="operandType">The operand type after numeric promotion.</param>
-        private static void EmitCompareOperation(FleeILGenerator ilg, LogicalCompareOperation op, Type operandType)
-        {
-            if (operandType.IsEnum)
-            {
-                operandType = Enum.GetUnderlyingType(operandType);
-            }
-
-            bool unsigned = operandType == typeof(uint) || operandType == typeof(ulong);
-            OpCode ltOpcode = unsigned ? OpCodes.Clt_Un : OpCodes.Clt;
-            OpCode gtOpcode = unsigned ? OpCodes.Cgt_Un : OpCodes.Cgt;
-
-            switch (op)
-            {
-                case LogicalCompareOperation.Equal:
-                    ilg.Emit(OpCodes.Ceq);
-                    break;
-                case LogicalCompareOperation.LessThan:
-                    ilg.Emit(ltOpcode);
-                    break;
-                case LogicalCompareOperation.GreaterThan:
-                    ilg.Emit(gtOpcode);
-                    break;
-                case LogicalCompareOperation.NotEqual:
-                    ilg.Emit(OpCodes.Ceq);
-                    ilg.Emit(OpCodes.Ldc_I4_0);
-                    ilg.Emit(OpCodes.Ceq);
-                    break;
-                case LogicalCompareOperation.LessThanOrEqual:
-                    ilg.Emit(gtOpcode);
-                    ilg.Emit(OpCodes.Ldc_I4_0);
-                    ilg.Emit(OpCodes.Ceq);
-                    break;
-                case LogicalCompareOperation.GreaterThanOrEqual:
-                    ilg.Emit(ltOpcode);
-                    ilg.Emit(OpCodes.Ldc_I4_0);
-                    ilg.Emit(OpCodes.Ceq);
-                    break;
-                default:
-                    Debug.Fail("Unknown op type");
-                    break;
-            }
+                break;
+            case LogicalCompareOperation.LessThanOrEqual:
+                ilg.Emit(gtOpcode);
+                ilg.Emit(OpCodes.Ldc_I4_0);
+                ilg.Emit(OpCodes.Ceq);
+                break;
+            case LogicalCompareOperation.GreaterThanOrEqual:
+                ilg.Emit(ltOpcode);
+                ilg.Emit(OpCodes.Ldc_I4_0);
+                ilg.Emit(OpCodes.Ceq);
+                break;
+            default:
+                Debug.Fail("Unknown op type");
+                break;
         }
     }
 }

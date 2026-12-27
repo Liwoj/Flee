@@ -16,17 +16,20 @@ public class ReferencedVariableTests
     [Test]
     public void DiscoverWithoutValues()
     {
-        foreach (var row in Data.Formulas)
+        foreach (Example row in Data.Formulas)
+        {
             Assert.That(RequiredInputs.Discover(row.Formula), Is.EqualTo(row.Names), row.Formula);
+        }
+
         Assert.That(RequiredInputs.Discover("standard / 0m"), Is.EqualTo(new[] { "standard" }));
-        var error = Assert.Throws<ExpressionCompileException>(() => RequiredInputs.Discover("standard + unknownFee"));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => RequiredInputs.Discover("standard + unknownFee"));
         Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
     }
 
     [Test]
     public void ReferencesIncludeBothBranchesButOnlyOneRateIsRead()
     {
-        var formula = Data.Formulas.Single(row => row.Formula == "if(rush, express, standard)");
+        Example formula = Data.Formulas.Single(row => row.Formula == "if(rush, express, standard)");
         var context = new ExpressionContext();
         context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
         var reads = new List<string>();
@@ -46,9 +49,9 @@ public class ReferencedVariableTests
                 _ => throw new InvalidOperationException(e.VariableName)
             };
         };
-        var rule = context.CompileGeneric<decimal>(formula.Formula);
+        IGenericExpression<decimal> rule = context.CompileGeneric<decimal>(formula.Formula);
         Assert.That(reads, Is.Empty);
-        foreach (var row in Data.Branches)
+        foreach (Branch row in Data.Branches)
         {
             rush = row.Rush;
             reads.Clear();
@@ -63,11 +66,14 @@ public class ReferencedVariableTests
     [Test]
     public void ObjectInputsAndOwnerMembers()
     {
-        foreach (var row in Data.Objects)
+        foreach (Example row in Data.Objects)
         {
-            var context = row.Owner ? new ExpressionContext(new Rates(5m, 10m)) : new ExpressionContext();
+            ExpressionContext context = row.Owner ? new ExpressionContext(new Rates(5m, 10m)) : new ExpressionContext();
             if (!row.Owner)
+            {
                 context.Variables.DefineVariable("rates", typeof(Rates));
+            }
+
             CheckNames(context, row);
         }
     }
@@ -75,19 +81,22 @@ public class ReferencedVariableTests
     [Test]
     public void NamesFollowContextComparison()
     {
-        foreach (var row in Data.Casing)
+        foreach (Example row in Data.Casing)
         {
             var context = new ExpressionContext();
             context.Options.CaseSensitive = row.Sensitive;
-            foreach (var name in row.Sensitive ? new[] { "rate", "Rate" } : new[] { "standard" })
+            foreach (string? name in row.Sensitive ? new[] { "rate", "Rate" } : new[] { "standard" })
+            {
                 context.Variables.DefineVariable(name, typeof(decimal));
+            }
+
             CheckNames(context, row);
         }
     }
 
     private static void CheckNames(ExpressionContext context, Example row)
     {
-        var names = context.CompileGeneric<decimal>(row.Formula).Info.GetReferencedVariables();
+        string[] names = context.CompileGeneric<decimal>(row.Formula).Info.GetReferencedVariables();
         Array.Sort(names, StringComparer.Ordinal);
         Assert.That(names, Is.EqualTo(row.Names), row.Formula);
     }

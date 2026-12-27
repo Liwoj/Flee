@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/CalcEngine/InternalTypes/IdentifierAnalyzer.vb
+// Original Flee notice from Lib/CalcEngine/InternalTypes/IdentifierAnalyzer.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -21,113 +21,113 @@
 using Flee.Parsing;
 using Flee.PublicTypes;
 
-namespace Flee.CalcEngine.InternalTypes
+namespace Flee.CalcEngine.InternalTypes;
+
+internal class IdentifierAnalyzer : Analyzer
 {
-    internal class IdentifierAnalyzer : Analyzer
+    private readonly List<string> _myIdentifiers;
+    private readonly Stack<int> _myContextStack;
+    private bool _myInFieldPropertyExpression;
+
+    public IdentifierAnalyzer()
     {
-        private readonly List<string> _myIdentifiers;
-        private readonly Stack<int> _myContextStack;
-        private bool _myInFieldPropertyExpression;
+        _myIdentifiers = new List<string>();
+        _myContextStack = new Stack<int>();
+    }
 
-        public IdentifierAnalyzer()
+    public override Node Exit(Node node)
+    {
+        switch (node.Id)
         {
-            _myIdentifiers = new List<string>();
-            _myContextStack = new Stack<int>();
-        }
-
-        public override Node Exit(Node node)
-        {
-            switch (node.Id)
-            {
-                case (int)ExpressionConstants.IDENTIFIER:
-                    this.ExitIdentifier((Token)node);
-                    break;
-                case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
-                    this.ExitFieldPropertyExpression();
-                    break;
-                case (int)ExpressionConstants.BASIC_EXPRESSION:
-                case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
-                case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
-                    if (_myContextStack.Count > 0)
-                    {
-                        _myContextStack.Pop();
-                    }
-                    break;
-            }
-
-            return node;
-        }
-
-        public override void Enter(Node node)
-        {
-            switch (node.Id)
-            {
-                case (int)ExpressionConstants.BASIC_EXPRESSION:
-                case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
-                case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
-                    _myContextStack.Push(node.Id);
-                    break;
-                case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
-                    this.EnterFieldPropertyExpression();
-                    break;
-            }
-        }
-
-        private void ExitIdentifier(Token node)
-        {
-            if (_myInFieldPropertyExpression == false)
-            {
-                return;
-            }
-
-            if (_myContextStack.Count > 0 &&
-                (_myContextStack.Peek() == (int)ExpressionConstants.BASIC_EXPRESSION ||
-                 _myContextStack.Peek() == (int)ExpressionConstants.IN_TARGET_EXPRESSION))
-            {
-                _myIdentifiers.Add(node.Image);
-            }
-        }
-
-        private void EnterFieldPropertyExpression()
-        {
-            _myInFieldPropertyExpression = true;
-        }
-
-        private void ExitFieldPropertyExpression()
-        {
-            _myInFieldPropertyExpression = false;
-        }
-
-        public override void Reset()
-        {
-            _myIdentifiers.Clear();
-            _myContextStack.Clear();
-            _myInFieldPropertyExpression = false;
-        }
-
-        public ICollection<string> GetIdentifiers(ExpressionContext context)
-        {
-            Dictionary<string, object?> dict = new Dictionary<string, object?>(context.Options.StringComparer);
-            ExpressionImports ei = context.Imports;
-
-            foreach (string identifier in _myIdentifiers)
-            {
-                // Skip names registered as namespaces
-                if (ei.HasNamespace(identifier) == true)
+            case (int)ExpressionConstants.IDENTIFIER:
+                ExitIdentifier((Token)node);
+                break;
+            case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
+                ExitFieldPropertyExpression();
+                break;
+            case (int)ExpressionConstants.BASIC_EXPRESSION:
+            case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
+            case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
+                if (_myContextStack.Count > 0)
                 {
-                    continue;
-                }
-                else if (context.Variables.ContainsKey(identifier) == true)
-                {
-                    // Identifier is a variable
-                    continue;
+                    _myContextStack.Pop();
                 }
 
-                // Get only the unique values
-                dict[identifier] = null;
+                break;
+        }
+
+        return node;
+    }
+
+    public override void Enter(Node node)
+    {
+        switch (node.Id)
+        {
+            case (int)ExpressionConstants.BASIC_EXPRESSION:
+            case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
+            case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
+                _myContextStack.Push(node.Id);
+                break;
+            case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
+                EnterFieldPropertyExpression();
+                break;
+        }
+    }
+
+    private void ExitIdentifier(Token node)
+    {
+        if (_myInFieldPropertyExpression == false)
+        {
+            return;
+        }
+
+        if (_myContextStack.Count > 0 &&
+            (_myContextStack.Peek() == (int)ExpressionConstants.BASIC_EXPRESSION ||
+             _myContextStack.Peek() == (int)ExpressionConstants.IN_TARGET_EXPRESSION))
+        {
+            _myIdentifiers.Add(node.Image);
+        }
+    }
+
+    private void EnterFieldPropertyExpression()
+    {
+        _myInFieldPropertyExpression = true;
+    }
+
+    private void ExitFieldPropertyExpression()
+    {
+        _myInFieldPropertyExpression = false;
+    }
+
+    public override void Reset()
+    {
+        _myIdentifiers.Clear();
+        _myContextStack.Clear();
+        _myInFieldPropertyExpression = false;
+    }
+
+    public ICollection<string> GetIdentifiers(ExpressionContext context)
+    {
+        var dict = new Dictionary<string, object?>(context.Options.StringComparer);
+        ExpressionImports ei = context.Imports;
+
+        foreach (string identifier in _myIdentifiers)
+        {
+            // Skip names registered as namespaces
+            if (ei.HasNamespace(identifier) == true)
+            {
+                continue;
+            }
+            else if (context.Variables.ContainsKey(identifier) == true)
+            {
+                // Identifier is a variable
+                continue;
             }
 
-            return dict.Keys;
+            // Get only the unique values
+            dict[identifier] = null;
         }
+
+        return dict.Keys;
     }
 }

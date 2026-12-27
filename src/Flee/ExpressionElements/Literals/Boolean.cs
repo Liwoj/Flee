@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/Boolean.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/Boolean.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -20,24 +20,23 @@
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
 using Flee.ExpressionElements.Base.Literals;
-
 using Flee.InternalTypes;
 
-namespace Flee.ExpressionElements.Literals
+namespace Flee.ExpressionElements.Literals;
+
+internal class BooleanLiteralElement : LiteralElement
 {
-    internal class BooleanLiteralElement : LiteralElement
+    private readonly bool _myValue;
+
+    public BooleanLiteralElement(bool value)
     {
-        private readonly bool _myValue;
-        public BooleanLiteralElement(bool value)
-        {
-            _myValue = value;
-        }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            EmitLoad(_myValue, ilg);
-        }
-
-        public override System.Type ResultType => typeof(bool);
+        _myValue = value;
     }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        EmitLoad(_myValue, ilg);
+    }
+
+    public override System.Type ResultType => typeof(bool);
 }

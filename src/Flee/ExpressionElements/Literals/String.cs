@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/String.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/String.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -23,22 +23,21 @@ using System.Reflection.Emit;
 using Flee.ExpressionElements.Base.Literals;
 using Flee.InternalTypes;
 
+namespace Flee.ExpressionElements.Literals;
 
-namespace Flee.ExpressionElements.Literals
+internal class StringLiteralElement : LiteralElement
 {
-    internal class StringLiteralElement : LiteralElement
+    private readonly string _myValue;
+
+    public StringLiteralElement(string value)
     {
-        private readonly string _myValue;
-        public StringLiteralElement(string value)
-        {
-            _myValue = value;
-        }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            ilg.Emit(OpCodes.Ldstr, _myValue);
-        }
-
-        public override System.Type ResultType => typeof(string);
+        _myValue = value;
     }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        ilg.Emit(OpCodes.Ldstr, _myValue);
+    }
+
+    public override System.Type ResultType => typeof(string);
 }

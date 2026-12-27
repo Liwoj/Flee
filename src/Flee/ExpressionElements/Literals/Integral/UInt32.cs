@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/Literals/Integral/UInt32.vb
+// Original Flee notice from Lib/ExpressionElements/Literals/Integral/UInt32.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -22,39 +22,45 @@
 using Flee.ExpressionElements.Base.Literals;
 using Flee.InternalTypes;
 
-namespace Flee.ExpressionElements.Literals.Integral
+namespace Flee.ExpressionElements.Literals.Integral;
+
+internal class UInt32LiteralElement : IntegralLiteralElement
 {
-    internal class UInt32LiteralElement : IntegralLiteralElement
+    private const uint Int32MinMagnitude = 2147483648u;
+    private readonly uint _myValue;
+
+    public UInt32LiteralElement(uint value, bool canNegateToInt32MinValue = false)
     {
-        private const UInt32 Int32MinMagnitude = 2147483648u;
-        private readonly UInt32 _myValue;
-
-        public UInt32LiteralElement(UInt32 value, bool canNegateToInt32MinValue = false)
-        {
-            _myValue = value;
-            CanNegateToInt32MinValue = canNegateToInt32MinValue && value == Int32MinMagnitude;
-        }
-
-        public bool CanNegateToInt32MinValue { get; }
-
-        public static UInt32LiteralElement TryCreate(string image, System.Globalization.NumberStyles ns, bool allowInt32MinValueNegation = false)
-        {
-            UInt32 value = default(UInt32);
-            if (UInt32.TryParse(image, ns, null, out value) == true)
-            {
-                return new UInt32LiteralElement(value, allowInt32MinValueNegation);
-            }
-            else
-            {
-                return null;
-            }
-        }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
-        {
-            EmitLoad(unchecked((int)_myValue), ilg);
-        }
-
-        public override System.Type ResultType => typeof(UInt32);
+        _myValue = value;
+        CanNegateToInt32MinValue = canNegateToInt32MinValue && value == Int32MinMagnitude;
     }
+
+    public bool CanNegateToInt32MinValue { get; }
+
+    public static UInt32LiteralElement TryCreate(
+        string image,
+        System.Globalization.NumberStyles ns,
+        bool allowInt32MinValueNegation = false)
+    {
+        uint value = default(uint);
+        if (uint.TryParse(
+                image,
+                ns,
+                null,
+                out value) == true)
+        {
+            return new UInt32LiteralElement(value, allowInt32MinValueNegation);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        EmitLoad(unchecked((int)_myValue), ilg);
+    }
+
+    public override System.Type ResultType => typeof(uint);
 }

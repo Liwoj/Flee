@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using Flee.PublicTypes;
 using FormulaExamples;
 using NUnit.Framework;
@@ -28,8 +29,8 @@ public class ReuseExamplesTests
         c.Variables.ResolveVariableValue += (_, e) => e.VariableValue = 7;
         for (int i = 0; i < 2; i++)
         {
-            var previous = resolutions;
-            var expression = c.CompileGeneric<int>("stock");
+            int previous = resolutions;
+            IGenericExpression<int> expression = c.CompileGeneric<int>("stock");
             Assert.That(resolutions, Is.GreaterThan(previous));
             previous = resolutions;
             Assert.That(expression.Evaluate(), Is.EqualTo(7));
@@ -44,14 +45,14 @@ public class ReuseExamplesTests
     {
         var worker = new PricingEvaluator();
         var rule = new PricingRule("sale", 1, "amount * 0.90m");
-        var first = worker.GetOrCompile(rule);
+        IGenericExpression<decimal> first = worker.GetOrCompile(rule);
         Assert.That(worker.GetOrCompile(rule with { }), Is.SameAs(first));
         Assert.That(worker.GetOrCompile(rule with { Id = "other" }), Is.Not.SameAs(first));
         Assert.Throws<ExpressionCompileException>(() =>
             worker.Evaluate(rule with { Revision = 2, Formula = "amount +" }, 100m));
         Assert.That(worker.GetOrCompile(rule), Is.SameAs(first));
-        var current = rule with { Revision = 2 };
-        var second = worker.GetOrCompile(current);
+        PricingRule current = rule with { Revision = 2 };
+        IGenericExpression<decimal> second = worker.GetOrCompile(current);
         Assert.That(second, Is.Not.SameAs(first));
         Assert.That(worker.GetOrCompile(current with { Formula = "amount" }), Is.Not.SameAs(second));
     }
@@ -61,9 +62,12 @@ public class ReuseExamplesTests
     {
         var worker = new PricingEvaluator();
         var first = new PricingRule("first", 1, "amount");
-        var cached = worker.GetOrCompile(first);
+        IGenericExpression<decimal> cached = worker.GetOrCompile(first);
         for (int i = 1; i < 64; i++)
+        {
             worker.GetOrCompile(first with { Id = $"rule-{i}" });
+        }
+
         worker.GetOrCompile(first with { Id = "rule-1", Revision = 2 });
         Assert.That(worker.GetOrCompile(first), Is.SameAs(cached));
         worker.GetOrCompile(first with { Id = "new" });
@@ -74,9 +78,9 @@ public class ReuseExamplesTests
     public void TextAloneDoesNotIdentifyACompilation()
     {
         var c = new ExpressionContext();
-        var integer = c.CompileDynamic("7 / 2");
+        IDynamicExpression integer = c.CompileDynamic("7 / 2");
         c.Options.IntegersAsDoubles = true;
-        var fractional = c.CompileDynamic("7 / 2");
+        IDynamicExpression fractional = c.CompileDynamic("7 / 2");
         Assert.That(integer.Evaluate(), Is.TypeOf<int>().And.EqualTo(3));
         Assert.That(fractional.Evaluate(), Is.TypeOf<double>().And.EqualTo(3.5d));
     }
@@ -85,8 +89,8 @@ public class ReuseExamplesTests
     public void WorkersHaveSeparateInputs()
     {
         var rule = new PricingRule("identity", 1, "amount");
-        var a = new PricingEvaluator().GetOrCompile(rule);
-        var b = new PricingEvaluator().GetOrCompile(rule);
+        IGenericExpression<decimal> a = new PricingEvaluator().GetOrCompile(rule);
+        IGenericExpression<decimal> b = new PricingEvaluator().GetOrCompile(rule);
         var copy = (IGenericExpression<decimal>)a.Clone();
         a.Context.Variables["amount"] = 100m;
         b.Context.Variables["amount"] = 200m;
@@ -97,16 +101,23 @@ public class ReuseExamplesTests
     [Test]
     public void LockingOnlyEvaluationAllowsAnOverwrittenInput()
     {
-        var gate = new object();
+        object gate = new object();
         var rule = new PricingRule("identity", 1, "amount");
         var worker = new PricingEvaluator();
-        var a = worker.GetOrCompile(rule);
-        var b = worker.GetOrCompile(rule);
+        IGenericExpression<decimal> a = worker.GetOrCompile(rule);
+        IGenericExpression<decimal> b = worker.GetOrCompile(rule);
         // Replay a valid interleaving deterministically.
         a.Context.Variables["amount"] = 100m;
         b.Context.Variables["amount"] = 200m;
-        lock (gate) Assert.That(a.Evaluate(), Is.EqualTo(200m));
-        lock (gate) Assert.That(b.Evaluate(), Is.EqualTo(200m));
+        lock (gate)
+        {
+            Assert.That(a.Evaluate(), Is.EqualTo(200m));
+        }
+
+        lock (gate)
+        {
+            Assert.That(b.Evaluate(), Is.EqualTo(200m));
+        }
     }
 
     [Test]
@@ -114,7 +125,7 @@ public class ReuseExamplesTests
     {
         var shared = new SharedPricing();
         var rule = new PricingRule("sale", 1, "amount * 0.90m");
-        var results = new decimal[100];
+        decimal[] results = new decimal[100];
         Parallel.For(0, results.Length, i => results[i] = shared.Evaluate(rule, i));
         Assert.That(results, Is.EqualTo(Enumerable.Range(0, results.Length).Select(i => i * 0.90m)));
     }
@@ -123,7 +134,7 @@ public class ReuseExamplesTests
     [TestCase(10000, 170000L, 600110000L)]
     public void TimingChecksums(int count, long fixedSum, long sum)
     {
-        var sample = Timing.Measure(count);
+        Timing.Sample sample = Timing.Measure(count);
         Assert.That((sample.FixedSum, sample.Sum), Is.EqualTo((fixedSum, sum)));
     }
 }

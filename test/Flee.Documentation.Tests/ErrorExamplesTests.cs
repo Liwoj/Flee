@@ -13,14 +13,14 @@ public class ErrorExamplesTests
     [Test]
     public void ShippingRuleStages()
     {
-        var rows = JsonSerializer.Deserialize<Row[]>(
+        Row[] rows = JsonSerializer.Deserialize<Row[]>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "errors.json")), JsonSerializerOptions.Web)!;
         Assert.That(rows, Has.Length.GreaterThanOrEqualTo(7));
-        foreach (var row in rows)
+        foreach (Row row in rows)
         {
             if (row.Compilation != "Success")
             {
-                var error = Assert.Throws<ExpressionCompileException>(() => new ShippingRule(row.Expression));
+                ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => new ShippingRule(row.Expression));
                 Assert.That(error!.Reason.ToString(), Is.EqualTo(row.Compilation), row.Expression);
                 Assert.That(row.Evaluation, Is.Null);
                 continue;
@@ -29,9 +29,13 @@ public class ErrorExamplesTests
             var rule = new ShippingRule(row.Expression);
             int boxes = row.Boxes ?? 0;
             if (row.Evaluation == nameof(DivideByZeroException))
+            {
                 Assert.Throws<DivideByZeroException>(() => rule.Evaluate(boxes));
+            }
             else
+            {
                 Assert.That(rule.Evaluate(boxes).ToString(CultureInfo.InvariantCulture), Is.EqualTo(row.Evaluation));
+            }
         }
     }
 
@@ -54,10 +58,10 @@ public class ErrorExamplesTests
     public void ReuseAfterFailureAndPreserveZero()
     {
         var messages = new List<string>();
-        var (failed, corrected) = Errors.Retry(messages.Add);
+        (int? failed, int? corrected) = Errors.Retry(messages.Add);
         Assert.That(failed, Is.Null);
         Assert.That(corrected, Is.EqualTo(4));
-        var rule = Errors.Load("12 / boxes", messages.Add);
+        ShippingRule? rule = Errors.Load("12 / boxes", messages.Add);
         Assert.That(Errors.Calculate(rule!, 13, messages.Add), Is.Zero);
         Assert.That(messages, Is.EqualTo(new[] { "Cannot divide by zero." }));
     }
@@ -69,13 +73,13 @@ public class ErrorExamplesTests
         c.Options.Checked = true;
         c.Variables["count"] = int.MaxValue;
         c.Variables["scores"] = new[] { 12, 18, 30 };
-        var addition = c.CompileGeneric<int>("count + 1");
-        var index = c.CompileGeneric<int>("scores[3]");
+        IGenericExpression<int> addition = c.CompileGeneric<int>("count + 1");
+        IGenericExpression<int> index = c.CompileGeneric<int>("scores[3]");
         Assert.Throws<OverflowException>(() => addition.Evaluate());
         Assert.Throws<IndexOutOfRangeException>(() => index.Evaluate());
         c.Imports.AddType(typeof(DiscountRules));
-        var discount = c.CompileGeneric<decimal>("Discount(-100m)");
-        var error = Assert.Throws<ArgumentOutOfRangeException>(() => discount.Evaluate());
+        IGenericExpression<decimal> discount = c.CompileGeneric<decimal>("Discount(-100m)");
+        ArgumentOutOfRangeException? error = Assert.Throws<ArgumentOutOfRangeException>(() => discount.Evaluate());
         Assert.That(error!.ParamName, Is.EqualTo("amount"));
     }
 
@@ -97,7 +101,7 @@ public class ErrorExamplesTests
         var c = new ExpressionContext(owner);
         c.Variables["item"] = owner;
         c.Imports.AddType(typeof(FailingOwner), "app");
-        var expression = c.CompileGeneric<int>(formula);
+        IGenericExpression<int> expression = c.CompileGeneric<int>(formula);
         Assert.That(Assert.Throws<InvalidOperationException>(() => expression.Evaluate()), Is.SameAs(owner.Failure));
     }
 }

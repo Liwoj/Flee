@@ -84,7 +84,9 @@ public static class DiscountRules
     public static decimal Discount(decimal amount)
     {
         if (amount < 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(amount));
+        }
 
         return amount * 0.1m;
     }

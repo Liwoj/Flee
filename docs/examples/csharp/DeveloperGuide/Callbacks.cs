@@ -15,12 +15,16 @@ public static class Callbacks
         inputs.ResolveVariableType += (_, e) =>
         {
             if (string.Equals(e.VariableName, "stock", comparison))
+            {
                 e.VariableType = typeof(int);
+            }
         };
         inputs.ResolveVariableValue += (_, e) =>
         {
             if (string.Equals(e.VariableName, "stock", comparison))
+            {
                 e.VariableValue = readStock();
+            }
         };
     }
     #endregion
@@ -48,14 +52,18 @@ public static class Callbacks
         inputs.ResolveVariableType += (_, e) =>
         {
             if (e.VariableName is "revenue" or "expenses")
+            {
                 e.VariableType = typeof(decimal);
+            }
         };
         inputs.ResolveVariableValue += (_, e) =>
         {
             if (e.VariableName is "revenue" or "expenses")
             {
                 if (!snapshot.TryGetValue(e.VariableName, out var value))
+                {
                     throw new KeyNotFoundException(e.VariableName);
+                }
 
                 e.VariableValue = value;
             }
@@ -74,12 +82,16 @@ public static class Callbacks
         {
             if (e.FunctionName == "packs" && e.ArgumentTypes.Length == 1
                 && e.ArgumentTypes[0] == typeof(int))
+            {
                 e.ReturnType = typeof(int);
+            }
         };
         inputs.InvokeFunction += (_, e) =>
         {
             if (e.FunctionName == "packs")
+            {
                 e.Result = (int)e.Arguments[0] / 3;
+            }
         };
     }
     #endregion

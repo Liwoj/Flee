@@ -1,4 +1,4 @@
-﻿// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
+// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
 /*
  * ProductionPattern.cs
  *
@@ -28,213 +28,217 @@
 using System.Collections;
 using System.Text;
 
+namespace Flee.Parsing;
 
-namespace Flee.Parsing
+/**
+ * A production pattern. This class represents a set of production
+ * alternatives that together forms a single production. A
+ * production pattern is identified by an integer id and a name,
+ * both provided upon creation. The pattern id is used for
+ * referencing the production pattern from production pattern
+ * elements.
+ */
+internal class ProductionPattern
 {
+    private readonly int _id;
+    private readonly string _name;
+    private bool _synthetic;
+    private readonly ArrayList _alternatives;
+    private int _defaultAlt;
+    private LookAheadSet _lookAhead;
 
-    /**
-     * A production pattern. This class represents a set of production
-     * alternatives that together forms a single production. A
-     * production pattern is identified by an integer id and a name,
-     * both provided upon creation. The pattern id is used for
-     * referencing the production pattern from production pattern
-     * elements.
-     */
-    internal class ProductionPattern
+    public ProductionPattern(int id, string name)
     {
+        _id = id;
+        _name = name;
+        _synthetic = false;
+        _alternatives = new ArrayList();
+        _defaultAlt = -1;
+        _lookAhead = null;
+    }
 
-        private readonly int _id;
-        private readonly string _name;
-        private bool _synthetic;
-        private readonly ArrayList _alternatives;
-        private int _defaultAlt;
-        private LookAheadSet _lookAhead;
+    public int Id => _id;
 
-        public ProductionPattern(int id, string name)
+    public int GetId()
+    {
+        return Id;
+    }
+
+    public string Name => _name;
+
+    public string GetName()
+    {
+        return Name;
+    }
+
+    public bool Synthetic
+    {
+        get
         {
-            this._id = id;
-            this._name = name;
-            this._synthetic = false;
-            this._alternatives = new ArrayList();
-            this._defaultAlt = -1;
-            this._lookAhead = null;
+            return _synthetic;
         }
-        public int Id => _id;
-
-        public int GetId()
+        set
         {
-            return Id;
+            _synthetic = value;
         }
+    }
 
-        public string Name => _name;
+    public bool IsSyntetic()
+    {
+        return Synthetic;
+    }
 
-        public string GetName()
+    public void SetSyntetic(bool synthetic)
+    {
+        Synthetic = synthetic;
+    }
+
+    internal LookAheadSet LookAhead
+    {
+        get
         {
-            return Name;
+            return _lookAhead;
         }
-
-        public bool Synthetic
+        set
         {
-            get
+            _lookAhead = value;
+        }
+    }
+
+    internal ProductionPatternAlternative DefaultAlternative
+    {
+        get
+        {
+            if (_defaultAlt >= 0)
             {
-                return _synthetic;
+                object obj = _alternatives[_defaultAlt];
+                return (ProductionPatternAlternative)obj;
             }
-            set
+            else
             {
-                _synthetic = value;
-            }
-        }
-
-        public bool IsSyntetic()
-        {
-            return Synthetic;
-        }
-
-        public void SetSyntetic(bool synthetic)
-        {
-            Synthetic = synthetic;
-        }
-
-        internal LookAheadSet LookAhead
-        {
-            get
-            {
-                return _lookAhead;
-            }
-            set
-            {
-                _lookAhead = value;
-            }
-        }
-
-        internal ProductionPatternAlternative DefaultAlternative
-        {
-            get
-            {
-                if (_defaultAlt >= 0)
-                {
-                    object obj = _alternatives[_defaultAlt];
-                    return (ProductionPatternAlternative)obj;
-                }
-                else
-                {
-                    return null;
-                }
-            }
-            set
-            {
-                _defaultAlt = 0;
-                for (int i = 0; i < _alternatives.Count; i++)
-                {
-                    if (_alternatives[i] == value)
-                    {
-                        _defaultAlt = i;
-                    }
-                }
+                return null;
             }
         }
-
-        public int Count => _alternatives.Count;
-
-        public int GetAlternativeCount()
+        set
         {
-            return Count;
-        }
-
-        public ProductionPatternAlternative this[int index] => (ProductionPatternAlternative)_alternatives[index];
-
-        public ProductionPatternAlternative GetAlternative(int pos)
-        {
-            return this[pos];
-        }
-
-        public bool IsLeftRecursive()
-        {
-            ProductionPatternAlternative alt;
-
+            _defaultAlt = 0;
             for (int i = 0; i < _alternatives.Count; i++)
             {
-                alt = (ProductionPatternAlternative)_alternatives[i];
-                if (alt.IsLeftRecursive())
+                if (_alternatives[i] == value)
                 {
-                    return true;
+                    _defaultAlt = i;
                 }
             }
-            return false;
         }
+    }
 
-        public bool IsRightRecursive()
+    public int Count => _alternatives.Count;
+
+    public int GetAlternativeCount()
+    {
+        return Count;
+    }
+
+    public ProductionPatternAlternative this[int index] => (ProductionPatternAlternative)_alternatives[index];
+
+    public ProductionPatternAlternative GetAlternative(int pos)
+    {
+        return this[pos];
+    }
+
+    public bool IsLeftRecursive()
+    {
+        ProductionPatternAlternative alt;
+
+        for (int i = 0; i < _alternatives.Count; i++)
         {
-            ProductionPatternAlternative alt;
-
-            for (int i = 0; i < _alternatives.Count; i++)
+            alt = (ProductionPatternAlternative)_alternatives[i];
+            if (alt.IsLeftRecursive())
             {
-                alt = (ProductionPatternAlternative)_alternatives[i];
-                if (alt.IsRightRecursive())
-                {
-                    return true;
-                }
+                return true;
             }
-            return false;
         }
 
-        public bool IsMatchingEmpty()
+        return false;
+    }
+
+    public bool IsRightRecursive()
+    {
+        ProductionPatternAlternative alt;
+
+        for (int i = 0; i < _alternatives.Count; i++)
         {
-            ProductionPatternAlternative alt;
-
-            for (int i = 0; i < _alternatives.Count; i++)
+            alt = (ProductionPatternAlternative)_alternatives[i];
+            if (alt.IsRightRecursive())
             {
-                alt = (ProductionPatternAlternative)_alternatives[i];
-                if (alt.IsMatchingEmpty())
-                {
-                    return true;
-                }
+                return true;
             }
-            return false;
         }
 
-        public void AddAlternative(ProductionPatternAlternative alt)
+        return false;
+    }
+
+    public bool IsMatchingEmpty()
+    {
+        ProductionPatternAlternative alt;
+
+        for (int i = 0; i < _alternatives.Count; i++)
         {
-            if (_alternatives.Contains(alt))
+            alt = (ProductionPatternAlternative)_alternatives[i];
+            if (alt.IsMatchingEmpty())
             {
-                throw new ParserCreationException(
-                    ParserCreationException.ErrorType.INVALID_PRODUCTION,
-                    _name,
-                    "two identical alternatives exist");
+                return true;
             }
-            alt.SetPattern(this);
-            _alternatives.Add(alt);
         }
 
-        public override string ToString()
+        return false;
+    }
+
+    public void AddAlternative(ProductionPatternAlternative alt)
+    {
+        if (_alternatives.Contains(alt))
         {
-            StringBuilder buffer = new StringBuilder();
-            StringBuilder indent = new StringBuilder();
-            int i;
-
-            buffer.Append(_name);
-            buffer.Append("(");
-            buffer.Append(_id);
-            buffer.Append(") ");
-            for (i = 0; i < buffer.Length; i++)
-            {
-                indent.Append(" ");
-            }
-            for (i = 0; i < _alternatives.Count; i++)
-            {
-                if (i == 0)
-                {
-                    buffer.Append("= ");
-                }
-                else
-                {
-                    buffer.Append("\n");
-                    buffer.Append(indent);
-                    buffer.Append("| ");
-                }
-                buffer.Append(_alternatives[i]);
-            }
-            return buffer.ToString();
+            throw new ParserCreationException(
+                ParserCreationException.ErrorType.INVALID_PRODUCTION,
+                _name,
+                "two identical alternatives exist");
         }
+
+        alt.SetPattern(this);
+        _alternatives.Add(alt);
+    }
+
+    public override string ToString()
+    {
+        var buffer = new StringBuilder();
+        var indent = new StringBuilder();
+        int i;
+
+        buffer.Append(_name);
+        buffer.Append("(");
+        buffer.Append(_id);
+        buffer.Append(") ");
+        for (i = 0; i < buffer.Length; i++)
+        {
+            indent.Append(" ");
+        }
+
+        for (i = 0; i < _alternatives.Count; i++)
+        {
+            if (i == 0)
+            {
+                buffer.Append("= ");
+            }
+            else
+            {
+                buffer.Append("\n");
+                buffer.Append(indent);
+                buffer.Append("| ");
+            }
+
+            buffer.Append(_alternatives[i]);
+        }
+
+        return buffer.ToString();
     }
 }

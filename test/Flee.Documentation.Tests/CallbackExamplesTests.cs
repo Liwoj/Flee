@@ -15,7 +15,7 @@ public class CallbackExamplesTests
     public void ReportBindsBeforeValuesArrive()
     {
         var values = new Dictionary<string, decimal>();
-        var profit = Callbacks.CompileProfit(values);
+        Func<decimal> profit = Callbacks.CompileProfit(values);
         Assert.Throws<KeyNotFoundException>(() => profit());
         values["revenue"] = 120000m;
         values["expenses"] = 85000m;
@@ -26,7 +26,7 @@ public class CallbackExamplesTests
 
     private static void Undefined(ExpressionContext context, string text)
     {
-        var error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(text));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(text));
         Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
     }
 
@@ -41,8 +41,14 @@ public class CallbackExamplesTests
         var c = new ExpressionContext();
         c.Options.ParseCulture = CultureInfo.InvariantCulture;
         Callbacks.BindPacks(c);
-        if (expected is null) Undefined(c, text);
-        else Assert.That(c.CompileGeneric<int>(text).Evaluate(), Is.EqualTo(expected));
+        if (expected is null)
+        {
+            Undefined(c, text);
+        }
+        else
+        {
+            Assert.That(c.CompileGeneric<int>(text).Evaluate(), Is.EqualTo(expected));
+        }
     }
 
     [Test]
@@ -56,7 +62,7 @@ public class CallbackExamplesTests
         c.Variables.ResolveFunction += (_, _) => events.Add("signature");
         c.Variables.ResolveVariableValue += (_, _) => events.Add("value");
         c.Variables.InvokeFunction += (_, _) => events.Add("call");
-        var expression = c.CompileGeneric<int>("packs(stock)");
+        IGenericExpression<int> expression = c.CompileGeneric<int>("packs(stock)");
         Assert.That(events, Is.EqualTo(new[] { "type", "signature" }));
         events.Clear();
         Assert.That(expression.Evaluate(), Is.EqualTo(2));
@@ -73,7 +79,7 @@ public class CallbackExamplesTests
         int types = 0, values = 0;
         Callbacks.BindStock(c, () => ++values);
         c.Variables.ResolveVariableType += (_, _) => types++;
-        var expression = c.CompileDynamic(text);
+        IDynamicExpression expression = c.CompileDynamic(text);
         Assert.That((types, values), Is.EqualTo((resolutions, 0)));
         expression.Evaluate();
         Assert.That(values, Is.EqualTo(reads));
@@ -85,9 +91,17 @@ public class CallbackExamplesTests
     {
         var c = new ExpressionContext();
         Callbacks.BindStock(c, () => 7);
-        if (before) c.Variables["stock"] = 12;
-        var expression = c.CompileGeneric<int>("stock");
-        if (!before) c.Variables["stock"] = 12;
+        if (before)
+        {
+            c.Variables["stock"] = 12;
+        }
+
+        IGenericExpression<int> expression = c.CompileGeneric<int>("stock");
+        if (!before)
+        {
+            c.Variables["stock"] = 12;
+        }
+
         Assert.That(expression.Evaluate(), Is.EqualTo(12));
         c.Variables.Remove("stock");
         Assert.That(expression.Evaluate(), Is.EqualTo(7));
@@ -126,7 +140,7 @@ public class CallbackExamplesTests
         Undefined(c, text);
         c.Variables.ResolveVariableType += (_, e) => e.VariableType = typeof(int);
         c.Variables.ResolveFunction += (_, e) => e.ReturnType = typeof(int);
-        var expression = c.CompileGeneric<int>(text);
+        IGenericExpression<int> expression = c.CompileGeneric<int>(text);
         Assert.That(expression.Evaluate(), Is.Zero);
         c.Variables.ResolveVariableValue += (_, e) => e.VariableValue = 7m;
         c.Variables.InvokeFunction += (_, e) => e.Result = 2m;
@@ -141,22 +155,32 @@ public class CallbackExamplesTests
     {
         var c = new ExpressionContext();
         var failure = new InvalidOperationException(stage);
-        var v = c.Variables;
+        VariableCollection v = c.Variables;
         Callbacks.BindStock(c, () => 7);
         Callbacks.BindPacks(c);
         switch (stage)
         {
-            case nameof(v.ResolveVariableType): v.ResolveVariableType += (_, _) => throw failure; break;
-            case nameof(v.ResolveFunction): v.ResolveFunction += (_, _) => throw failure; break;
-            case nameof(v.ResolveVariableValue): v.ResolveVariableValue += (_, _) => throw failure; break;
-            case nameof(v.InvokeFunction): v.InvokeFunction += (_, _) => throw failure; break;
+            case nameof(v.ResolveVariableType):
+                v.ResolveVariableType += (_, _) => throw failure;
+                break;
+            case nameof(v.ResolveFunction):
+                v.ResolveFunction += (_, _) => throw failure;
+                break;
+            case nameof(v.ResolveVariableValue):
+                v.ResolveVariableValue += (_, _) => throw failure;
+                break;
+            case nameof(v.InvokeFunction):
+                v.InvokeFunction += (_, _) => throw failure;
+                break;
         }
         IGenericExpression<int> Compile() => c.CompileGeneric<int>("packs(stock)");
         if (duringCompilation)
+        {
             Assert.That(Assert.Throws<InvalidOperationException>(() => Compile()), Is.SameAs(failure));
+        }
         else
         {
-            var expression = Compile();
+            IGenericExpression<int> expression = Compile();
             Assert.That(Assert.Throws<InvalidOperationException>(() => expression.Evaluate()), Is.SameAs(failure));
         }
     }

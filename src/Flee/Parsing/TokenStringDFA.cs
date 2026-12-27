@@ -1,4 +1,4 @@
-﻿// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
+// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
 /*
  * TokenStringDFA.cs
  *
@@ -27,214 +27,228 @@
 
 using System.Text;
 
-namespace Flee.Parsing
+namespace Flee.Parsing;
+
+/**
+ * A deterministic finite state automaton for matching exact strings.
+ * It uses a sorted binary tree representation of the state
+ * transitions in order to enable quick matches with a minimal memory
+ * footprint. It only supports a single character transition between
+ * states, but may be run in an all case-insensitive mode.
+ */
+internal class TokenStringDFA
 {
-    /**
-     * A deterministic finite state automaton for matching exact strings.
-     * It uses a sorted binary tree representation of the state
-     * transitions in order to enable quick matches with a minimal memory
-     * footprint. It only supports a single character transition between
-     * states, but may be run in an all case-insensitive mode.
-     */
-    internal class TokenStringDFA
+    private readonly DFAState[] _ascii = new DFAState[128];
+    private readonly DFAState _nonAscii = new DFAState();
+
+    public TokenStringDFA()
     {
+    }
 
-        private readonly DFAState[] _ascii = new DFAState[128];
-        private readonly DFAState _nonAscii = new DFAState();
+    public void AddMatch(string str, bool caseInsensitive, TokenPattern value)
+    {
+        DFAState state;
+        char c = str[0];
+        int start = 0;
 
-        public TokenStringDFA()
+        if (caseInsensitive)
         {
+            c = char.ToLowerInvariant(c);
         }
 
-        public void AddMatch(string str, bool caseInsensitive, TokenPattern value)
+        if (c < 128)
         {
-            DFAState state;
-            char c = str[0];
-            int start = 0;
+            state = _ascii[c];
+            if (state == null)
+            {
+                state = _ascii[c] = new DFAState();
+            }
 
-            if (caseInsensitive)
-            {
-                c = Char.ToLowerInvariant(c);
-            }
-            if (c < 128)
-            {
-                state = _ascii[c];
-                if (state == null)
-                {
-                    state = _ascii[c] = new DFAState();
-                }
-                start++;
-            }
-            else
-            {
-                state = _nonAscii;
-            }
-            for (int i = start; i < str.Length; i++)
-            {
-                var next = state.Tree.Find(str[i], caseInsensitive);
-                if (next == null)
-                {
-                    next = new DFAState();
-                    state.Tree.Add(str[i], caseInsensitive, next);
-                }
-                state = next;
-            }
-            state.Value = value;
+            start++;
+        }
+        else
+        {
+            state = _nonAscii;
         }
 
-        public TokenPattern Match(ReaderBuffer buffer, bool caseInsensitive)
+        for (int i = start; i < str.Length; i++)
         {
-            TokenPattern result = null;
-            DFAState state;
-            int pos = 0;
+            DFAState next = state.Tree.Find(str[i], caseInsensitive);
+            if (next == null)
+            {
+                next = new DFAState();
+                state.Tree.Add(str[i], caseInsensitive, next);
+            }
 
-            var c = buffer.Peek(0);
-            if (c < 0)
+            state = next;
+        }
+
+        state.Value = value;
+    }
+
+    public TokenPattern Match(ReaderBuffer buffer, bool caseInsensitive)
+    {
+        TokenPattern result = null;
+        DFAState state;
+        int pos = 0;
+
+        int c = buffer.Peek(0);
+        if (c < 0)
+        {
+            return null;
+        }
+
+        if (caseInsensitive)
+        {
+            c = char.ToLowerInvariant((char)c);
+        }
+
+        if (c < 128)
+        {
+            state = _ascii[c];
+            if (state == null)
             {
                 return null;
             }
-            if (caseInsensitive)
+            else if (state.Value != null)
             {
-                c = Char.ToLowerInvariant((char)c);
+                result = state.Value;
             }
-            if (c < 128)
-            {
-                state = _ascii[c];
-                if (state == null)
-                {
-                    return null;
-                }
-                else if (state.Value != null)
-                {
-                    result = state.Value;
-                }
-                pos++;
-            }
-            else
-            {
-                state = _nonAscii;
-            }
-            while ((c = buffer.Peek(pos)) >= 0)
-            {
-                state = state.Tree.Find((char)c, caseInsensitive);
-                if (state == null)
-                {
-                    break;
-                }
-                else if (state.Value != null)
-                {
-                    result = state.Value;
-                }
-                pos++;
-            }
-            return result;
-        }
 
-        public override string ToString()
+            pos++;
+        }
+        else
         {
-            StringBuilder buffer = new StringBuilder();
-
-            for (int i = 0; i < _ascii.Length; i++)
-            {
-                if (_ascii[i] != null)
-                {
-                    buffer.Append((char)i);
-                    if (_ascii[i].Value != null)
-                    {
-                        buffer.Append(": ");
-                        buffer.Append(_ascii[i].Value);
-                        buffer.Append("\n");
-                    }
-                    _ascii[i].Tree.PrintTo(buffer, " ");
-                }
-            }
-            _nonAscii.Tree.PrintTo(buffer, "");
-            return buffer.ToString();
+            state = _nonAscii;
         }
+
+        while ((c = buffer.Peek(pos)) >= 0)
+        {
+            state = state.Tree.Find((char)c, caseInsensitive);
+            if (state == null)
+            {
+                break;
+            }
+            else if (state.Value != null)
+            {
+                result = state.Value;
+            }
+
+            pos++;
+        }
+
+        return result;
     }
 
-    internal class DFAState
+    public override string ToString()
     {
+        var buffer = new StringBuilder();
 
-        internal TokenPattern Value;
-
-        internal TransitionTree Tree = new TransitionTree();
-    }
-
-
-    internal class TransitionTree
-    {
-        private char _value = '\0';
-        private DFAState _state;
-        private TransitionTree _left;
-        private TransitionTree _right;
-
-        public TransitionTree()
+        for (int i = 0; i < _ascii.Length; i++)
         {
-        }
-
-        public DFAState Find(char c, bool lowerCase)
-        {
-            if (lowerCase)
+            if (_ascii[i] != null)
             {
-                c = Char.ToLowerInvariant(c);
-            }
-            if (_value == '\0' || _value == c)
-            {
-                return _state;
-            }
-            else if (_value > c)
-            {
-                return _left.Find(c, false);
-            }
-            else
-            {
-                return _right.Find(c, false);
-            }
-        }
-
-        public void Add(char c, bool lowerCase, DFAState state)
-        {
-            if (lowerCase)
-            {
-                c = Char.ToLowerInvariant(c);
-            }
-            if (_value == '\0')
-            {
-                this._value = c;
-                this._state = state;
-                this._left = new TransitionTree();
-                this._right = new TransitionTree();
-            }
-            else if (_value > c)
-            {
-                _left.Add(c, false, state);
-            }
-            else
-            {
-                _right.Add(c, false, state);
-            }
-        }
-
-        public void PrintTo(StringBuilder buffer, String indent)
-        {
-            _left?.PrintTo(buffer, indent);
-            if (this._value != '\0')
-            {
-                if (buffer.Length > 0 && buffer[buffer.Length - 1] == '\n')
-                {
-                    buffer.Append(indent);
-                }
-                buffer.Append(this._value);
-                if (this._state.Value != null)
+                buffer.Append((char)i);
+                if (_ascii[i].Value != null)
                 {
                     buffer.Append(": ");
-                    buffer.Append(this._state.Value);
+                    buffer.Append(_ascii[i].Value);
                     buffer.Append("\n");
                 }
-                this._state.Tree.PrintTo(buffer, indent + " ");
+
+                _ascii[i].Tree.PrintTo(buffer, " ");
             }
-            _right?.PrintTo(buffer, indent);
         }
+
+        _nonAscii.Tree.PrintTo(buffer, "");
+        return buffer.ToString();
+    }
+}
+
+internal class DFAState
+{
+    internal TokenPattern Value;
+
+    internal TransitionTree Tree = new TransitionTree();
+}
+
+internal class TransitionTree
+{
+    private char _value = '\0';
+    private DFAState _state;
+    private TransitionTree _left;
+    private TransitionTree _right;
+
+    public TransitionTree()
+    {
+    }
+
+    public DFAState Find(char c, bool lowerCase)
+    {
+        if (lowerCase)
+        {
+            c = char.ToLowerInvariant(c);
+        }
+
+        if (_value == '\0' || _value == c)
+        {
+            return _state;
+        }
+        else if (_value > c)
+        {
+            return _left.Find(c, false);
+        }
+        else
+        {
+            return _right.Find(c, false);
+        }
+    }
+
+    public void Add(char c, bool lowerCase, DFAState state)
+    {
+        if (lowerCase)
+        {
+            c = char.ToLowerInvariant(c);
+        }
+
+        if (_value == '\0')
+        {
+            _value = c;
+            _state = state;
+            _left = new TransitionTree();
+            _right = new TransitionTree();
+        }
+        else if (_value > c)
+        {
+            _left.Add(c, false, state);
+        }
+        else
+        {
+            _right.Add(c, false, state);
+        }
+    }
+
+    public void PrintTo(StringBuilder buffer, string indent)
+    {
+        _left?.PrintTo(buffer, indent);
+        if (_value != '\0')
+        {
+            if (buffer.Length > 0 && buffer[buffer.Length - 1] == '\n')
+            {
+                buffer.Append(indent);
+            }
+
+            buffer.Append(_value);
+            if (_state.Value != null)
+            {
+                buffer.Append(": ");
+                buffer.Append(_state.Value);
+                buffer.Append("\n");
+            }
+
+            _state.Tree.PrintTo(buffer, indent + " ");
+        }
+
+        _right?.PrintTo(buffer, indent);
     }
 }

@@ -1,4 +1,4 @@
-﻿// Original Flee notice from Lib/ExpressionElements/LogicalBitwise/Xor.vb
+// Original Flee notice from Lib/ExpressionElements/LogicalBitwise/Xor.vb
 // This library is free software; you can redistribute it and/or
 // modify it under the terms of the GNU Lesser General Public License
 // as published by the Free Software Foundation; either version 2.1
@@ -23,43 +23,40 @@ using System.Reflection.Emit;
 using Flee.ExpressionElements.Base;
 using Flee.InternalTypes;
 
+namespace Flee.ExpressionElements.LogicalBitwise;
 
-namespace Flee.ExpressionElements.LogicalBitwise
+internal class XorElement : BinaryExpressionElement
 {
-    internal class XorElement : BinaryExpressionElement
+    protected override System.Type GetResultType(System.Type leftType, System.Type rightType)
     {
-        protected override System.Type GetResultType(System.Type leftType, System.Type rightType)
+        Type bitwiseType = Utility.GetBitwiseOpType(leftType, rightType);
+
+        if ((bitwiseType != null))
         {
-            Type bitwiseType = Utility.GetBitwiseOpType(leftType, rightType);
-
-            if ((bitwiseType != null))
-            {
-                return bitwiseType;
-            }
-            else if (this.AreBothChildrenOfType(typeof(bool)) == true)
-            {
-                return typeof(bool);
-            }
-            else
-            {
-                return null;
-            }
+            return bitwiseType;
         }
-
-        public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+        else if (AreBothChildrenOfType(typeof(bool)) == true)
         {
-            Type resultType = this.ResultType;
-
-            MyLeftChild.Emit(ilg, services);
-            ImplicitConverter.EmitImplicitConvert(MyLeftChild.ResultType, resultType, ilg);
-            MyRightChild.Emit(ilg, services);
-            ImplicitConverter.EmitImplicitConvert(MyRightChild.ResultType, resultType, ilg);
-            ilg.Emit(OpCodes.Xor);
+            return typeof(bool);
         }
-
-
-        protected override void GetOperation(object operation)
+        else
         {
+            return null;
         }
+    }
+
+    public override void Emit(FleeILGenerator ilg, IServiceProvider services)
+    {
+        Type resultType = ResultType;
+
+        MyLeftChild.Emit(ilg, services);
+        ImplicitConverter.EmitImplicitConvert(MyLeftChild.ResultType, resultType, ilg);
+        MyRightChild.Emit(ilg, services);
+        ImplicitConverter.EmitImplicitConvert(MyRightChild.ResultType, resultType, ilg);
+        ilg.Emit(OpCodes.Xor);
+    }
+
+    protected override void GetOperation(object operation)
+    {
     }
 }

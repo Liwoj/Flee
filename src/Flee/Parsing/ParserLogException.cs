@@ -1,4 +1,4 @@
-﻿// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
+// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
 /*
  * ParserLogException.cs
  *
@@ -28,55 +28,57 @@
 using System.Collections;
 using System.Text;
 
-namespace Flee.Parsing
+namespace Flee.Parsing;
+
+internal class ParserLogException : Exception
 {
-    internal class ParserLogException : Exception
+    private readonly ArrayList _errors = new ArrayList();
+
+    public ParserLogException()
     {
-        private readonly ArrayList _errors = new ArrayList();
-        public ParserLogException()
+    }
+
+    public override string Message
+    {
+        get
         {
-        }
-        public override string Message
-        {
-            get
+            var buffer = new StringBuilder();
+
+            for (int i = 0; i < Count; i++)
             {
-                StringBuilder buffer = new StringBuilder();
-
-                for (int i = 0; i < Count; i++)
+                if (i > 0)
                 {
-                    if (i > 0)
-                    {
-                        buffer.Append("\n");
-                    }
-                    buffer.Append(this[i].Message);
+                    buffer.Append("\n");
                 }
-                return buffer.ToString();
+
+                buffer.Append(this[i].Message);
             }
+
+            return buffer.ToString();
         }
+    }
 
-        public int Count => _errors.Count;
+    public int Count => _errors.Count;
 
+    public int GetErrorCount()
+    {
+        return Count;
+    }
 
-        public int GetErrorCount()
-        {
-            return Count;
-        }
+    public ParseException this[int index] => (ParseException)_errors[index];
 
-        public ParseException this[int index] => (ParseException)_errors[index];
+    public ParseException GetError(int index)
+    {
+        return this[index];
+    }
 
-        public ParseException GetError(int index)
-        {
-            return this[index];
-        }
+    public void AddError(ParseException e)
+    {
+        _errors.Add(e);
+    }
 
-        public void AddError(ParseException e)
-        {
-            _errors.Add(e);
-        }
-
-        public string GetMessage()
-        {
-            return Message;
-        }
+    public string GetMessage()
+    {
+        return Message;
     }
 }

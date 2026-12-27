@@ -19,16 +19,16 @@ public class RuleValidationTests
     [Test]
     public void CompilationChecks()
     {
-        foreach (var row in Data.Checks)
+        foreach (Check row in Data.Checks)
         {
             if (row.Reason == "Success")
             {
-                var rule = RuleValidation.Compile(row.Formula);
+                IGenericExpression<bool> rule = RuleValidation.Compile(row.Formula);
                 Assert.Throws<InvalidOperationException>(() => RuleValidation.Validate(rule, Examples));
                 continue;
             }
 
-            var error = Assert.Throws<ExpressionCompileException>(() => RuleValidation.Compile(row.Formula));
+            ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => RuleValidation.Compile(row.Formula));
             Assert.That(error!.Reason.ToString(), Is.EqualTo(row.Reason));
         }
     }
@@ -36,17 +36,21 @@ public class RuleValidationTests
     [Test]
     public void CompareEveryOrderEvenAfterAnEvaluationFailure()
     {
-        foreach (var candidate in Data.Candidates)
+        foreach (Candidate candidate in Data.Candidates)
         {
-            var rule = RuleValidation.Compile(candidate.Formula);
-            foreach (var order in Data.Orders)
+            IGenericExpression<bool> rule = RuleValidation.Compile(candidate.Formula);
+            foreach (Order order in Data.Orders)
             {
-                var expected = order.Results[candidate.Id];
+                string expected = order.Results[candidate.Id];
                 bool Evaluate() => RuleValidation.Evaluate(rule, order.Stock, order.Requested);
                 if (expected == nameof(DivideByZeroException))
+                {
                     Assert.Throws<DivideByZeroException>(() => Evaluate());
+                }
                 else
+                {
                     Assert.That(Evaluate(), Is.EqualTo(bool.Parse(expected)), $"{candidate.Id}, {order}");
+                }
             }
         }
     }
@@ -54,11 +58,11 @@ public class RuleValidationTests
     [Test]
     public void ActivateOnlyAfterAllChecksPass()
     {
-        var original = RuleValidation.Compile("requested > 0 and stock > requested");
-        var active = original;
+        IGenericExpression<bool> original = RuleValidation.Compile("requested > 0 and stock > requested");
+        IGenericExpression<bool> active = original;
         void Activate(string text)
         {
-            var candidate = RuleValidation.Compile(text);
+            IGenericExpression<bool> candidate = RuleValidation.Compile(text);
             RuleValidation.Validate(candidate, Examples);
             active = candidate;
         }

@@ -15,25 +15,25 @@ public class ConfigurationExamplesTests
     [TestCase("cs-CZ")]
     public void ReferenceMatchesPublicPropertiesAndDefaults(string cultureName)
     {
-        var tables = JsonSerializer.Deserialize<Dictionary<string, Option[]>>(
+        Dictionary<string, Option[]> tables = JsonSerializer.Deserialize<Dictionary<string, Option[]>>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "options.json")),
             new JsonSerializerOptions(JsonSerializerOptions.Strict) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase })!;
-        var previous = CultureInfo.CurrentCulture;
+        CultureInfo previous = CultureInfo.CurrentCulture;
         try
         {
-            var culture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
+            CultureInfo culture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(cultureName);
             var context = new ExpressionContext();
             foreach (object target in new object[] { context.Options, context.ParserOptions })
             {
-                var type = target.GetType();
-                var properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Public);
-                var rows = tables[type.Name];
+                Type type = target.GetType();
+                PropertyInfo[] properties = type.GetProperties(BindingFlags.Instance | BindingFlags.Public);
+                Option[] rows = tables[type.Name];
                 Assert.That(rows.Select(r => r.Name), Is.EqualTo(properties.Select(p => p.Name).Order(StringComparer.Ordinal)),
                     $"Missing, extra or unordered properties on {type.Name}");
-                foreach (var row in rows)
+                foreach (Option row in rows)
                 {
-                    var property = type.GetProperty(row.Name)!;
-                    var label = $"{type.Name}.{row.Name}";
+                    PropertyInfo property = type.GetProperty(row.Name)!;
+                    string label = $"{type.Name}.{row.Name}";
                     Assert.That(property.PropertyType.Name, Is.EqualTo(row.Type), label);
                     object? expected = row.Default switch
                     {
@@ -59,7 +59,7 @@ public class ConfigurationExamplesTests
     [Test]
     public void RejectInvalidOptionAssignments()
     {
-        var options = new ExpressionContext().Options;
+        ExpressionOptions options = new ExpressionContext().Options;
         options.ResultType = typeof(double);
         Assert.Throws<ArgumentNullException>(() => options.ResultType = null!);
         Assert.Throws<ArgumentNullException>(() => options.ParseCulture = null!);
@@ -77,7 +77,7 @@ public class ConfigurationExamplesTests
         var c = new ExpressionContext();
         c.Options.ParseCulture = CultureInfo.InvariantCulture;
         const string text = "#01/02/2026#.Month";
-        var first = c.CompileGeneric<int>(text);
+        IGenericExpression<int> first = c.CompileGeneric<int>(text);
         c.ParserOptions.DateTimeFormat = "dd/MM/yyyy";
         Assert.That(c.CompileGeneric<int>(text).Evaluate(), Is.EqualTo(2));
         Assert.That(first.Evaluate(), Is.EqualTo(1));
@@ -93,7 +93,7 @@ public class ConfigurationExamplesTests
     {
         var c = new ExpressionContext();
         c.Options.ParseCulture = CultureInfo.InvariantCulture;
-        var parser = c.ParserOptions;
+        ExpressionParserOptions parser = c.ParserOptions;
         c.Variables["matrix"] = new Matrix();
         c.Variables["row"] = 1;
         c.Variables["column"] = 2;
@@ -115,8 +115,8 @@ public class ConfigurationExamplesTests
     [Test]
     public void ReassigningCultureResetsOverridesAndRebuildsParser()
     {
-        var c = Configuration.Create();
-        var p = c.ParserOptions;
+        ExpressionContext c = Configuration.Create();
+        ExpressionParserOptions p = c.ParserOptions;
         Assert.That((p.DecimalSeparator, p.FunctionArgumentSeparator, p.DateTimeFormat),
             Is.EqualTo((',', ';', "yyyy-MM-dd")));
         Assert.That(c.CompileGeneric<decimal>("if(true; 1,5m; 0m)").Evaluate(), Is.EqualTo(1.5m));
@@ -135,7 +135,7 @@ public class ConfigurationExamplesTests
         c.ParserOptions.DecimalSeparator = ',';
         c.ParserOptions.FunctionArgumentSeparator = ';';
         const string text = "if(true; 1,5m; 0m)";
-        var failure = Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic(text));
+        ExpressionCompileException? failure = Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic(text));
         Assert.That(failure!.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
         c.ParserOptions.RecreateParser();
         Assert.That(c.CompileGeneric<decimal>(text).Evaluate(), Is.EqualTo(1.5m));
@@ -146,7 +146,7 @@ public class ConfigurationExamplesTests
     {
         var c = new ExpressionContext();
         c.Variables["Count"] = 7;
-        var count = c.CompileGeneric<int>("Count");
+        IGenericExpression<int> count = c.CompileGeneric<int>("Count");
         Assert.That(count.Evaluate(), Is.EqualTo(7));
         c.Options.CaseSensitive = true;
         Assert.That(c.Variables.Count, Is.Zero);
@@ -154,14 +154,14 @@ public class ConfigurationExamplesTests
         c.Variables["Count"] = 9;
         c.Options.CaseSensitive = true;
         Assert.That(count.Evaluate(), Is.EqualTo(9));
-        var error = Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic("count"));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => c.CompileDynamic("count"));
         Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
     }
 
     [Test]
     public void OverflowPolicyIsCompiled()
     {
-        var (first, second) = Configuration.CompileBoth();
+        (IGenericExpression<int>? first, IGenericExpression<int>? second) = Configuration.CompileBoth();
         Assert.Throws<OverflowException>(() => first.Evaluate());
         Assert.That(second.Evaluate(), Is.EqualTo(int.MinValue));
     }
@@ -169,11 +169,11 @@ public class ConfigurationExamplesTests
     [Test]
     public void PricingProfilesHaveIndependentInputs()
     {
-        var a = Configuration.CreatePricingContext();
-        var b = Configuration.CreatePricingContext();
+        ExpressionContext a = Configuration.CreatePricingContext();
+        ExpressionContext b = Configuration.CreatePricingContext();
         const string text = "amount - pricing.Discount(amount)";
-        var first = a.CompileGeneric<decimal>(text);
-        var second = b.CompileGeneric<decimal>(text);
+        IGenericExpression<decimal> first = a.CompileGeneric<decimal>(text);
+        IGenericExpression<decimal> second = b.CompileGeneric<decimal>(text);
         a.Variables["amount"] = 1200m;
         b.Variables["amount"] = 400m;
         Assert.That(first.Evaluate(), Is.EqualTo(1080m));
@@ -185,7 +185,7 @@ public class ConfigurationExamplesTests
     public void OptionalEmissionCreatesAnAdditionalDynamicAssembly()
     {
         var context = new ExpressionContext();
-        var previous = AppDomain.CurrentDomain.GetAssemblies();
+        Assembly[] previous = AppDomain.CurrentDomain.GetAssemblies();
         context.Options.EmitToAssembly = true;
         Assert.That(context.CompileGeneric<int>("2 + 3").Evaluate(), Is.EqualTo(5));
         Assert.That(AppDomain.CurrentDomain.GetAssemblies().Except(previous).Any(a => a.IsDynamic), Is.True);

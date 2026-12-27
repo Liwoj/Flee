@@ -1,4 +1,4 @@
-﻿// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
+// Original Grammatica notice from the LGPL edition. See NOTICE.md for source history.
 /*
  * AlternativeElement.cs
  *
@@ -25,63 +25,72 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-namespace Flee.Parsing
+namespace Flee.Parsing;
+
+/**
+  * A regular expression alternative element. This element matches
+  * the longest alternative element.
+  */
+internal class AlternativeElement : Element
 {
-    /**
-      * A regular expression alternative element. This element matches
-      * the longest alternative element.
-      */
-    internal class AlternativeElement : Element
+    private readonly Element _elem1;
+    private readonly Element _elem2;
+
+    public AlternativeElement(Element first, Element second)
     {
-        private readonly Element _elem1;
-        private readonly Element _elem2;
+        _elem1 = first;
+        _elem2 = second;
+    }
 
-        public AlternativeElement(Element first, Element second)
+    public override object Clone()
+    {
+        return new AlternativeElement((Element)_elem1.Clone(), (Element)_elem2.Clone());
+    }
+
+    public override int Match(
+        Matcher m,
+        ReaderBuffer buffer,
+        int start,
+        int skip)
+    {
+        int length = 0;
+        int length1 = -1;
+        int length2 = -1;
+        int skip1 = 0;
+        int skip2 = 0;
+
+        while (length >= 0 && skip1 + skip2 <= skip)
         {
-            _elem1 = first;
-            _elem2 = second;
-        }
-
-        public override object Clone()
-        {
-            return new AlternativeElement((Element)_elem1.Clone(), (Element)_elem2.Clone());
-        }
-
-        public override int Match(Matcher m,
-                                  ReaderBuffer buffer,
-                                  int start,
-                                  int skip)
-        {
-            int length = 0;
-            int length1 = -1;
-            int length2 = -1;
-            int skip1 = 0;
-            int skip2 = 0;
-
-            while (length >= 0 && skip1 + skip2 <= skip)
+            length1 = _elem1.Match(
+                m,
+                buffer,
+                start,
+                skip1);
+            length2 = _elem2.Match(
+                m,
+                buffer,
+                start,
+                skip2);
+            if (length1 >= length2)
             {
-                length1 = _elem1.Match(m, buffer, start, skip1);
-                length2 = _elem2.Match(m, buffer, start, skip2);
-                if (length1 >= length2)
-                {
-                    length = length1;
-                    skip1++;
-                }
-                else
-                {
-                    length = length2;
-                    skip2++;
-                }
+                length = length1;
+                skip1++;
             }
-            return length;
+            else
+            {
+                length = length2;
+                skip2++;
+            }
         }
 
-        public override void PrintTo(TextWriter output, string indent)
-        {
-            output.WriteLine(indent + "Alternative 1");
-            _elem1.PrintTo(output, indent + "  ");
-            output.WriteLine(indent + "Alternative 2");
-            _elem2.PrintTo(output, indent + "  ");
-        }
+        return length;
+    }
+
+    public override void PrintTo(TextWriter output, string indent)
+    {
+        output.WriteLine(indent + "Alternative 1");
+        _elem1.PrintTo(output, indent + "  ");
+        output.WriteLine(indent + "Alternative 2");
+        _elem2.PrintTo(output, indent + "  ");
     }
 }

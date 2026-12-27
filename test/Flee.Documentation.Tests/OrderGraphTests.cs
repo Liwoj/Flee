@@ -23,7 +23,7 @@ public class OrderGraphTests
     [Test]
     public void ReadStoredResults()
     {
-        var g = OrderGraph.Build(new ExpressionContext());
+        CalculationEngine g = OrderGraph.Build(new ExpressionContext());
         Assert.That(g.GetResult<decimal>("total"), Is.EqualTo(29m));
         Assert.That(g.GetResult("total"), Is.TypeOf<decimal>().And.EqualTo(29m));
         Assert.Throws<ArgumentException>(() => g.GetResult<double>("total"));
@@ -37,19 +37,26 @@ public class OrderGraphTests
     [Test]
     public void RootSelection()
     {
-        var rows = ReadTables().Refresh;
+        Refresh[] rows = ReadTables().Refresh;
         Assert.That(rows, Has.Length.EqualTo(6));
-        foreach (var row in rows)
+        foreach (Refresh row in rows)
         {
             var c = new ExpressionContext();
-            var g = OrderGraph.Build(c);
+            CalculationEngine g = OrderGraph.Build(c);
             var visits = new List<string>();
             g.NodeRecalculated += (_, e) => visits.Add(e.Name);
             c.Variables["units"] = 3;
-            if (row.Roots != null) g.Recalculate(row.Roots);
+            if (row.Roots != null)
+            {
+                g.Recalculate(row.Roots);
+            }
+
             Assert.That(g.GetResult<decimal>("subtotal"), Is.EqualTo(row.Subtotal));
             Assert.That(g.GetResult<decimal>("total"), Is.EqualTo(row.Total));
-            if (row.Roots == null) Assert.That(visits, Is.Empty);
+            if (row.Roots == null)
+            {
+                Assert.That(visits, Is.Empty);
+            }
             else
             {
                 Assert.That(visits.Count(n => n == "total"), Is.EqualTo(1));
@@ -63,12 +70,15 @@ public class OrderGraphTests
     [Test]
     public void EventsFollowDependenciesAndReuseTheArgument()
     {
-        var nodes = ReadTables().Nodes;
-        var changes = OrderGraph.Refresh();
+        Node[] nodes = ReadTables().Nodes;
+        List<(string Name, object Result)> changes = OrderGraph.Refresh();
         Assert.That(changes.Select(x => x.Name), Is.EqualTo(new[] { "subtotal", "total", "tax", "payable" }));
-        foreach (var change in changes)
+        foreach ((string Name, object Result) change in changes)
+        {
             Assert.That(change.Result, Is.EqualTo(nodes.Single(n => n.Name == change.Name).Updated));
-        var g = OrderGraph.Build(new ExpressionContext());
+        }
+
+        CalculationEngine g = OrderGraph.Build(new ExpressionContext());
         var args = new List<object>();
         g.NodeRecalculated += (_, e) => args.Add(e);
         g.Recalculate("subtotal");
@@ -80,12 +90,12 @@ public class OrderGraphTests
     public void GraphQueriesAndRemoval()
     {
         var c = new ExpressionContext();
-        var g = OrderGraph.Build(c);
+        CalculationEngine g = OrderGraph.Build(c);
         OrderGraph.AddTax(g, c);
-        var nodes = ReadTables().Nodes;
+        Node[] nodes = ReadTables().Nodes;
         Assert.That(g.Count, Is.EqualTo(5));
         Assert.That(nodes, Has.Length.EqualTo(g.Count));
-        foreach (var row in nodes)
+        foreach (Node row in nodes)
         {
             Assert.That(g.GetExpression(row.Name).Text, Is.EqualTo(row.Formula));
             Assert.That(g.GetResult<decimal>(row.Name), Is.EqualTo(row.Initial));
@@ -99,9 +109,17 @@ public class OrderGraphTests
         Assert.That(OrderGraph.Downstream(g, "subtotal"), Is.EquivalentTo(new[] { "total", "tax", "payable" }));
         c.Variables["units"] = 3;
         g.Recalculate("subtotal");
-        foreach (var row in nodes) Assert.That(g.GetResult<decimal>(row.Name), Is.EqualTo(row.Updated));
+        foreach (Node row in nodes)
+        {
+            Assert.That(g.GetResult<decimal>(row.Name), Is.EqualTo(row.Updated));
+        }
+
         Assert.That(g.Remove("subtotal"), Is.True);
-        foreach (var row in nodes) Assert.That(g.Contains(row.Name), Is.EqualTo(row.Retained));
+        foreach (Node row in nodes)
+        {
+            Assert.That(g.Contains(row.Name), Is.EqualTo(row.Retained));
+        }
+
         Assert.That(g.Count, Is.EqualTo(1));
         Assert.That(g.GetResult<decimal>("freight"), Is.EqualTo(5m));
         g.Clear();
@@ -112,7 +130,7 @@ public class OrderGraphTests
     [Test]
     public void InputNamesAreNotNodes()
     {
-        var g = OrderGraph.Build(new ExpressionContext());
+        CalculationEngine g = OrderGraph.Build(new ExpressionContext());
         Assert.That(g.Contains("units"), Is.False);
         Assert.That(g.GetPrecedents("units"), Is.Empty);
         Assert.That(g.GetDependents("units"), Is.Empty);
@@ -128,7 +146,7 @@ public class OrderGraphTests
     public void FailedAddRemovesOnlyTheNewNode()
     {
         var c = new ExpressionContext();
-        var g = OrderGraph.Build(c);
+        CalculationEngine g = OrderGraph.Build(c);
         Assert.Throws<DivideByZeroException>(() => g.Add("invalid", "12 / 0", c));
         Assert.Throws<ExpressionCompileException>(() => g.Add("invalid", "subtotal and true", c));
         Assert.That(g.Contains("invalid"), Is.False);
@@ -140,7 +158,7 @@ public class OrderGraphTests
     public void ThrowingHandlerStopsTheRefreshAfterTheCurrentWrite()
     {
         var c = new ExpressionContext();
-        var g = OrderGraph.Build(c);
+        CalculationEngine g = OrderGraph.Build(c);
         var failure = new InvalidOperationException();
         g.NodeRecalculated += (_, _) => throw failure;
         c.Variables["units"] = 3;
@@ -153,16 +171,24 @@ public class OrderGraphTests
     public void FailedRefreshAndRecovery()
     {
         var c = new ExpressionContext();
-        var g = OrderGraph.Build(c);
+        CalculationEngine g = OrderGraph.Build(c);
         g.Add("ratio", "120m / subtotal", c);
-        var rows = ReadTables().Recovery;
+        Recovery[] rows = ReadTables().Recovery;
         Assert.That(rows, Has.Length.EqualTo(3));
         for (int i = 0; i < rows.Length; i++)
         {
-            var row = rows[i];
+            Recovery row = rows[i];
             c.Variables["units"] = row.Units;
-            if (i == 1) Assert.Throws<DivideByZeroException>(() => g.Recalculate("subtotal"));
-            if (i == 2) g.Recalculate();
+            if (i == 1)
+            {
+                Assert.Throws<DivideByZeroException>(() => g.Recalculate("subtotal"));
+            }
+
+            if (i == 2)
+            {
+                g.Recalculate();
+            }
+
             Assert.That(g.GetResult<decimal>("subtotal"), Is.EqualTo(row.Subtotal));
             Assert.That(g.GetResult<decimal>("ratio"), Is.EqualTo(row.Ratio));
         }

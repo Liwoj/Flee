@@ -27,8 +27,10 @@ public class DispatchRuleTests
     public void ReuseRuleAcrossParcels()
     {
         var rule = new DispatchRule(Data.Formula);
-        foreach (var row in Data.Examples)
+        foreach (Row row in Data.Examples)
+        {
             Assert.That(rule.Accept(new(row.Zone, row.WeightKg)), Is.EqualTo(row.Accepted), row.ToString());
+        }
     }
 
     [Test]
@@ -37,8 +39,8 @@ public class DispatchRuleTests
         var context = new ExpressionContext();
         context.Imports.AddType(typeof(CountingCarrier), "carrier");
         context.Variables.DefineVariable("parcel", typeof(DispatchRule.Parcel));
-        var rule = context.CompileGeneric<bool>(Data.Formula);
-        foreach (var row in Data.Examples)
+        IGenericExpression<bool> rule = context.CompileGeneric<bool>(Data.Formula);
+        foreach (Row row in Data.Examples)
         {
             context.Variables["parcel"] = new DispatchRule.Parcel(row.Zone, row.WeightKg);
             CountingCarrier.Calls = 0;
