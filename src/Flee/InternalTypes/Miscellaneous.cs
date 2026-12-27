@@ -75,16 +75,16 @@ internal abstract class CustomBinder : Binder
         return null;
     }
 
-    public System.Reflection.MethodBase? BindToMethod(
-        System.Reflection.BindingFlags bindingAttr,
-        System.Reflection.MethodBase[] match,
+    public override MethodBase BindToMethod(
+        BindingFlags bindingAttr,
+        MethodBase[] match,
         ref object?[] args,
-        System.Reflection.ParameterModifier[]? modifiers,
-        System.Globalization.CultureInfo? culture,
+        ParameterModifier[]? modifiers,
+        CultureInfo? culture,
         string[]? names,
-        ref object state)
+        out object? state)
     {
-        return null;
+        throw new NotSupportedException("Operator lookup supports SelectMethod only.");
     }
 
     public override object ChangeType(object value, System.Type type, System.Globalization.CultureInfo? culture)
@@ -111,31 +111,11 @@ internal class ExplicitOperatorMethodBinder : CustomBinder
 {
     private readonly Type _myReturnType;
     private readonly Type _myArgType;
-    private CustomBinder _customBinderImplementation;
 
     public ExplicitOperatorMethodBinder(Type returnType, Type argType)
     {
         _myReturnType = returnType;
         _myArgType = argType;
-    }
-
-    public override MethodBase BindToMethod(
-        BindingFlags bindingAttr,
-        MethodBase[] match,
-        ref object?[] args,
-        ParameterModifier[]? modifiers,
-        CultureInfo? culture,
-        string[]? names,
-        out object? state)
-    {
-        return _customBinderImplementation.BindToMethod(
-            bindingAttr,
-            match,
-            ref args,
-            modifiers,
-            culture,
-            names,
-            out state);
     }
 
     public override System.Reflection.MethodBase? SelectMethod(
@@ -163,31 +143,11 @@ internal class BinaryOperatorBinder : CustomBinder
 {
     private readonly Type _myLeftType;
     private readonly Type _myRightType;
-    private CustomBinder _customBinderImplementation;
 
     public BinaryOperatorBinder(Type leftType, Type rightType)
     {
         _myLeftType = leftType;
         _myRightType = rightType;
-    }
-
-    public override MethodBase BindToMethod(
-        BindingFlags bindingAttr,
-        MethodBase[] match,
-        ref object?[] args,
-        ParameterModifier[]? modifiers,
-        CultureInfo? culture,
-        string[]? names,
-        out object? state)
-    {
-        return _customBinderImplementation.BindToMethod(
-            bindingAttr,
-            match,
-            ref args,
-            modifiers,
-            culture,
-            names,
-            out state);
     }
 
     public override System.Reflection.MethodBase? SelectMethod(
