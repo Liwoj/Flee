@@ -105,18 +105,21 @@ public class CalculationEngine
         }
     }
 
-    private ExpressionResultPair GetTail(string tailName)
+    private ExpressionResultPair? GetTail(string tailName)
     {
         Utility.AssertNotNull(tailName, "name");
-        ExpressionResultPair pair = null;
-        _myNameNodeMap.TryGetValue(tailName, out pair);
+        _myNameNodeMap.TryGetValue(tailName, out ExpressionResultPair? pair);
         return pair;
     }
+
+    // Identifier checks HasTail after Add registers the temporary head.
+    // Keep GetTail's validation and missing-name behavior during compilation.
+    private ExpressionResultPair GetRegisteredTail(string name) => GetTail(name)!;
 
     private ExpressionResultPair GetTailWithValidate(string tailName)
     {
         Utility.AssertNotNull(tailName, "name");
-        ExpressionResultPair pair = GetTail(tailName);
+        ExpressionResultPair? pair = GetTail(tailName);
 
         if (pair == null)
         {
@@ -166,7 +169,8 @@ public class CalculationEngine
         Type pairType = typeof(GenericExpressionResultPair<>);
         pairType = pairType.MakeGenericType(resultType);
 
-        var pair = (ExpressionResultPair)Activator.CreateInstance(pairType);
+        // The constructed pair is always a class with a public parameterless constructor.
+        var pair = (ExpressionResultPair)Activator.CreateInstance(pairType)!;
         string headName = context.CalcEngineExpressionName;
         pair.SetName(headName);
         pair.SetExpression(expression);
@@ -191,9 +195,9 @@ public class CalculationEngine
     /// <param name="context"></param>
     internal void AddDependency(string tailName, ExpressionContext context)
     {
-        ExpressionResultPair actualTail = GetTail(tailName);
+        ExpressionResultPair actualTail = GetRegisteredTail(tailName);
         string headName = context.CalcEngineExpressionName;
-        ExpressionResultPair actualHead = GetTail(headName);
+        ExpressionResultPair actualHead = GetRegisteredTail(headName);
 
         // An expression could depend on the same reference more than once (ie: "a + a * a")
         _myDependencies.AddDepedency(actualTail, actualHead);
@@ -201,7 +205,7 @@ public class CalculationEngine
 
     internal Type ResolveTailType(string tailName)
     {
-        ExpressionResultPair actualTail = GetTail(tailName);
+        ExpressionResultPair actualTail = GetRegisteredTail(tailName);
         return actualTail.ResultType;
     }
 
@@ -212,16 +216,16 @@ public class CalculationEngine
 
     internal void EmitLoad(string tailName, FleeILGenerator ilg)
     {
-        PropertyInfo pi = typeof(ExpressionContext).GetProperty("CalculationEngine");
-        ilg.Emit(OpCodes.Callvirt, pi.GetGetMethod());
+        PropertyInfo pi = typeof(ExpressionContext).GetProperty(nameof(ExpressionContext.CalculationEngine))!;
+        ilg.Emit(OpCodes.Callvirt, pi.GetGetMethod()!);
 
         // Load the tail
         MemberInfo[] methods = typeof(CalculationEngine).FindMembers(
             MemberTypes.Method,
             BindingFlags.Instance | BindingFlags.Public,
             Type.FilterNameIgnoreCase,
-            "GetResult");
-        MethodInfo mi = null;
+            nameof(GetResult));
+        MethodInfo? mi = null;
 
         foreach (MethodInfo method in methods)
         {
@@ -234,7 +238,8 @@ public class CalculationEngine
 
         Type resultType = ResolveTailType(tailName);
 
-        mi = mi.MakeGenericMethod(resultType);
+        // The public GetResult<T> overload is the generic method selected above.
+        mi = mi!.MakeGenericMethod(resultType);
 
         ilg.Emit(OpCodes.Ldstr, tailName);
         ilg.Emit(OpCodes.Call, mi);
@@ -281,7 +286,7 @@ public class CalculationEngine
     /// <returns>True if the named expression existed.</returns>
     public bool Remove(string name)
     {
-        ExpressionResultPair tail = GetTail(name);
+        ExpressionResultPair? tail = GetTail(name);
 
         if (tail == null)
         {
@@ -340,7 +345,8 @@ public class CalculationEngine
         if (object.ReferenceEquals(tail.ResultType, typeof(Null)) &&
             (!typeof(T).IsValueType || Nullable.GetUnderlyingType(typeof(T)) != null))
         {
-            return default(T);
+            // A null literal intentionally returns null through the existing T signature.
+            return default(T)!;
         }
 
         if ((!object.ReferenceEquals(typeof(T), tail.ResultType)))
@@ -351,7 +357,8 @@ public class CalculationEngine
         }
 
         var actualTail = (GenericExpressionResultPair<T>)tail;
-        return actualTail.Result;
+        // A typed expression can itself evaluate to null, including for a reference T.
+        return actualTail.Result!;
     }
 
     /// <summary>Reads the cached result as an object without reevaluating the expression.</summary>
@@ -361,7 +368,8 @@ public class CalculationEngine
     public object GetResult(string name)
     {
         ExpressionResultPair tail = GetTailWithValidate(name);
-        return tail.ResultAsObject;
+        // The public object signature predates nullable annotations and also returns null literals.
+        return tail.ResultAsObject!;
     }
 
     /// <summary>Gets a compiled expression by name.</summary>
@@ -371,7 +379,8 @@ public class CalculationEngine
     public IExpression GetExpression(string name)
     {
         ExpressionResultPair tail = GetTailWithValidate(name);
-        return tail.Expression;
+        // Reentrant callers can observe the temporary head before compilation finishes.
+        return tail.Expression!;
     }
 
     /// <summary>Gets the expressions that directly reference the named expression.</summary>
@@ -379,7 +388,7 @@ public class CalculationEngine
     /// <returns>The dependent names, or an empty array if none exist or the name is unknown.</returns>
     public string[] GetDependents(string name)
     {
-        ExpressionResultPair pair = GetTail(name);
+        ExpressionResultPair? pair = GetTail(name);
         var dependents = new List<ExpressionResultPair>();
 
         if ((pair != null))
@@ -395,7 +404,7 @@ public class CalculationEngine
     /// <returns>The referenced names, or an empty array if none exist or the name is unknown.</returns>
     public string[] GetPrecedents(string name)
     {
-        ExpressionResultPair pair = GetTail(name);
+        ExpressionResultPair? pair = GetTail(name);
         var dependents = new List<ExpressionResultPair>();
 
         if ((pair != null))
@@ -411,7 +420,7 @@ public class CalculationEngine
     /// <returns>True if the expression exists and has dependents.</returns>
     public bool HasDependents(string name)
     {
-        ExpressionResultPair pair = GetTail(name);
+        ExpressionResultPair? pair = GetTail(name);
         return (pair != null) && _myDependencies.HasDependents(pair);
     }
 
@@ -420,7 +429,7 @@ public class CalculationEngine
     /// <returns>True if the expression exists and has precedents.</returns>
     public bool HasPrecedents(string name)
     {
-        ExpressionResultPair pair = GetTail(name);
+        ExpressionResultPair? pair = GetTail(name);
         return (pair != null) && _myDependencies.HasPrecedents(pair);
     }
 

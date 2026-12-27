@@ -26,7 +26,7 @@ namespace Flee.CalcEngine.PublicTypes;
 /// <summary>Reports a cycle in the dependencies between expressions.</summary>
 public class CircularReferenceException : System.Exception
 {
-    private readonly string _myCircularReferenceSource;
+    private readonly string? _myCircularReferenceSource;
 
     internal CircularReferenceException()
     {
