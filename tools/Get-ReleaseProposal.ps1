@@ -36,26 +36,9 @@ if ($stable) {
     Invoke-ReleaseGit merge-base --is-ancestor $base $head
 }
 
-# Use the same filtered commits for version selection and Markdown rendering.
-$cliff = & "$PSScriptRoot/Restore-Tools.ps1" -Tool git-cliff -CheckOnly
-$options = @('--offline', '--no-exec', '--config', "$root/cliff.toml",
-    '--repository', $Repository, '--ignore-tags', '.*')
-$range = "$base..$head"
-$json = & $cliff @options --context $range
-if ($LASTEXITCODE) { throw "Cannot parse $range." }
-$releases = @($json | ConvertFrom-Json)
-if ($releases.Count -gt 1) { throw "Expected a single release for $range." }
-$changes = $releases.commits
-
-$minimum = if (!$changes) {
-    'none'
-} elseif ($changes.breaking -contains $true) {
-    'major'
-} elseif ($changes.group -contains 'Features') {
-    'minor'
-} else {
-    'patch'
-}
+. "$PSScriptRoot/ReleaseNotes.ps1"
+$changes = Get-ReleaseRange $Repository "$base..$head"
+$minimum = $changes.Bump
 
 $proposal = [pscustomobject]@{
     BaseRevision = $base
@@ -76,11 +59,7 @@ if ($levels.IndexOf($Bump) -lt $levels.IndexOf($minimum)) {
     throw "A $Bump bump is below the required $minimum bump."
 }
 $proposal.Bump = $Bump
-$version = switch ($Bump) {
-    'major' { "$($previous.Major + 1).0.0" }
-    'minor' { "$($previous.Major).$($previous.Minor + 1).0" }
-    'patch' { "$($previous.Major).$($previous.Minor).$($previous.Build + 1)" }
-}
+$version = Get-StableVersion $previous $Bump
 
 # Tags reserve versions repository-wide, even when created on another branch.
 if ($Channel -ne 'stable') {
@@ -95,8 +74,6 @@ if ($Channel -ne 'stable') {
     throw "Tag v$version already exists outside the selected history."
 }
 
-$markdown = & $cliff @options --tag "v$version" $range
-if ($LASTEXITCODE -or !$markdown) { throw "Cannot render release notes for $version." }
 $proposal.Version = $version
-$proposal.Notes = ($markdown -join "`n").Trim() + "`n"
+$proposal.Notes = Format-ReleaseNotes $changes $version
 $proposal

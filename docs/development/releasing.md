@@ -10,6 +10,20 @@ After a Convco version change, run `./tools/Restore-Tools.ps1`. CI uses the same
 To upgrade a tool, update its version and both SHA-256 hashes per platform in
 [versions.json](../../tools/versions.json).
 
+## Preview a pull request
+
+Open the CI run summary for the PR or run the same preview locally with full history:
+
+```powershell
+git fetch origin master --tags
+./tools/Restore-Tools.ps1 -Tool git-cliff
+./tools/Get-PullRequestReleasePreview.ps1 -Base origin/master -Head HEAD
+```
+
+The preview shows only notes from commits introduced by the PR. It combines their
+minimum bump with the base branch's pending changes to estimate the stable version
+after merging. It does not create tags or include uncommitted edits.
+
 ## Propose a release
 
 Use full history and up-to-date tags. The release proposal reads

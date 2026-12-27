@@ -68,6 +68,15 @@ jobs:
         run: |
           ./tools/Restore-Tools.ps1 -Tool git-cliff
           ./test/Test-ReleaseProposal.ps1
+      - name: Preview release notes
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          ./tools/Get-PullRequestReleasePreview.ps1 -Base $env:BASE -Head $env:HEAD_SHA |
+            Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
       - name: Test draft creation against a simulated GitHub API
         shell: pwsh
         run: pwsh -NoProfile -File ./test/Test-ReleaseDraft.ps1
