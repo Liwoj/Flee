@@ -44,7 +44,7 @@ public sealed class ExpressionImports
 #endif
     private static Dictionary<string, Type> OurBuiltinTypeMap = CreateBuiltinTypeMap();
     private NamespaceImport MyRootImport;
-    private TypeImport MyOwnerImport;
+    private TypeImport? MyOwnerImport;
 
     private ExpressionContext MyContext;
 
@@ -109,7 +109,7 @@ public sealed class ExpressionImports
 
     internal bool HasNamespace(string ns)
     {
-        ImportBase import = MyRootImport.FindImport(ns);
+        ImportBase? import = MyRootImport.FindImport(ns);
         return import != null && import.IsContainer;
     }
 
@@ -136,13 +136,13 @@ public sealed class ExpressionImports
         return MyOwnerImport.FindMembers(memberName, memberType);
     }
 
-    internal Type FindType(string[] typeNameParts)
+    internal Type? FindType(string[] typeNameParts)
     {
         string[] namespaces = new string[typeNameParts.Length - 1];
         string typeName = typeNameParts[typeNameParts.Length - 1];
 
         System.Array.Copy(typeNameParts, namespaces, namespaces.Length);
-        ImportBase currentImport = MyRootImport;
+        ImportBase? currentImport = MyRootImport;
 
         foreach (string ns in namespaces)
         {
@@ -156,18 +156,9 @@ public sealed class ExpressionImports
         return currentImport?.FindType(typeName);
     }
 
-    internal static Type GetBuiltinType(string name)
+    internal static Type? GetBuiltinType(string name)
     {
-        Type t = null;
-
-        if (OurBuiltinTypeMap.TryGetValue(name, out t) == true)
-        {
-            return t;
-        }
-        else
-        {
-            return null;
-        }
+        return OurBuiltinTypeMap.TryGetValue(name, out Type? type) ? type : null;
     }
 
     /// <summary>Imports the public static members of a type under the specified namespace.</summary>
@@ -208,7 +199,7 @@ public sealed class ExpressionImports
         Utility.AssertNotNull(t, "t");
         Utility.AssertNotNull(ns, "namespace");
 
-        MethodInfo mi = t.GetMethod(methodName, BindingFlags.Public | BindingFlags.Static | BindingFlags.IgnoreCase);
+        MethodInfo? mi = t.GetMethod(methodName, BindingFlags.Public | BindingFlags.Static | BindingFlags.IgnoreCase);
 
         if (mi == null)
         {

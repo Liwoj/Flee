@@ -118,10 +118,9 @@ public sealed class ExpressionContext
 
     private void AssertNestedTypeIsAccessible(Type t)
     {
-        while ((t != null))
+        for (Type? current = t; current != null; current = current.DeclaringType)
         {
-            AssertTypeIsAccessibleInternal(t);
-            t = t.DeclaringType;
+            AssertTypeIsAccessibleInternal(current);
         }
     }
 
@@ -132,7 +131,7 @@ public sealed class ExpressionContext
         context._myProperties.SetValue("Options", new ExpressionOptions(context, Options));
         context._myProperties.SetValue("ParserOptions", new ExpressionParserOptions(context, ParserOptions));
         // Identifier analysis has mutable state and is created lazily for each context.
-        context._myProperties.SetToDefault<ExpressionParser>("IdentifierParser");
+        context._myProperties.SetToDefault<ExpressionParser?>("IdentifierParser");
         context._myProperties.SetToDefault<bool>("NoClone");
         context._myProperties.SetValue("CalcEngineExpressionName", null);
         if (preserveCalcEngine == false)
@@ -205,7 +204,7 @@ public sealed class ExpressionContext
             var analyzer = new FleeExpressionAnalyzer();
             var parser = new ExpressionParser(TextReader.Null, analyzer, new ExpressionTokenizerOptions(ParserOptions));
             _myProperties.SetValue("ExpressionParser", parser);
-            _myProperties.SetToDefault<ExpressionParser>("IdentifierParser");
+            _myProperties.SetToDefault<ExpressionParser?>("IdentifierParser");
         }
     }
 
@@ -304,7 +303,7 @@ public sealed class ExpressionContext
     {
         get
         {
-            ExpressionParser parser = _myProperties.GetValue<ExpressionParser>("IdentifierParser");
+            ExpressionParser? parser = _myProperties.GetValue<ExpressionParser?>("IdentifierParser");
 
             if (parser == null)
             {
@@ -328,7 +327,7 @@ public sealed class ExpressionContext
 
     internal object ExpressionOwner => _myProperties.GetValue<object>("ExpressionOwner");
 
-    internal string CalcEngineExpressionName => _myProperties.GetValue<string>("CalcEngineExpressionName");
+    internal string CalcEngineExpressionName => _myProperties.GetValue<string?>("CalcEngineExpressionName");
 
     internal ExpressionParser Parser => _myProperties.GetValue<ExpressionParser>("ExpressionParser");
 
@@ -347,7 +346,7 @@ public sealed class ExpressionContext
     /// Gets the engine used to resolve references to other expressions, or null for a standalone
     /// context.
     /// </summary>
-    public CalculationEngine CalculationEngine => _myProperties.GetValue<CalculationEngine>("CalculationEngine");
+    public CalculationEngine CalculationEngine => _myProperties.GetValue<CalculationEngine?>("CalculationEngine");
 
     /// <summary>Gets the syntax settings for numeric literals, dates and argument lists.</summary>
     public ExpressionParserOptions ParserOptions => _myProperties.GetValue<ExpressionParserOptions>("ParserOptions");
