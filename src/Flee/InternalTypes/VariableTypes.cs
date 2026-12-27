@@ -27,13 +27,13 @@ internal interface IVariable
 {
     IVariable Clone();
     Type VariableType { get; }
-    object ValueAsObject { get; set; }
-    object GetEvaluatedValue();
+    object? ValueAsObject { get; set; }
+    object? GetEvaluatedValue();
 }
 
 internal interface IGenericVariable<T>
 {
-    T GetValue();
+    T? GetValue();
 }
 
 internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
@@ -50,30 +50,34 @@ internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
         return copy;
     }
 
-    public T GetValue()
+    public T? GetValue()
     {
         return (T)Expression.Evaluate();
     }
 
-    public object GetEvaluatedValue()
+    public object? GetEvaluatedValue()
     {
         return GetValue();
     }
 
-    public object ValueAsObject
+    public object? ValueAsObject
     {
         get { return Expression; }
         set
         {
-            Utility.AssertNotNull(value, "value");
+            if (value == null)
+            {
+                throw new ArgumentNullException(nameof(value));
+            }
+
             var expr = value as IDynamicExpression;
             if (expr == null)
             {
                 VariableCollection.ValidateSetValueType(typeof(IDynamicExpression), value);
             }
 
-            // AssertNotNull excludes null and ValidateSetValueType throws for incompatible values.
-            Type resultType = expr is ICompiledExpression compiled
+            // For a non-null value, ValidateSetValueType throws for incompatible values.
+            Type? resultType = expr is ICompiledExpression compiled
                 ? compiled.CompiledResultType
                 : expr!.Context.Options.ResultType;
             VariableCollection.ValidateValueType(typeof(T), resultType);
@@ -98,22 +102,26 @@ internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
         return copy;
     }
 
-    public T GetValue()
+    public T? GetValue()
     {
         return Expression.Evaluate();
     }
 
-    public object GetEvaluatedValue()
+    public object? GetEvaluatedValue()
     {
         return GetValue();
     }
 
-    public object ValueAsObject
+    public object? ValueAsObject
     {
         get { return Expression; }
         set
         {
-            Utility.AssertNotNull(value, "value");
+            if (value == null)
+            {
+                throw new ArgumentNullException(nameof(value));
+            }
+
             VariableCollection.ValidateSetValueType(typeof(IGenericExpression<T>), value);
             _myExpression = (IGenericExpression<T>)value;
         }
@@ -124,7 +132,7 @@ internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
 
 internal class GenericVariable<T> : IVariable, IGenericVariable<T>
 {
-    public T MyValue;
+    public T? MyValue;
 
     public IVariable Clone()
     {
@@ -132,19 +140,19 @@ internal class GenericVariable<T> : IVariable, IGenericVariable<T>
         return copy;
     }
 
-    public T GetValue()
+    public T? GetValue()
     {
         return MyValue;
     }
 
-    public object GetEvaluatedValue()
+    public object? GetEvaluatedValue()
     {
         return MyValue;
     }
 
     public System.Type VariableType => typeof(T);
 
-    public object ValueAsObject
+    public object? ValueAsObject
     {
         get { return MyValue; }
         set

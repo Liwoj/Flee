@@ -98,7 +98,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     internal VariableCollection(ExpressionContext context)
     {
         _myContext = context;
-        CreateDictionary();
+        _myVariables = CreateDictionary();
         HookOptions();
     }
 
@@ -107,14 +107,14 @@ public sealed class VariableCollection : IDictionary<string, object>
         _myContext.Options.CaseSensitiveChanged += OnOptionsCaseSensitiveChanged;
     }
 
-    private void CreateDictionary()
+    private IDictionary<string, IVariable> CreateDictionary()
     {
-        _myVariables = new Dictionary<string, IVariable>(_myContext.Options.StringComparer);
+        return new Dictionary<string, IVariable>(_myContext.Options.StringComparer);
     }
 
-    private void OnOptionsCaseSensitiveChanged(object sender, EventArgs e)
+    private void OnOptionsCaseSensitiveChanged(object? sender, EventArgs e)
     {
-        CreateDictionary();
+        _myVariables = CreateDictionary();
     }
 
     internal void Copy(VariableCollection dest)
@@ -136,7 +136,7 @@ public sealed class VariableCollection : IDictionary<string, object>
 
     internal bool TryPreResolveVariableType(string name)
     {
-        Type variableType = GetVariableTypeInternal(name);
+        Type? variableType = GetVariableTypeInternal(name);
         if (variableType == null)
         {
             return false;
@@ -166,7 +166,7 @@ public sealed class VariableCollection : IDictionary<string, object>
         _myPreResolvedVariableTypes = null;
     }
 
-    internal void DefineVariableInternal(string name, Type variableType, object variableValue)
+    internal void DefineVariableInternal(string name, Type variableType, object? variableValue)
     {
         Utility.AssertNotNull(variableType, "variableType");
 
@@ -185,18 +185,15 @@ public sealed class VariableCollection : IDictionary<string, object>
         _myVariables.Add(name, v);
     }
 
-    internal Type GetVariableTypeInternal(string name)
+    internal Type? GetVariableTypeInternal(string name)
     {
-        IVariable value = null;
-        bool success = _myVariables.TryGetValue(name, out value);
-
-        if (success == true)
+        if (_myVariables.TryGetValue(name, out IVariable? value))
         {
             return value.VariableType;
         }
 
         if (_myPreResolvedVariableTypes != null &&
-            _myPreResolvedVariableTypes.TryGetValue(name, out Type preResolvedType))
+            _myPreResolvedVariableTypes.TryGetValue(name, out Type? preResolvedType))
         {
             return preResolvedType;
         }
@@ -207,33 +204,27 @@ public sealed class VariableCollection : IDictionary<string, object>
         return args.VariableType;
     }
 
-    private IVariable GetVariable(string name, bool throwOnNotFound)
+    private IVariable GetRequiredVariable(string name)
     {
-        IVariable value = null;
-        bool success = _myVariables.TryGetValue(name, out value);
-
-        if (success == false & throwOnNotFound == true)
-        {
-            string msg = Utility.GetGeneralErrorMessage(GeneralErrorResourceKeys.UndefinedVariable, name);
-            throw new ArgumentException(msg);
-        }
-        else
+        if (_myVariables.TryGetValue(name, out IVariable? value))
         {
             return value;
         }
+
+        string msg = Utility.GetGeneralErrorMessage(GeneralErrorResourceKeys.UndefinedVariable, name);
+        throw new ArgumentException(msg);
     }
 
-    private IVariable CreateVariable(Type variableValueType, object variableValue)
+    private IVariable CreateVariable(Type variableValueType, object? variableValue)
     {
         var variableType = default(Type);
 
         // Is the variable value an expression?
         var expression = variableValue as IExpression;
-        ExpressionOptions options = null;
 
         if (expression != null)
         {
-            options = expression.Context.Options;
+            ExpressionOptions options = expression.Context.Options;
             // Get its compiled result type
             variableValueType = expression is ICompiledExpression compiled
                 ? compiled.CompiledResultType
@@ -264,14 +255,14 @@ public sealed class VariableCollection : IDictionary<string, object>
         return v;
     }
 
-    internal Type ResolveOnDemandFunction(string name, Type[] argumentTypes)
+    internal Type? ResolveOnDemandFunction(string name, Type[] argumentTypes)
     {
         var args = new ResolveFunctionEventArgs(name, argumentTypes);
         ResolveFunction?.Invoke(this, args);
         return args.ReturnType;
     }
 
-    private static T ReturnGenericValue<T>(object value)
+    private static T? ReturnGenericValue<T>(object? value)
     {
         if (value == null)
         {
@@ -283,7 +274,7 @@ public sealed class VariableCollection : IDictionary<string, object>
         }
     }
 
-    internal static void ValidateSetValueType(Type requiredType, object value)
+    internal static void ValidateSetValueType(Type requiredType, object? value)
     {
         if (value == null)
         {
@@ -294,7 +285,7 @@ public sealed class VariableCollection : IDictionary<string, object>
         ValidateValueType(requiredType, value.GetType());
     }
 
-    internal static void ValidateValueType(Type requiredType, Type valueType)
+    internal static void ValidateValueType(Type requiredType, Type? valueType)
     {
         if (valueType == null || requiredType.IsAssignableFrom(valueType) == false)
         {
@@ -358,7 +349,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <exception cref="ArgumentException">The variable is undefined.</exception>
     public Type GetVariableType(string name)
     {
-        IVariable v = GetVariable(name, true);
+        IVariable v = GetRequiredVariable(name);
         return v.VariableType;
     }
 
@@ -377,7 +368,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <returns>The evaluated value, or the default for <typeparamref name="T"/> if the resolved value is null.</returns>
     public T GetVariableValueInternal<T>(string name)
     {
-        if (_myVariables.TryGetValue(name, out IVariable variable))
+        if (_myVariables.TryGetValue(name, out IVariable? variable))
         {
             if (variable is IGenericVariable<T> generic)
             {
@@ -385,7 +376,7 @@ public sealed class VariableCollection : IDictionary<string, object>
             }
 
             ValidateValueType(typeof(T), variable.VariableType);
-            object value = variable.GetEvaluatedValue();
+            object? value = variable.GetEvaluatedValue();
             ValidateSetValueType(typeof(T), value);
             return ReturnGenericValue<T>(value);
         }
@@ -408,7 +399,7 @@ public sealed class VariableCollection : IDictionary<string, object>
         return GetVirtualPropertyValueInternal<T>(name, component, !_myContext.Options.CaseSensitive);
     }
 
-    internal T GetVirtualPropertyValueInternal<T>(string name, object component, bool ignoreCase)
+    internal T? GetVirtualPropertyValueInternal<T>(string name, object component, bool ignoreCase)
     {
         if (component == null)
         {
@@ -425,7 +416,7 @@ public sealed class VariableCollection : IDictionary<string, object>
                 nameof(name));
         }
 
-        object value = pd.GetValue(component);
+        object? value = pd.GetValue(component);
         ValidateSetValueType(typeof(T), value);
         return ReturnGenericValue<T>(value);
     }
@@ -443,7 +434,7 @@ public sealed class VariableCollection : IDictionary<string, object>
             InvokeFunction(this, args);
         }
 
-        object result = args.Result;
+        object? result = args.Result;
         ValidateSetValueType(typeof(T), result);
 
         return ReturnGenericValue<T>(result);
@@ -533,7 +524,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <returns>True if the variable is defined, even when its value is null.</returns>
     public bool TryGetValue(string key, out object value)
     {
-        IVariable v = GetVariable(key, false);
+        _myVariables.TryGetValue(key, out IVariable? v);
         value = v?.ValueAsObject;
         return v != null;
     }
@@ -584,14 +575,12 @@ public sealed class VariableCollection : IDictionary<string, object>
     {
         get
         {
-            IVariable v = GetVariable(name, true);
+            IVariable v = GetRequiredVariable(name);
             return v.ValueAsObject;
         }
         set
         {
-            IVariable v = null;
-
-            if (_myVariables.TryGetValue(name, out v) == true)
+            if (_myVariables.TryGetValue(name, out IVariable? v))
             {
                 v.ValueAsObject = value;
             }
