@@ -33,6 +33,11 @@ internal class DateTimeLiteralElement : LiteralElement
 {
     private DateTime _myValue;
 
+    internal DateTimeLiteralElement(DateTime value)
+    {
+        _myValue = value;
+    }
+
     public DateTimeLiteralElement(string image, ExpressionContext context)
     {
         ExpressionParserOptions options = context.ParserOptions;
