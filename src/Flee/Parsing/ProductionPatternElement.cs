@@ -42,7 +42,7 @@ internal class ProductionPatternElement
     private readonly int _id;
     private readonly int _min;
     private readonly int _max;
-    private LookAheadSet _lookAhead;
+    private LookAheadSet? _lookAhead;
 
     public ProductionPatternElement(
         bool isToken,
@@ -92,7 +92,7 @@ internal class ProductionPatternElement
         return MaxCount;
     }
 
-    internal LookAheadSet LookAhead
+    internal LookAheadSet? LookAhead
     {
         get
         {
@@ -114,12 +114,12 @@ internal class ProductionPatternElement
         return !_token;
     }
 
-    public bool IsMatch(Token token)
+    public bool IsMatch(Token? token)
     {
         return IsToken() && token != null && token.Id == _id;
     }
 
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (obj is ProductionPatternElement)
         {

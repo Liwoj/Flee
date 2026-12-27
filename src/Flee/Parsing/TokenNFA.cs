@@ -38,13 +38,13 @@ namespace Flee.Parsing;
 */
 internal class TokenNFA
 {
-    private readonly NFAState[] _initialChar = new NFAState[128];
+    private readonly NFAState?[] _initialChar = new NFAState[128];
     private readonly NFAState _initial = new NFAState();
     private readonly NFAStateQueue _queue = new NFAStateQueue();
 
     public void AddTextMatch(string str, bool ignoreCase, TokenPattern value)
     {
-        NFAState state;
+        NFAState? state;
         char ch = str[0];
 
         if (ch < 128 && !ignoreCase)
@@ -134,7 +134,7 @@ internal class TokenNFA
     {
         int length = 0;
         int pos = 1;
-        NFAState state;
+        NFAState? state;
 
         // The first step of the match loop has been unrolled and
         // optimized for performance below.
@@ -167,7 +167,7 @@ internal class TokenNFA
                 _queue.MarkEnd();
             }
 
-            state = _queue.RemoveFirst();
+            state = _queue.RemoveFirst()!; // The loop only runs while the queue is non-empty.
             if (state.Value != null)
             {
                 match.Update(pos, state.Value);
@@ -189,7 +189,7 @@ internal class TokenNFA
  */
 internal class NFAState
 {
-    internal TokenPattern Value = null;
+    internal TokenPattern? Value = null;
     internal NFATransition[] Incoming = new NFATransition[0];
     internal NFATransition[] Outgoing = new NFATransition[0];
     internal bool EpsilonOut = false;
@@ -218,7 +218,7 @@ internal class NFAState
         Incoming[Incoming.Length - 1] = trans;
     }
 
-    public NFAState AddOut(char ch, bool ignoreCase, NFAState state)
+    public NFAState AddOut(char ch, bool ignoreCase, NFAState? state)
     {
         if (ignoreCase)
         {
@@ -283,9 +283,9 @@ internal class NFAState
         Outgoing = null;
     }
 
-    private NFAState FindUniqueCharTransition(char ch)
+    private NFAState? FindUniqueCharTransition(char ch)
     {
-        NFATransition res = null;
+        NFATransition? res = null;
         NFATransition trans;
 
         for (int i = 0; i < Outgoing.Length; i++)
@@ -847,7 +847,7 @@ internal class NFAStateQueue
         _mark = _last;
     }
 
-    public NFAState RemoveFirst()
+    public NFAState? RemoveFirst()
     {
         if (_first < _last)
         {

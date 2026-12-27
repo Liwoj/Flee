@@ -36,8 +36,8 @@ namespace Flee.Parsing;
  */
 internal abstract class Node
 {
-    private Node _parent;
-    private ArrayList _values;
+    private Node? _parent;
+    private ArrayList? _values;
 
     internal virtual bool IsHidden()
     {
@@ -70,7 +70,7 @@ internal abstract class Node
         {
             for (int i = 0; i < Count; i++)
             {
-                int line = this[i].StartLine;
+                int line = GetExistingChild(i).StartLine;
                 if (line >= 0)
                 {
                     return line;
@@ -92,7 +92,7 @@ internal abstract class Node
         {
             for (int i = 0; i < Count; i++)
             {
-                int col = this[i].StartColumn;
+                int col = GetExistingChild(i).StartColumn;
                 if (col >= 0)
                 {
                     return col;
@@ -114,7 +114,7 @@ internal abstract class Node
         {
             for (int i = Count - 1; i >= 0; i--)
             {
-                int line = this[i].EndLine;
+                int line = GetExistingChild(i).EndLine;
                 if (line >= 0)
                 {
                     return line;
@@ -138,7 +138,7 @@ internal abstract class Node
 
             for (int i = Count - 1; i >= 0; i--)
             {
-                col = this[i].EndColumn;
+                col = GetExistingChild(i).EndColumn;
                 if (col >= 0)
                 {
                     return col;
@@ -154,9 +154,9 @@ internal abstract class Node
         return EndColumn;
     }
 
-    public Node Parent => _parent;
+    public Node? Parent => _parent;
 
-    public Node GetParent()
+    public Node? GetParent()
     {
         return Parent;
     }
@@ -179,18 +179,21 @@ internal abstract class Node
 
         for (int i = 0; i < Count; i++)
         {
-            count += 1 + this[i].GetDescendantCount();
+            count += 1 + GetExistingChild(i).GetDescendantCount();
         }
 
         return count;
     }
 
-    public virtual Node this[int index] => null;
+    public virtual Node? this[int index] => null;
 
-    public virtual Node GetChildAt(int index)
+    public virtual Node? GetChildAt(int index)
     {
         return this[index];
     }
+
+    // Production.AddChild stores only non-null nodes. The index must be within Count.
+    internal Node GetExistingChild(int index) => GetChildAt(index)!;
 
     public ArrayList Values
     {
@@ -221,18 +224,18 @@ internal abstract class Node
         }
     }
 
-    public object GetValue(int pos)
+    public object? GetValue(int pos)
     {
         return Values[pos];
     }
 
-    public ArrayList GetAllValues()
+    public ArrayList? GetAllValues()
     {
         return _values;
     }
 
 
-    public void AddValue(object value)
+    public void AddValue(object? value)
     {
         if (value != null)
         {
@@ -265,7 +268,7 @@ internal abstract class Node
         indent = indent + "  ";
         for (int i = 0; i < Count; i++)
         {
-            this[i].PrintTo(output, indent);
+            GetExistingChild(i).PrintTo(output, indent);
         }
     }
 }

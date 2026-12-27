@@ -88,21 +88,21 @@ internal class ParserCreationException : Exception
     }
 
     private readonly ErrorType _type;
-    private readonly string _name;
-    private readonly string _info;
-    private readonly ArrayList _details;
+    private readonly string? _name;
+    private readonly string? _info;
+    private readonly ArrayList? _details;
 
     public ParserCreationException(
         ErrorType type,
-        string info)
+        string? info)
         : this(type, null, info)
     {
     }
 
     public ParserCreationException(
         ErrorType type,
-        string name,
-        string info)
+        string? name,
+        string? info)
         : this(
             type,
             name,
@@ -113,9 +113,9 @@ internal class ParserCreationException : Exception
 
     public ParserCreationException(
         ErrorType type,
-        string name,
-        string info,
-        ArrayList details)
+        string? name,
+        string? info,
+        ArrayList? details)
     {
         _type = type;
         _name = name;
@@ -130,21 +130,21 @@ internal class ParserCreationException : Exception
         return Type;
     }
 
-    public string Name => _name;
+    public string? Name => _name;
 
-    public string GetName()
+    public string? GetName()
     {
         return Name;
     }
 
-    public string Info => _info;
+    public string? Info => _info;
 
-    public string GetInfo()
+    public string? GetInfo()
     {
         return Info;
     }
 
-    public string Details
+    public string? Details
     {
         get
         {
@@ -173,7 +173,7 @@ internal class ParserCreationException : Exception
         }
     }
 
-    public string GetDetails()
+    public string? GetDetails()
     {
         return Details;
     }

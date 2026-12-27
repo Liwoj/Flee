@@ -34,7 +34,7 @@ namespace Flee.Parsing;
 internal class TokenMatch
 {
     private int _length = 0;
-    private TokenPattern _pattern = null;
+    private TokenPattern? _pattern = null;
 
     public void Clear()
     {
@@ -44,7 +44,7 @@ internal class TokenMatch
 
     public int Length => _length;
 
-    public TokenPattern Pattern => _pattern;
+    public TokenPattern? Pattern => _pattern;
 
     public void Update(int length, TokenPattern pattern)
     {

@@ -59,10 +59,10 @@ internal class TokenPattern
     private PatternType _type;
     private string _pattern;
     private bool _error;
-    private string _errorMessage;
+    private string? _errorMessage;
     private bool _ignore;
-    private string _ignoreMessage;
-    private string _debugInfo;
+    private string? _ignoreMessage;
+    private string? _debugInfo;
 
     public TokenPattern(
         int id,
@@ -148,7 +148,7 @@ internal class TokenPattern
         }
     }
 
-    public string ErrorMessage
+    public string? ErrorMessage
     {
         get
         {
@@ -166,7 +166,7 @@ internal class TokenPattern
         return Error;
     }
 
-    public string GetErrorMessage()
+    public string? GetErrorMessage()
     {
         return ErrorMessage;
     }
@@ -193,7 +193,7 @@ internal class TokenPattern
         }
     }
 
-    public string IgnoreMessage
+    public string? IgnoreMessage
     {
         get
         {
@@ -211,7 +211,7 @@ internal class TokenPattern
         return Ignore;
     }
 
-    public string GetIgnoreMessage()
+    public string? GetIgnoreMessage()
     {
         return IgnoreMessage;
     }
@@ -228,7 +228,7 @@ internal class TokenPattern
         IgnoreMessage = message;
     }
 
-    public string DebugInfo
+    public string? DebugInfo
     {
         get
         {

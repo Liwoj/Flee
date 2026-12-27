@@ -43,9 +43,9 @@ internal class Tokenizer
     private readonly StringDFAMatcher _stringDfaMatcher;
     private readonly NFAMatcher _nfaMatcher;
     private readonly RegExpMatcher _regExpMatcher;
-    private ReaderBuffer _buffer = null;
+    private ReaderBuffer _buffer;
     private readonly TokenMatch _lastMatch = new TokenMatch();
-    private Token _previousToken = null;
+    private Token? _previousToken = null;
 
     public Tokenizer(TextReader input)
         : this(input, false)
@@ -82,9 +82,9 @@ internal class Tokenizer
         _useTokenList = useTokenList;
     }
 
-    public string GetPatternDescription(int id)
+    public string? GetPatternDescription(int id)
     {
-        TokenPattern pattern = _stringDfaMatcher.GetPattern(id);
+        TokenPattern? pattern = _stringDfaMatcher.GetPattern(id);
         if (pattern == null)
         {
             pattern = _nfaMatcher.GetPattern(id);
@@ -177,9 +177,9 @@ internal class Tokenizer
         _lastMatch.Clear();
     }
 
-    public Token Next()
+    public Token? Next()
     {
-        Token token = null;
+        Token? token = null;
 
         do
         {
@@ -204,7 +204,7 @@ internal class Tokenizer
             {
                 throw new ParseException(
                     ParseException.ErrorType.INVALID_TOKEN,
-                    token.Pattern.ErrorMessage,
+                    token.Pattern.ErrorMessage!, // Setting Error supplies a message.
                     token.StartLine,
                     token.StartColumn);
             }
@@ -213,7 +213,7 @@ internal class Tokenizer
         return token;
     }
 
-    private Token NextToken()
+    private Token? NextToken()
     {
         try
         {
@@ -227,9 +227,10 @@ internal class Tokenizer
             {
                 line = _buffer.LineNumber;
                 column = _buffer.ColumnNumber;
-                string str = _buffer.Read(_lastMatch.Length);
+                // A positive match records both the pattern and buffered input.
+                string str = _buffer.Read(_lastMatch.Length)!;
                 return NewToken(
-                    _lastMatch.Pattern,
+                    _lastMatch.Pattern!,
                     str,
                     line,
                     column);
@@ -244,7 +245,7 @@ internal class Tokenizer
                 column = _buffer.ColumnNumber;
                 throw new ParseException(
                     ParseException.ErrorType.UNEXPECTED_CHAR,
-                    _buffer.Read(1),
+                    _buffer.Read(1)!, // Peek above ruled out EOF.
                     line,
                     column);
             }
@@ -295,7 +296,7 @@ internal abstract class TokenMatcher
 
     public abstract void Match(ReaderBuffer buffer, TokenMatch match);
 
-    public TokenPattern GetPattern(int id)
+    public TokenPattern? GetPattern(int id)
     {
         for (int i = 0; i < Patterns.Length; i++)
         {
@@ -345,7 +346,7 @@ internal class StringDFAMatcher : TokenMatcher
 
     public override void Match(ReaderBuffer buffer, TokenMatch match)
     {
-        TokenPattern res = _automaton.Match(buffer, IgnoreCase);
+        TokenPattern? res = _automaton.Match(buffer, IgnoreCase);
 
         if (res != null)
         {
@@ -432,7 +433,7 @@ internal abstract class REHandler
 internal class GrammaticaRE : REHandler
 {
     private readonly RegExp _regExp;
-    private Matcher _matcher = null;
+    private Matcher? _matcher = null;
 
     public GrammaticaRE(string regex, bool ignoreCase)
     {

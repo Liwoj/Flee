@@ -25,7 +25,6 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-using System.Collections;
 using System.Text;
 
 namespace Flee.Parsing;
@@ -40,22 +39,23 @@ namespace Flee.Parsing;
  */
 internal class ProductionPatternAlternative
 {
-    private ProductionPattern _pattern;
-    private readonly ArrayList _elements = new ArrayList();
-    private LookAheadSet _lookAhead = null;
+    private ProductionPattern? _pattern;
+    private readonly List<ProductionPatternElement> _elements = new List<ProductionPatternElement>();
+    private LookAheadSet? _lookAhead = null;
 
     public ProductionPatternAlternative()
     {
     }
 
-    public ProductionPattern Pattern => _pattern;
+    // AddAlternative attaches the alternative before recursion checks and parsing.
+    public ProductionPattern Pattern => _pattern!;
 
     public ProductionPattern GetPattern()
     {
         return Pattern;
     }
 
-    internal LookAheadSet LookAhead
+    internal LookAheadSet? LookAhead
     {
         get
         {
@@ -67,6 +67,9 @@ internal class ProductionPatternAlternative
         }
     }
 
+    // CalculateLookAhead sets every alternative before finding conflicts or unions.
+    internal LookAheadSet CalculatedLookAhead => _lookAhead!;
+
     public int Count => _elements.Count;
 
     public int GetElementCount()
@@ -74,7 +77,7 @@ internal class ProductionPatternAlternative
         return Count;
     }
 
-    public ProductionPatternElement this[int index] => (ProductionPatternElement)_elements[index];
+    public ProductionPatternElement this[int index] => _elements[index];
 
     public ProductionPatternElement GetElement(int pos)
     {
@@ -85,8 +88,8 @@ internal class ProductionPatternAlternative
     {
         for (int i = 0; i < _elements.Count; i++)
         {
-            var elem = (ProductionPatternElement)_elements[i];
-            if (elem.Id == _pattern.Id)
+            ProductionPatternElement elem = _elements[i];
+            if (elem.Id == Pattern.Id)
             {
                 return true;
             }
@@ -103,8 +106,8 @@ internal class ProductionPatternAlternative
     {
         for (int i = _elements.Count - 1; i >= 0; i--)
         {
-            var elem = (ProductionPatternElement)_elements[i];
-            if (elem.Id == _pattern.Id)
+            ProductionPatternElement elem = _elements[i];
+            if (elem.Id == Pattern.Id)
             {
                 return true;
             }
@@ -133,7 +136,7 @@ internal class ProductionPatternAlternative
 
         for (int i = 0; i < _elements.Count; i++)
         {
-            var elem = (ProductionPatternElement)_elements[i];
+            ProductionPatternElement elem = _elements[i];
             min += elem.MinCount;
         }
 
@@ -146,7 +149,7 @@ internal class ProductionPatternAlternative
 
         for (int i = 0; i < _elements.Count; i++)
         {
-            var elem = (ProductionPatternElement)_elements[i];
+            ProductionPatternElement elem = _elements[i];
             if (elem.MaxCount >= int.MaxValue)
             {
                 return int.MaxValue;
@@ -200,7 +203,7 @@ internal class ProductionPatternAlternative
         }
     }
 
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
     {
         if (obj is ProductionPatternAlternative)
         {

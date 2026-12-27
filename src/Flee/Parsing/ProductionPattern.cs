@@ -25,7 +25,6 @@
 
 // Adapted in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-using System.Collections;
 using System.Text;
 
 namespace Flee.Parsing;
@@ -43,16 +42,16 @@ internal class ProductionPattern
     private readonly int _id;
     private readonly string _name;
     private bool _synthetic;
-    private readonly ArrayList _alternatives;
+    private readonly List<ProductionPatternAlternative> _alternatives;
     private int _defaultAlt;
-    private LookAheadSet _lookAhead;
+    private LookAheadSet? _lookAhead;
 
     public ProductionPattern(int id, string name)
     {
         _id = id;
         _name = name;
         _synthetic = false;
-        _alternatives = new ArrayList();
+        _alternatives = new List<ProductionPatternAlternative>();
         _defaultAlt = -1;
         _lookAhead = null;
     }
@@ -93,7 +92,7 @@ internal class ProductionPattern
         Synthetic = synthetic;
     }
 
-    internal LookAheadSet LookAhead
+    internal LookAheadSet? LookAhead
     {
         get
         {
@@ -105,14 +104,13 @@ internal class ProductionPattern
         }
     }
 
-    internal ProductionPatternAlternative DefaultAlternative
+    internal ProductionPatternAlternative? DefaultAlternative
     {
         get
         {
             if (_defaultAlt >= 0)
             {
-                object obj = _alternatives[_defaultAlt];
-                return (ProductionPatternAlternative)obj;
+                return _alternatives[_defaultAlt];
             }
             else
             {
@@ -139,7 +137,7 @@ internal class ProductionPattern
         return Count;
     }
 
-    public ProductionPatternAlternative this[int index] => (ProductionPatternAlternative)_alternatives[index];
+    public ProductionPatternAlternative this[int index] => _alternatives[index];
 
     public ProductionPatternAlternative GetAlternative(int pos)
     {
@@ -152,7 +150,7 @@ internal class ProductionPattern
 
         for (int i = 0; i < _alternatives.Count; i++)
         {
-            alt = (ProductionPatternAlternative)_alternatives[i];
+            alt = _alternatives[i];
             if (alt.IsLeftRecursive())
             {
                 return true;
@@ -168,7 +166,7 @@ internal class ProductionPattern
 
         for (int i = 0; i < _alternatives.Count; i++)
         {
-            alt = (ProductionPatternAlternative)_alternatives[i];
+            alt = _alternatives[i];
             if (alt.IsRightRecursive())
             {
                 return true;
@@ -184,7 +182,7 @@ internal class ProductionPattern
 
         for (int i = 0; i < _alternatives.Count; i++)
         {
-            alt = (ProductionPatternAlternative)_alternatives[i];
+            alt = _alternatives[i];
             if (alt.IsMatchingEmpty())
             {
                 return true;
