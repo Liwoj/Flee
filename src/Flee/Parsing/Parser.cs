@@ -333,8 +333,7 @@ internal abstract class Parser
         {
             try
             {
-                // Both parser implementations supply a parsed token or production.
-                _analyzer.Child(node, child!);
+                _analyzer.Child(node, child);
             }
             catch (ParseException e)
             {
