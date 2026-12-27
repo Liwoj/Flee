@@ -92,7 +92,9 @@ public class SimpleCalcEngine
 
     private void LinkIdentifier(string identifier, string expressionName, ExpressionContext context)
     {
-        if (TryGetLinkedExpression(identifier, context.Options.CaseSensitive, out IExpression child) == false)
+        bool caseSensitive = context.Options.CaseSensitive;
+        if (!_myExpressions.TryGetValue(identifier, out KeyValuePair<string, IExpression> child) ||
+            (caseSensitive && !string.Equals(child.Key, identifier, StringComparison.Ordinal)))
         {
             if (IsResolvableIdentifier(identifier, context))
             {
@@ -103,20 +105,7 @@ public class SimpleCalcEngine
             throw new InvalidOperationException(msg);
         }
 
-        context.Variables.Add(identifier, child);
-    }
-
-    private bool TryGetLinkedExpression(string identifier, bool caseSensitive, out IExpression expression)
-    {
-        if (_myExpressions.TryGetValue(identifier, out KeyValuePair<string, IExpression> entry) &&
-            (!caseSensitive || string.Equals(entry.Key, identifier, StringComparison.Ordinal)))
-        {
-            expression = entry.Value;
-            return true;
-        }
-
-        expression = null;
-        return false;
+        context.Variables.Add(identifier, child.Value);
     }
 
     private static bool IsResolvableIdentifier(string identifier, ExpressionContext context)

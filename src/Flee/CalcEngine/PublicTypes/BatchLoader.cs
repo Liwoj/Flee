@@ -94,7 +94,7 @@ public sealed class BatchLoader
 
         for (int i = 0; i <= result.Count - 1; i++)
         {
-            if (_myNameInfoMap.TryGetValue(result[i], out BatchLoadInfo info))
+            if (_myNameInfoMap.TryGetValue(result[i], out BatchLoadInfo? info))
             {
                 infos.Add(info);
             }

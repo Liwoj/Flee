@@ -28,11 +28,12 @@ namespace Flee.CalcEngine.InternalTypes;
 /// </summary>
 /// <typeparam name="T"></typeparam>
 internal class DependencyManager<T>
+    where T : notnull
 {
     /// <summary>
     /// Map of a node and the nodes that depend on it
     /// </summary>
-    private readonly Dictionary<T, Dictionary<T, object>> _myDependentsMap;
+    private readonly Dictionary<T, Dictionary<T, object?>> _myDependentsMap;
 
     private readonly IEqualityComparer<T> _myEqualityComparer;
 
@@ -44,33 +45,29 @@ internal class DependencyManager<T>
     public DependencyManager(IEqualityComparer<T> comparer)
     {
         _myEqualityComparer = comparer;
-        _myDependentsMap = new Dictionary<T, Dictionary<T, object>>(_myEqualityComparer);
+        _myDependentsMap = new Dictionary<T, Dictionary<T, object?>>(_myEqualityComparer);
         _myPrecedentsMap = new Dictionary<T, int>(_myEqualityComparer);
     }
 
-    private IDictionary<T, object> CreateInnerDictionary()
+    private Dictionary<T, object?> CreateInnerDictionary()
     {
-        return new Dictionary<T, object>(_myEqualityComparer);
+        return new Dictionary<T, object?>(_myEqualityComparer);
     }
 
-    private IDictionary<T, object> GetInnerDictionary(T tail)
+    private Dictionary<T, object?>? GetInnerDictionary(T tail)
     {
-        Dictionary<T, object> value = null;
-
-        if (_myDependentsMap.TryGetValue(tail, out value) == true)
-        {
-            return value;
-        }
-        else
-        {
-            return null;
-        }
+        _myDependentsMap.TryGetValue(tail, out Dictionary<T, object?>? value);
+        return value;
     }
+
+    // Mutations and direct queries require a tail registered by AddTail.
+    // Keep the original lookup so a missing tail still fails on dereference.
+    private Dictionary<T, object?> GetRegisteredDependents(T tail) => GetInnerDictionary(tail)!;
 
     // Create a dependency list with only the dependents of the given tails
     public DependencyManager<T> CloneDependents(T[] tails)
     {
-        IDictionary<T, object> seenNodes = CreateInnerDictionary();
+        IDictionary<T, object?> seenNodes = CreateInnerDictionary();
         var copy = new DependencyManager<T>(_myEqualityComparer);
         var stack = new Stack<T>();
 
@@ -90,7 +87,7 @@ internal class DependencyManager<T>
             seenNodes.Add(current, null);
             copy.AddTail(current);
 
-            IDictionary<T, object> innerDict = GetInnerDictionary(current);
+            IDictionary<T, object?>? innerDict = GetInnerDictionary(current);
             if (innerDict == null)
             {
                 continue;
@@ -111,7 +108,7 @@ internal class DependencyManager<T>
 
     public bool HasDependency(T tail, T head)
     {
-        IDictionary<T, object> innerDict = GetInnerDictionary(tail);
+        IDictionary<T, object?>? innerDict = GetInnerDictionary(tail);
         return innerDict != null && innerDict.ContainsKey(head);
     }
 
@@ -130,12 +127,12 @@ internal class DependencyManager<T>
 
     public void ReplaceDependency(T old, T replaceWith)
     {
-        Dictionary<T, object> value = _myDependentsMap[old];
+        Dictionary<T, object?> value = _myDependentsMap[old];
 
         _myDependentsMap.Remove(old);
         _myDependentsMap.Add(replaceWith, value);
 
-        foreach (Dictionary<T, object> innerDict in _myDependentsMap.Values)
+        foreach (Dictionary<T, object?> innerDict in _myDependentsMap.Values)
         {
             if (innerDict.ContainsKey(old) == true)
             {
@@ -149,13 +146,13 @@ internal class DependencyManager<T>
     {
         if (_myDependentsMap.ContainsKey(tail) == false)
         {
-            _myDependentsMap.Add(tail, (Dictionary<T, object>)CreateInnerDictionary());
+            _myDependentsMap.Add(tail, CreateInnerDictionary());
         }
     }
 
     public void AddDepedency(T tail, T head)
     {
-        IDictionary<T, object> innerDict = GetInnerDictionary(tail);
+        IDictionary<T, object?> innerDict = GetRegisteredDependents(tail);
 
         if (innerDict.ContainsKey(head) == false)
         {
@@ -166,11 +163,11 @@ internal class DependencyManager<T>
 
     public void RemoveDependency(T tail, T head)
     {
-        IDictionary<T, object> innerDict = GetInnerDictionary(tail);
+        IDictionary<T, object?> innerDict = GetRegisteredDependents(tail);
         RemoveHead(head, innerDict);
     }
 
-    private void RemoveHead(T head, IDictionary<T, object> dict)
+    private void RemoveHead(T head, IDictionary<T, object?> dict)
     {
         if (dict.Remove(head) == true)
         {
@@ -180,7 +177,7 @@ internal class DependencyManager<T>
 
     public void Remove(T[] tails)
     {
-        foreach (Dictionary<T, object> innerDict in _myDependentsMap.Values)
+        foreach (Dictionary<T, object?> innerDict in _myDependentsMap.Values)
         {
             foreach (T tail in tails)
             {
@@ -196,13 +193,13 @@ internal class DependencyManager<T>
 
     public void GetDirectDependents(T tail, List<T> dest)
     {
-        var innerDict = (Dictionary<T, object>)GetInnerDictionary(tail);
+        Dictionary<T, object?> innerDict = GetRegisteredDependents(tail);
         dest.AddRange(innerDict.Keys);
     }
 
     public T[] GetDependents(T tail)
     {
-        var dependents = (Dictionary<T, object>)CreateInnerDictionary();
+        Dictionary<T, object?> dependents = CreateInnerDictionary();
         var stack = new Stack<T>();
         stack.Push(tail);
 
@@ -215,7 +212,7 @@ internal class DependencyManager<T>
             }
 
             dependents.Add(current, null);
-            var directDependents = (Dictionary<T, object>)GetInnerDictionary(current);
+            Dictionary<T, object?>? directDependents = GetInnerDictionary(current);
             if (directDependents == null)
             {
                 continue;
@@ -239,7 +236,7 @@ internal class DependencyManager<T>
     {
         foreach (T tail in _myDependentsMap.Keys)
         {
-            var innerDict = (Dictionary<T, object>)GetInnerDictionary(tail);
+            Dictionary<T, object?> innerDict = GetRegisteredDependents(tail);
             if (innerDict.ContainsKey(head) == true)
             {
                 dest.Add(tail);
@@ -275,13 +272,13 @@ internal class DependencyManager<T>
 
     public bool HasDependents(T tail)
     {
-        var innerDict = (Dictionary<T, object>)GetInnerDictionary(tail);
+        Dictionary<T, object?> innerDict = GetRegisteredDependents(tail);
         return innerDict.Count > 0;
     }
 
     private string FormatValues(ICollection<T> values)
     {
-        string[] strings = new string[values.Count];
+        string?[] strings = new string?[values.Count];
         var keys = new T[values.Count];
         values.CopyTo(keys, 0);
 
@@ -377,7 +374,7 @@ internal class DependencyManager<T>
             string[] lines = new string[_myDependentsMap.Count];
             int index = 0;
 
-            foreach (KeyValuePair<T, Dictionary<T, object>> pair in _myDependentsMap)
+            foreach (KeyValuePair<T, Dictionary<T, object?>> pair in _myDependentsMap)
             {
                 T key = pair.Key;
                 string s = FormatValues(pair.Value.Keys);

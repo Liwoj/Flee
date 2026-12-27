@@ -25,9 +25,10 @@ namespace Flee.CalcEngine.InternalTypes;
 
 internal class PairEqualityComparer : EqualityComparer<ExpressionResultPair>
 {
-    public override bool Equals(ExpressionResultPair x, ExpressionResultPair y)
+    public override bool Equals(ExpressionResultPair? x, ExpressionResultPair? y)
     {
-        return string.Equals(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
+        // The dependency graph compares only non-null dictionary keys.
+        return string.Equals(x!.Name, y!.Name, StringComparison.OrdinalIgnoreCase);
     }
 
     public override int GetHashCode(ExpressionResultPair obj)
@@ -38,9 +39,9 @@ internal class PairEqualityComparer : EqualityComparer<ExpressionResultPair>
 
 internal abstract class ExpressionResultPair
 {
-    private string _myName;
+    private string? _myName;
 
-    protected IDynamicExpression MyExpression;
+    protected IDynamicExpression? MyExpression;
 
     protected ExpressionResultPair()
     {
@@ -60,20 +61,22 @@ internal abstract class ExpressionResultPair
 
     public override string ToString()
     {
-        return _myName;
+        return Name;
     }
 
-    public string Name => _myName;
+    // Both temporary and compiled pairs receive a name before registration.
+    public string Name => _myName!;
 
     public abstract Type ResultType { get; }
-    public abstract object ResultAsObject { get; set; }
+    public abstract object? ResultAsObject { get; set; }
 
-    public IDynamicExpression Expression => MyExpression;
+    // The temporary head has no expression until FixTemporaryHead replaces it.
+    public IDynamicExpression? Expression => MyExpression;
 }
 
 internal class GenericExpressionResultPair<T> : ExpressionResultPair
 {
-    public T MyResult;
+    public T? MyResult;
 
     public GenericExpressionResultPair()
     {
@@ -81,17 +84,18 @@ internal class GenericExpressionResultPair<T> : ExpressionResultPair
 
     public override void Recalculate()
     {
-        MyResult = (T)MyExpression.Evaluate();
+        // FixTemporaryHead installs the expression before the first evaluation.
+        MyResult = (T)MyExpression!.Evaluate();
     }
 
-    public T Result => MyResult;
+    public T? Result => MyResult;
 
     public override System.Type ResultType => typeof(T);
 
-    public override object ResultAsObject
+    public override object? ResultAsObject
     {
         get { return MyResult; }
-        set { MyResult = (T)value; }
+        set { MyResult = (T?)value; }
     }
 }
 
@@ -117,23 +121,25 @@ internal class BatchLoadInfo
 /// </remarks>
 public sealed class NodeEventArgs : EventArgs
 {
-    private string _myName;
+    private string? _myName;
 
-    private object _myResult;
+    private object? _myResult;
 
+    // Recalculate calls SetData before raising the event. The public Result signature
+    // also carries null when the expression evaluates to null.
     internal NodeEventArgs()
     {
     }
 
-    internal void SetData(string name, object result)
+    internal void SetData(string name, object? result)
     {
         _myName = name;
         _myResult = result;
     }
 
     /// <summary>Gets the name of the expression just evaluated.</summary>
-    public string Name => _myName;
+    public string Name => _myName!;
 
     /// <summary>Gets its newly cached result.</summary>
-    public object Result => _myResult;
+    public object Result => _myResult!;
 }
