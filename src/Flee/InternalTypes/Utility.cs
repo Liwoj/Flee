@@ -267,7 +267,7 @@ internal class Utility
     [DynamicDependency("op_UnaryNegation", typeof(decimal))]
     [DynamicDependency("op_Implicit", typeof(decimal))]
 #endif
-    public static MethodInfo GetSimpleOverloadedOperator(string name, Type sourceType, Type destType)
+    public static MethodInfo? GetSimpleOverloadedOperator(string name, Type sourceType, Type? destType)
     {
         var data = new Hashtable();
         data.Add("Name", string.Concat("op_", name));
@@ -277,15 +277,16 @@ internal class Utility
         const BindingFlags flags = BindingFlags.Public | BindingFlags.Static;
 
         // Look on the source type and its ancestors
+        Type? current = sourceType;
         var members = new MemberInfo[0];
         do
         {
-            members = sourceType.FindMembers(
+            members = current.FindMembers(
                 MemberTypes.Method,
                 flags,
                 SimpleOverloadedOperatorFilter,
                 data);
-        } while (members.Length == 0 && (sourceType = sourceType.BaseType) != null);
+        } while (members.Length == 0 && (current = current.BaseType) != null);
 
         if (members.Length == 0 && destType != null)
         {
@@ -320,13 +321,14 @@ internal class Utility
     /// <param name="value"></param>
     /// <returns></returns>
     /// <remarks></remarks>
-    private static bool SimpleOverloadedOperatorFilter(MemberInfo member, object value)
+    private static bool SimpleOverloadedOperatorFilter(MemberInfo member, object? value)
     {
-        var data = (IDictionary)value;
+        // FindMembers passes the criteria supplied by GetSimpleOverloadedOperator.
+        var data = (IDictionary)value!;
         var method = (MethodInfo)member;
 
         bool nameMatch = method.IsSpecialName == true && method.Name.Equals(
-            (string)data["Name"],
+            (string?)data["Name"],
             StringComparison.OrdinalIgnoreCase);
 
         if (nameMatch == false)
@@ -335,7 +337,7 @@ internal class Utility
         }
 
         // destination type might not be known
-        var destType = (Type)data["destType"];
+        var destType = (Type?)data["destType"];
 
         if (destType != null)
         {
@@ -349,7 +351,7 @@ internal class Utility
 
         ParameterInfo[] parameters = method.GetParameters();
         bool argumentMatch = parameters.Length > 0 &&
-                             parameters[0].ParameterType.IsAssignableFrom((Type)data["sourceType"]);
+                             parameters[0].ParameterType.IsAssignableFrom((Type?)data["sourceType"]);
 
         return argumentMatch;
     }
@@ -375,10 +377,10 @@ internal class Utility
         params Type[] argumentTypes)
     {
         name = string.Concat("op_", name);
-        MethodInfo mi = null;
+        Type? current = sourceType;
         do
         {
-            mi = sourceType.GetMethod(
+            MethodInfo? mi = current.GetMethod(
                 name,
                 BindingFlags.Public | BindingFlags.Static,
                 binder,
@@ -389,7 +391,7 @@ internal class Utility
             {
                 return mi;
             }
-        } while ((sourceType = sourceType.BaseType) != null);
+        } while ((current = current.BaseType) != null);
 
         return null;
     }

@@ -38,7 +38,10 @@ internal interface IGenericVariable<T>
 
 internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
 {
-    private IDynamicExpression _myExpression;
+    private IDynamicExpression? _myExpression;
+
+    // VariableCollection assigns ValueAsObject before publishing the wrapper. Clones copy that binding.
+    private IDynamicExpression Expression => _myExpression!;
 
     public IVariable Clone()
     {
@@ -49,7 +52,7 @@ internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
 
     public T GetValue()
     {
-        return (T)_myExpression.Evaluate();
+        return (T)Expression.Evaluate();
     }
 
     public object GetEvaluatedValue()
@@ -59,7 +62,7 @@ internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
 
     public object ValueAsObject
     {
-        get { return _myExpression; }
+        get { return Expression; }
         set
         {
             Utility.AssertNotNull(value, "value");
@@ -69,9 +72,10 @@ internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
                 VariableCollection.ValidateSetValueType(typeof(IDynamicExpression), value);
             }
 
+            // AssertNotNull excludes null and ValidateSetValueType throws for incompatible values.
             Type resultType = expr is ICompiledExpression compiled
                 ? compiled.CompiledResultType
-                : expr.Context.Options.ResultType;
+                : expr!.Context.Options.ResultType;
             VariableCollection.ValidateValueType(typeof(T), resultType);
             _myExpression = expr;
         }
@@ -82,7 +86,10 @@ internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
 
 internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
 {
-    private IGenericExpression<T> _myExpression;
+    private IGenericExpression<T>? _myExpression;
+
+    // VariableCollection assigns ValueAsObject before publishing the wrapper. Clones copy that binding.
+    private IGenericExpression<T> Expression => _myExpression!;
 
     public IVariable Clone()
     {
@@ -93,7 +100,7 @@ internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
 
     public T GetValue()
     {
-        return _myExpression.Evaluate();
+        return Expression.Evaluate();
     }
 
     public object GetEvaluatedValue()
@@ -103,7 +110,7 @@ internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
 
     public object ValueAsObject
     {
-        get { return _myExpression; }
+        get { return Expression; }
         set
         {
             Utility.AssertNotNull(value, "value");

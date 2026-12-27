@@ -148,7 +148,7 @@ internal class ImplicitConverter
         return System.Array.IndexOf(OurBinaryTypes, t);
     }
 
-    public static bool EmitImplicitConvert(Type sourceType, Type destType, FleeILGenerator ilg)
+    public static bool EmitImplicitConvert(Type sourceType, Type destType, FleeILGenerator? ilg)
     {
         if (object.ReferenceEquals(sourceType, destType))
         {
@@ -168,10 +168,10 @@ internal class ImplicitConverter
         }
     }
 
-    private static bool EmitOverloadedImplicitConvert(Type sourceType, Type destType, FleeILGenerator ilg)
+    private static bool EmitOverloadedImplicitConvert(Type sourceType, Type destType, FleeILGenerator? ilg)
     {
         // Look for an implicit operator on the destination type
-        MethodInfo mi = Utility.GetSimpleOverloadedOperator("Implicit", sourceType, destType);
+        MethodInfo? mi = Utility.GetSimpleOverloadedOperator("Implicit", sourceType, destType);
 
         if (mi == null)
         {
@@ -187,7 +187,7 @@ internal class ImplicitConverter
         return true;
     }
 
-    private static bool ImplicitConvertToReferenceType(Type sourceType, Type destType, FleeILGenerator ilg)
+    private static bool ImplicitConvertToReferenceType(Type sourceType, Type destType, FleeILGenerator? ilg)
     {
         if (destType.IsValueType == true || destType.IsByRef == true || destType.IsPointer == true ||
             typeof(object).IsAssignableFrom(destType) == false)
@@ -217,7 +217,7 @@ internal class ImplicitConverter
         return true;
     }
 
-    private static bool ImplicitConvertToValueType(Type sourceType, Type destType, FleeILGenerator ilg)
+    private static bool ImplicitConvertToValueType(Type sourceType, Type destType, FleeILGenerator? ilg)
     {
         // We only handle value types
         if (sourceType.IsValueType == false & destType.IsValueType == false)
@@ -243,7 +243,7 @@ internal class ImplicitConverter
     /// <param name="destType"></param>
     /// <param name="ilg"></param>
     /// <returns></returns>
-    public static bool EmitImplicitNumericConvert(Type sourceType, Type destType, FleeILGenerator ilg)
+    public static bool EmitImplicitNumericConvert(Type sourceType, Type destType, FleeILGenerator? ilg)
     {
         TypeCode sourceTypeCode = Type.GetTypeCode(sourceType);
         TypeCode destTypeCode = Type.GetTypeCode(destType);
@@ -271,7 +271,7 @@ internal class ImplicitConverter
         }
     }
 
-    private static bool ImplicitConvertToInt16(TypeCode sourceTypeCode, FleeILGenerator ilg)
+    private static bool ImplicitConvertToInt16(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
         switch (sourceTypeCode)
         {
@@ -284,7 +284,7 @@ internal class ImplicitConverter
         }
     }
 
-    private static bool ImplicitConvertToUInt16(TypeCode sourceTypeCode, FleeILGenerator ilg)
+    private static bool ImplicitConvertToUInt16(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
         switch (sourceTypeCode)
         {
@@ -297,7 +297,7 @@ internal class ImplicitConverter
         }
     }
 
-    private static bool ImplicitConvertToInt32(TypeCode sourceTypeCode, FleeILGenerator ilg)
+    private static bool ImplicitConvertToInt32(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
         switch (sourceTypeCode)
         {
@@ -313,7 +313,7 @@ internal class ImplicitConverter
         }
     }
 
-    private static bool ImplicitConvertToUInt32(TypeCode sourceTypeCode, FleeILGenerator ilg)
+    private static bool ImplicitConvertToUInt32(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
         switch (sourceTypeCode)
         {
@@ -327,7 +327,7 @@ internal class ImplicitConverter
         }
     }
 
-    private static bool ImplicitConvertToDouble(TypeCode sourceTypeCode, FleeILGenerator ilg)
+    private static bool ImplicitConvertToDouble(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
         switch (sourceTypeCode)
         {
@@ -355,7 +355,7 @@ internal class ImplicitConverter
         return true;
     }
 
-    private static bool ImplicitConvertToSingle(TypeCode sourceTypeCode, FleeILGenerator ilg)
+    private static bool ImplicitConvertToSingle(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
         switch (sourceTypeCode)
         {
@@ -382,7 +382,7 @@ internal class ImplicitConverter
         return true;
     }
 
-    private static bool ImplicitConvertToInt64(TypeCode sourceTypeCode, FleeILGenerator ilg)
+    private static bool ImplicitConvertToInt64(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
         switch (sourceTypeCode)
         {
@@ -406,7 +406,7 @@ internal class ImplicitConverter
         return true;
     }
 
-    private static bool ImplicitConvertToUInt64(TypeCode sourceTypeCode, FleeILGenerator ilg)
+    private static bool ImplicitConvertToUInt64(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
         switch (sourceTypeCode)
         {
@@ -425,7 +425,7 @@ internal class ImplicitConverter
         return true;
     }
 
-    private static void EmitConvert(FleeILGenerator ilg, OpCode convertOpcode)
+    private static void EmitConvert(FleeILGenerator? ilg, OpCode convertOpcode)
     {
         if ((ilg != null))
         {
@@ -582,7 +582,7 @@ internal class ImplicitConverter
     private static int GetInverseDistanceToObject(Type t)
     {
         int score = 1000;
-        Type current = t.BaseType;
+        Type? current = t.BaseType;
 
         while ((current != null))
         {
