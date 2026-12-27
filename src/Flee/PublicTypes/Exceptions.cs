@@ -74,6 +74,8 @@ public sealed class ExpressionCompileException : Exception
         _myReason = CompileExceptionReason.SyntaxError;
     }
 
+    // Preserve Reason for existing serializers. Marking the override obsolete would add warnings for VB callers.
+#pragma warning disable SYSLIB0051, CS0672
     private ExpressionCompileException(
         System.Runtime.Serialization.SerializationInfo info,
         System.Runtime.Serialization.StreamingContext context)
@@ -92,6 +94,7 @@ public sealed class ExpressionCompileException : Exception
         base.GetObjectData(info, context);
         info.AddValue("Reason", Convert.ToInt32(_myReason));
     }
+#pragma warning restore SYSLIB0051, CS0672
 
     /// <summary>Gets the compilation error description, including parser details for syntax errors.</summary>
     public override string Message
