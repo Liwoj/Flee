@@ -531,7 +531,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
     /// </summary>
     /// <param name="node"></param>
     /// <param name="child"></param>
-    public override void Child(Production node, Node child)
+    public override void Child(Production node, Node? child)
     {
         switch (node.Id)
         {
@@ -1015,7 +1015,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildExpression(Production node, Node child)
+    public virtual void ChildExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1029,7 +1029,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildXorExpression(Production node, Node child)
+    public virtual void ChildXorExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1043,7 +1043,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildOrExpression(Production node, Node child)
+    public virtual void ChildOrExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1057,7 +1057,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildAndExpression(Production node, Node child)
+    public virtual void ChildAndExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1071,7 +1071,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildNotExpression(Production node, Node child)
+    public virtual void ChildNotExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1085,7 +1085,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildInExpression(Production node, Node child)
+    public virtual void ChildInExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1099,7 +1099,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildInTargetExpression(Production node, Node child)
+    public virtual void ChildInTargetExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1113,7 +1113,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildInListTargetExpression(Production node, Node child)
+    public virtual void ChildInListTargetExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1127,7 +1127,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildCompareExpression(Production node, Node child)
+    public virtual void ChildCompareExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1141,7 +1141,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildShiftExpression(Production node, Node child)
+    public virtual void ChildShiftExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1155,7 +1155,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildAdditiveExpression(Production node, Node child)
+    public virtual void ChildAdditiveExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1170,7 +1170,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
     }
 
 
-    public virtual void ChildMultiplicativeExpression(Production node, Node child)
+    public virtual void ChildMultiplicativeExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1184,7 +1184,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildPowerExpression(Production node, Node child)
+    public virtual void ChildPowerExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1198,7 +1198,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildNegateExpression(Production node, Node child)
+    public virtual void ChildNegateExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1212,7 +1212,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildMemberExpression(Production node, Node child)
+    public virtual void ChildMemberExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1226,7 +1226,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildMemberAccessExpression(Production node, Node child)
+    public virtual void ChildMemberAccessExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1240,7 +1240,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildBasicExpression(Production node, Node child)
+    public virtual void ChildBasicExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1254,7 +1254,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildMemberFunctionExpression(Production node, Node child)
+    public virtual void ChildMemberFunctionExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1268,7 +1268,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildFieldPropertyExpression(Production node, Node child)
+    public virtual void ChildFieldPropertyExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1282,7 +1282,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildSpecialFunctionExpression(Production node, Node child)
+    public virtual void ChildSpecialFunctionExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1296,7 +1296,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildIfExpression(Production node, Node child)
+    public virtual void ChildIfExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1310,7 +1310,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildCastExpression(Production node, Node child)
+    public virtual void ChildCastExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1324,7 +1324,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildCastTypeExpression(Production node, Node child)
+    public virtual void ChildCastTypeExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1338,7 +1338,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildIndexExpression(Production node, Node child)
+    public virtual void ChildIndexExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1352,7 +1352,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildFunctionCallExpression(Production node, Node child)
+    public virtual void ChildFunctionCallExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1366,7 +1366,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildArgumentList(Production node, Node child)
+    public virtual void ChildArgumentList(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1380,7 +1380,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildLiteralExpression(Production node, Node child)
+    public virtual void ChildLiteralExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1394,7 +1394,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildBooleanLiteralExpression(Production node, Node child)
+    public virtual void ChildBooleanLiteralExpression(Production node, Node? child)
     {
         node.AddChild(child);
     }
@@ -1408,7 +1408,7 @@ internal abstract class ExpressionAnalyzer : Analyzer
         return node;
     }
 
-    public virtual void ChildExpressionGroup(Production node, Node child)
+    public virtual void ChildExpressionGroup(Production node, Node? child)
     {
         node.AddChild(child);
     }
