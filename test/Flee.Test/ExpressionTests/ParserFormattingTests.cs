@@ -7,11 +7,34 @@ namespace Flee.Test.ExpressionTests;
 
 [TestFixture("StackParser")]
 [TestFixture("RecursiveDescentParser")]
-public class ParserFormattingTests(string parserName)
+public class ParserFormattingTests
 {
     private const BindingFlags Internal = BindingFlags.Instance | BindingFlags.NonPublic;
     private const string Unresolved = "Root (100) = <undefined production 200>\n\n";
     private const string Grammar = "Root (100) = \"a\" \"b\"\n           | \"a\" \"c\"\n";
+    private readonly string _parserName;
+
+    public ParserFormattingTests(string parserName)
+    {
+        _parserName = parserName;
+    }
+
+    [Test]
+    public void RegisteredProductionUsesItsNameBeforeAndAfterPreparation()
+    {
+        object parser = CreateParser();
+        object alternative = Create("ProductionPatternAlternative");
+        Invoke(alternative, "AddProduction", 200, 1, 1);
+        AddRoot(parser, alternative);
+        object item = Create("ProductionPattern", 200, "Item");
+        Invoke(item, "AddAlternative", CreateAlternative(2));
+        Invoke(parser, "AddPattern", item);
+
+        const string expected = "Root (100) = Item\n\nItem (200) = \"a\" \"b\"\n\n";
+        Assert.That(parser.ToString(), Is.EqualTo(expected));
+        Invoke(parser, "Prepare");
+        Assert.That(parser.ToString(), Is.EqualTo(expected));
+    }
 
     [Test]
     public void MissingProductionIsVisibleBeforeAndAfterFailedValidation()
@@ -59,7 +82,7 @@ public class ParserFormattingTests(string parserName)
 
     private object CreateParser()
     {
-        object parser = Create(parserName, new StringReader(""));
+        object parser = Create(_parserName, new StringReader(""));
         object tokenizer = parser.GetType().GetProperty("Tokenizer")!.GetValue(parser)!;
         Type patternType = ParsingType("TokenPattern+PatternType");
         object literal = Enum.Parse(patternType, "STRING");
@@ -91,9 +114,11 @@ public class ParserFormattingTests(string parserName)
         return alternative;
     }
 
-    private static Type ParsingType(string name) => typeof(ExpressionContext).Assembly.GetType("Flee.Parsing." + name, true)!;
+    private static Type ParsingType(string name) =>
+        typeof(ExpressionContext).Assembly.GetType("Flee.Parsing." + name, true)!;
 
-    private static object Create(string name, params object[] args) => Activator.CreateInstance(ParsingType(name), args)!;
+    private static object Create(string name, params object[] args) =>
+        Activator.CreateInstance(ParsingType(name), args)!;
 
     private static void Invoke(object target, string method, params object[] args)
     {
