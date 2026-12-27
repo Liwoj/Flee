@@ -51,7 +51,7 @@ Fixes #4
 
 See the [release checklist](docs/development/releasing.md) for a local preview.
 
-# Issues and milestones
+# Compatibility labels and milestones
 
 Use exactly one label for the minimum release a change requires:
 
@@ -59,8 +59,13 @@ Use exactly one label for the minimum release a change requires:
 - `MINOR REQUIRED` for backward-compatible additions.
 - `BREAKING CHANGE` for incompatible API or behavior changes (major only).
 
+Classify issues by the expected impact of the planned change. When opening a
+PR, assess the implementation independently of issue labels and commit types.
+Use the highest minimum release required by any change in the PR, even when
+it resolves multiple issues. Reassess the label if the scope changes.
+
 Omit these labels for unassessed changes, documentation, release coordination
-and internal work.
+and internal work, including CI changes.
 
 Set a milestone only for a planned stable release (e.g. `2.1.0`). Respect the
 minimum above and any dependencies. Leave backlog issues without a milestone.
