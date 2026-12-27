@@ -256,16 +256,16 @@ internal class LookAheadReader : TextReader
 
     private void UpdateLineColumnNumbers(int offset)
     {
-        for (int i = 0; i <= offset - 1; i++)
+        for (int i = 0; i < offset; i++)
         {
-            if (_buffer.Contains(_buffer[_pos + i]))
+            if (_buffer[_pos + i] == '\n')
             {
-                _line += 1;
+                _line++;
                 _column = 1;
             }
             else
             {
-                _column += 1;
+                _column++;
             }
         }
     }
