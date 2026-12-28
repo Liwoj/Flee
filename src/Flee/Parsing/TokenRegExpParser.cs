@@ -85,15 +85,15 @@ internal class TokenRegExpParser
         {
             visited.Add(state, state);
             _stateCount++;
-            for (int i = 0; i < state.Outgoing.Length; i++)
+            foreach (NFATransition transition in state.Outgoing)
             {
                 _transitionCount++;
-                if (state.Outgoing[i] is NFAEpsilonTransition)
+                if (transition is NFAEpsilonTransition)
                 {
                     _epsilonCount++;
                 }
 
-                UpdateStats(state.Outgoing[i].State, visited);
+                UpdateStats(transition.State, visited);
             }
         }
     }
