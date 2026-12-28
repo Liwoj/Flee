@@ -46,6 +46,8 @@ public class RegExpTests
     [TestCase(@"\x41\u03A9", "AΩ!", "AΩ")]
     [TestCase(@"\d+\D+", "123abc4", "123abc")]
     [TestCase(@"\s+\S+", " \tword ", " \tword")]
+    [TestCase(@"\s", "\v", "\v")]
+    [TestCase(@"\S", "\v", null)]
     [TestCase(@"\w+", "a_9é", "a_9")]
     [TestCase(@"\W+", "é!a", "é!")]
     [TestCase("[A-Za-z]+", "aZ9", "aZ")]
