@@ -317,6 +317,36 @@ internal abstract class MemberElement : ExpressionElement
         }
     }
 
+    protected static List<T> FilterHiddenInterfaceMembers<T>(List<T> members)
+        where T : MemberInfo
+    {
+        if (members.Count <= 1)
+        {
+            return members;
+        }
+
+        var filtered = new List<T>(members.Count);
+        foreach (T candidate in members)
+        {
+            bool hidden = false;
+            foreach (T other in members)
+            {
+                if (IsHiddenByInterfaceMember(candidate, other))
+                {
+                    hidden = true;
+                    break;
+                }
+            }
+
+            if (!hidden)
+            {
+                filtered.Add(candidate);
+            }
+        }
+
+        return filtered;
+    }
+
     internal static bool IsHiddenByInterfaceMember(MemberInfo member, MemberInfo other)
     {
         if (object.ReferenceEquals(member, other) || member.DeclaringType == null || other.DeclaringType == null)
@@ -528,31 +558,7 @@ internal abstract class NamedMemberElement : MemberElement
                 MyOptions.MemberFilter,
                 MemberName));
 
-        if (members.Count > 1)
-        {
-            var filtered = new List<MemberInfo>(members.Count);
-            foreach (MemberInfo candidate in members)
-            {
-                bool hidden = false;
-                foreach (MemberInfo other in members)
-                {
-                    if (IsHiddenByInterfaceMember(candidate, other))
-                    {
-                        hidden = true;
-                        break;
-                    }
-                }
-
-                if (!hidden)
-                {
-                    filtered.Add(candidate);
-                }
-            }
-
-            return filtered.ToArray();
-        }
-
-        return members.ToArray();
+        return FilterHiddenInterfaceMembers(members).ToArray();
     }
 
     private static void AddUniqueMembers(List<MemberInfo> dest, MemberInfo[] candidates)

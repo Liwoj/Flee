@@ -443,6 +443,19 @@ public class BindingTests
     }
 
     [Test]
+    public void CompileDynamic_IdenticalIndexersFromUnrelatedInterfaces_ReportsAmbiguousMatch()
+    {
+        var context = new ExpressionContext();
+        context.Variables.DefineVariable("conflict", typeof(IConflictingInterface));
+        context.Variables["conflict"] = new ConflictingImpl();
+
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(
+            () => context.CompileDynamic("conflict[0]"));
+
+        Assert.That(error?.Reason, Is.EqualTo(CompileExceptionReason.AmbiguousMatch));
+    }
+
+    [Test]
     public void InterfaceVariablesResolveInheritedMembersIndexersAndObjectMethods()
     {
         var context = new ExpressionContext();
@@ -751,10 +764,14 @@ public class BindingTests
     public interface IDiamondInterface : IDiamondLeft, IDiamondRight { }
     public sealed class DiamondImpl : IDiamondInterface { public int Value => 123; }
 
-    public interface IConflictA { string Name { get; } }
-    public interface IConflictB { string Name { get; } }
+    public interface IConflictA { string Name { get; } string this[int i] { get; } }
+    public interface IConflictB { string Name { get; } string this[int i] { get; } }
     public interface IConflictingInterface : IConflictA, IConflictB { }
-    public sealed class ConflictingImpl : IConflictingInterface { public string Name => "ok"; }
+    public sealed class ConflictingImpl : IConflictingInterface
+    {
+        public string Name => "ok";
+        public string this[int i] => "ok";
+    }
 }
 
 public static class MemberHolderExtensions

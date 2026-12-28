@@ -107,29 +107,7 @@ internal class IndexerElement : MemberElement
                 AddDefaultIndexerGetters(baseInterface, methods);
             }
 
-            if (methods.Count > 1)
-            {
-                var filtered = new List<MethodInfo>(methods.Count);
-                foreach (MethodInfo candidate in methods)
-                {
-                    bool hidden = false;
-                    foreach (MethodInfo other in methods)
-                    {
-                        if (IsHiddenByInterfaceMember(candidate, other))
-                        {
-                            hidden = true;
-                            break;
-                        }
-                    }
-
-                    if (!hidden)
-                    {
-                        filtered.Add(candidate);
-                    }
-                }
-
-                methods = filtered;
-            }
+            methods = FilterHiddenInterfaceMembers(methods);
         }
 
         if (methods.Count == 0)
