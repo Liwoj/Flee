@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Flee.PublicTypes;
@@ -118,6 +119,26 @@ public class ExpressionCompilationTests
         }
     }
 
+    [TestCase(
+        "(Call(1, false) and ((Fail() > 0 or Call(2, true)) and (Call(3, false) or Call(4, true))))" +
+        " or (Call(5, false) or Call(6, true))",
+        true)]
+    [TestCase(
+        "(Call(1, true) or ((Fail() > 0 and Call(2, false)) or (Call(3, true) and Call(4, false))))" +
+        " and (Call(5, true) and Call(6, false))",
+        false)]
+    public void LogicalOperators_NestedShortCircuit_EvaluateOnlyRequiredOperandsInOrder(string formula, bool expected)
+    {
+        var owner = new ShortCircuitOwner();
+        var context = new ExpressionContext(owner);
+        context.Options.ParseCulture = CultureInfo.InvariantCulture;
+
+        bool result = context.CompileGeneric<bool>(formula).Evaluate();
+
+        Assert.That(result, Is.EqualTo(expected));
+        Assert.That(owner.Calls, Is.EqualTo(new[] { 1, 5, 6 }));
+    }
+
     [Test]
     public void OnDemandFunctionEmitsTempLocalsAndRespectsShortCircuiting()
     {
@@ -191,6 +212,15 @@ public class ExpressionCompilationTests
 
     private sealed class ShortCircuitOwner
     {
+        public List<int> Calls { get; } = [];
+
+        public bool Call(int id, bool value)
+        {
+            Calls.Add(id);
+
+            return value;
+        }
+
         public int Fail() => throw new System.InvalidOperationException("Branch should not have been evaluated.");
     }
 }
