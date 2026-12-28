@@ -103,6 +103,28 @@ public class TokenNfaTests
         Assert.That(Get(queue, "Empty"), Is.True);
     }
 
+    [TestCase("NFADigitTransition", "059", "/:A_\u0665")]
+    [TestCase("NFANonDigitTransition", "/:A_\u0665", "059")]
+    [TestCase("NFAWordTransition", "AZaz09_", "/:@[`{é\u0665")]
+    [TestCase("NFANonWordTransition", "/:@[`{é\u0665", "AZaz09_")]
+    [TestCase("NFAWhitespaceTransition", " \t\v\f\r\n", "a\u00A0\u0085\u2028\u2029")]
+    [TestCase("NFANonWhitespaceTransition", "a\u00A0\u0085\u2028\u2029", " \t\v\f\r\n")]
+    [TestCase("NFADotTransition", "aé \t\v\f", "\r\n\u0085\u2028\u2029")]
+    public void Match_CharacterClassTransition_AcceptsOnlyClassMembers(string type, string members, string others)
+    {
+        object transition = Create(ParsingType(type), NewState());
+
+        foreach (char ch in members)
+        {
+            Assert.That(Call(transition, "Match", ch), Is.True, $"U+{(int)ch:X4}");
+        }
+
+        foreach (char ch in others)
+        {
+            Assert.That(Call(transition, "Match", ch), Is.False, $"U+{(int)ch:X4}");
+        }
+    }
+
     [TestCase("(ab|cd)+x", "abcdabx")]
     [TestCase("a*b", "aaab")]
     [TestCase("a*", "aaa")]
