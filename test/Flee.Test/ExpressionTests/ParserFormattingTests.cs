@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
-using Flee.PublicTypes;
+using static Flee.Test.ExpressionTests.ParsingRuntime;
 
 namespace Flee.Test.ExpressionTests;
 
@@ -105,16 +105,5 @@ public class ParserFormattingTests
         Invoke(alternative, "AddToken", 1, 1, 1);
         Invoke(alternative, "AddToken", secondToken, 1, 1);
         return alternative;
-    }
-
-    private static Type ParsingType(string name) =>
-        typeof(ExpressionContext).Assembly.GetType("Flee.Parsing." + name, true)!;
-
-    private static object Create(string name, params object[] args) =>
-        Activator.CreateInstance(ParsingType(name), args)!;
-
-    private static void Invoke(object target, string method, params object[] args)
-    {
-        target.GetType().GetMethod(method)!.Invoke(target, args);
     }
 }
