@@ -469,7 +469,11 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
             return true;
         }
 
-        return IsParamArrayMatch(argTypes, parameters, lastParam);
+        return IsExpandedParamArrayMatch(
+            argTypes,
+            parameters,
+            lastParam,
+            fixedStart: 0);
     }
 
     private static Type? GetParamArrayElementType(ParameterInfo parameter)
@@ -499,8 +503,20 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
             return false;
         }
 
-        // Fixed call-site arguments occupy parameters[1 .. paramArrayParameter.Position - 1].
-        int fixedParameterCount = paramArrayParameter.Position - 1;
+        return IsExpandedParamArrayMatch(
+            argTypes,
+            parameters,
+            paramArrayParameter,
+            fixedStart: 1);
+    }
+
+    private bool IsExpandedParamArrayMatch(
+        Type[] argTypes,
+        ParameterInfo[] parameters,
+        ParameterInfo paramArrayParameter,
+        int fixedStart)
+    {
+        int fixedParameterCount = paramArrayParameter.Position - fixedStart;
         if (argTypes.Length < fixedParameterCount)
         {
             return false;
@@ -511,7 +527,7 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         System.Array.Copy(argTypes, fixedArgTypes, fixedParameterCount);
         System.Array.Copy(
             parameters,
-            1,
+            fixedStart,
             fixedParameters,
             0,
             fixedParameterCount);
@@ -565,58 +581,6 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         Type? receiverType = GetExtensionReceiverType(previous, context);
         return receiverType != null &&
                ImplicitConverter.EmitImplicitConvert(receiverType, receiverParameter.ParameterType, null);
-    }
-
-    private bool IsParamArrayMatch(Type[] argTypes, ParameterInfo[] parameters, ParameterInfo paramArrayParameter)
-    {
-        // Get the count of arguments before the paramArray parameter
-        int fixedParameterCount = paramArrayParameter.Position;
-        if (argTypes.Length < fixedParameterCount)
-        {
-            return false;
-        }
-
-        var fixedArgTypes = new Type[fixedParameterCount];
-        var fixedParameters = new ParameterInfo[fixedParameterCount];
-
-        // Get the argument types and parameters before the paramArray
-        System.Array.Copy(argTypes, fixedArgTypes, fixedParameterCount);
-        System.Array.Copy(parameters, fixedParameters, fixedParameterCount);
-
-        // If the fixed arguments don't match, we are not a match
-        if (AreValidArgumentsForParameters(fixedArgTypes, fixedParameters) == false)
-        {
-            return false;
-        }
-
-        Type? elementType = GetParamArrayElementType(paramArrayParameter);
-        if (elementType == null)
-        {
-            return false;
-        }
-
-        // Get the types of the arguments passed to the paramArray
-        var paramArrayArgTypes = new Type[argTypes.Length - fixedParameterCount];
-        System.Array.Copy(
-            argTypes,
-            fixedParameterCount,
-            paramArrayArgTypes,
-            0,
-            paramArrayArgTypes.Length);
-
-        // Check each argument
-        foreach (Type argType in paramArrayArgTypes)
-        {
-            if (ImplicitConverter.EmitImplicitConvert(argType, elementType, null) == false)
-            {
-                return false;
-            }
-        }
-
-        ExpandedArguments = (fixedArgTypes, paramArrayArgTypes, elementType);
-
-        // They all match, so we are a match
-        return true;
     }
 
     private static bool AreValidExtensionMethodArgumentsForParameters(

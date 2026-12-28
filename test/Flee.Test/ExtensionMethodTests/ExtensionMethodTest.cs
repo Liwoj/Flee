@@ -161,6 +161,41 @@ public class ExtensionMethodTest
         }
     }
 
+    [TestCase("prefix.Total(10, 4, 5)")]
+    [TestCase("Ext.Total(prefix, 10, 4, 5)")]
+    [TestCase("Total(prefix, 10, 4, 5)")]
+    [TestCase("prefix.Total(10, arr)")]
+    [TestCase("Ext.Total(prefix, 10, arr)")]
+    public void ParamsWithFixedArgument_BindsExpandedAndExplicitArrays(string formula)
+    {
+        ExpressionContext context = CreateTotalContext();
+
+        Assert.That(context.CompileGeneric<string>(formula).Evaluate(), Is.EqualTo("sum=19"));
+    }
+
+    [TestCase("prefix.Total(false, 4, 5)")]
+    [TestCase("Ext.Total(prefix, false, 4, 5)")]
+    [TestCase("prefix.Total(10, 4, false)")]
+    [TestCase("Ext.Total(prefix, 10, 4, false)")]
+    public void ParamsWithFixedArgument_RejectsInvalidFixedOrExpandedArgument(string formula)
+    {
+        ExpressionContext context = CreateTotalContext();
+
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic(formula));
+        Assert.That(error?.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+    }
+
+    private static ExpressionContext CreateTotalContext()
+    {
+        var context = new ExpressionContext("owner");
+        context.Options.ParseCulture = System.Globalization.CultureInfo.InvariantCulture;
+        context.Imports.AddType(typeof(ParamsExtensions));
+        context.Imports.AddType(typeof(ParamsExtensions), "Ext");
+        context.Variables["prefix"] = "sum=";
+        context.Variables["arr"] = new[] { 4, 5 };
+        return context;
+    }
+
     [Test]
     public void ParamsExtensionMethodsBindAndEvaluateCorrectly()
     {
@@ -232,6 +267,8 @@ public class ExtensionMethodTest
 
 public static class ParamsExtensions
 {
+    public static string Total(this string prefix, int start, params int[] values) => prefix + SumWith(start, values);
+
     public static int StrOnly(this string s, int x) => s.Length + x;
     public static int SumWith(this int x, params int[] values)
     {
