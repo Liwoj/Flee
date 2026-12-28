@@ -97,9 +97,9 @@ public abstract class ImportBase : IEnumerable<ImportBase>, IEquatable<ImportBas
 
     /// <summary>Accepts every member during reflection lookup.</summary>
     /// <param name="member">The candidate member.</param>
-    /// <param name="criteria">Unused filter criteria.</param>
+    /// <param name="criteria">Unused filter criteria. May be <see langword="null"/>.</param>
     /// <returns>Always true.</returns>
-    protected bool AlwaysMemberFilter(MemberInfo member, object criteria)
+    protected bool AlwaysMemberFilter(MemberInfo member, object? criteria)
     {
         return true;
     }
@@ -150,17 +150,17 @@ public abstract class ImportBase : IEnumerable<ImportBase>, IEquatable<ImportBas
     }
 
     /// <summary>Compares imports by their target type, method or namespace name.</summary>
-    /// <param name="other">The import to compare.</param>
-    /// <returns>True if both imports represent the same target.</returns>
-    public bool Equals(ImportBase other)
+    /// <param name="other">The import to compare, or <see langword="null"/>.</param>
+    /// <returns>True if the other import is non-null and represents the same target.</returns>
+    public bool Equals(ImportBase? other)
     {
         return EqualsInternal(other);
     }
 
     /// <summary>Compares this import with another using the rules for this kind of import.</summary>
-    /// <param name="import">The import to compare.</param>
-    /// <returns>True if both imports represent the same target.</returns>
-    protected abstract bool EqualsInternal(ImportBase import);
+    /// <param name="import">The import to compare, or <see langword="null"/>.</param>
+    /// <returns>True if the other import is non-null and represents the same target.</returns>
+    protected abstract bool EqualsInternal(ImportBase? import);
 
     /// <summary>Gets the context to which the import is attached, or null before attachment.</summary>
     protected ExpressionContext Context => _myContext;
@@ -257,7 +257,7 @@ public sealed class TypeImport : ImportBase
     }
 
     /// <summary>Checks whether the other import targets the same type, regardless of qualification.</summary>
-    protected override bool EqualsInternal(ImportBase import)
+    protected override bool EqualsInternal(ImportBase? import)
     {
         var otherSameType = import as TypeImport;
         return (otherSameType != null) && object.ReferenceEquals(_myType, otherSameType._myType);
@@ -347,7 +347,7 @@ public sealed class MethodImport : ImportBase
     }
 
     /// <summary>Checks whether the other import targets the same method handle.</summary>
-    protected override bool EqualsInternal(ImportBase import)
+    protected override bool EqualsInternal(ImportBase? import)
     {
         var otherSameType = import as MethodImport;
         return (otherSameType != null) && _myMethod.MethodHandle.Equals(otherSameType._myMethod.MethodHandle);
@@ -481,7 +481,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
     /// Compares namespace names using the attached context's case rules, ignoring case if neither
     /// import is attached.
     /// </summary>
-    protected override bool EqualsInternal(ImportBase import)
+    protected override bool EqualsInternal(ImportBase? import)
     {
         var otherSameType = import as NamespaceImport;
         if (otherSameType == null)

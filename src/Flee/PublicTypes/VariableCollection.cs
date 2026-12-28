@@ -55,7 +55,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// cause a deadlock. Handlers shared across contexts must be safe for concurrent use.
     /// </para>
     /// </remarks>
-    public event EventHandler<ResolveVariableTypeEventArgs> ResolveVariableType;
+    public event EventHandler<ResolveVariableTypeEventArgs>? ResolveVariableType;
 
     /// <summary>Occurs when evaluation needs a variable that is absent from the collection.</summary>
     /// <remarks>
@@ -66,7 +66,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// mutable state the handler uses.
     /// </para>
     /// </remarks>
-    public event EventHandler<ResolveVariableValueEventArgs> ResolveVariableValue;
+    public event EventHandler<ResolveVariableValueEventArgs>? ResolveVariableValue;
 
     /// <summary>
     /// Occurs when compilation needs the return type of an unresolved, unqualified function call.
@@ -80,7 +80,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// cause a deadlock. Handlers shared across contexts must be safe for concurrent use.
     /// </para>
     /// </remarks>
-    public event EventHandler<ResolveFunctionEventArgs> ResolveFunction;
+    public event EventHandler<ResolveFunctionEventArgs>? ResolveFunction;
 
     /// <summary>
     /// Occurs when an expression evaluates a function bound through <see cref="ResolveFunction"/>.
@@ -93,7 +93,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// mutable state the handler uses.
     /// </para>
     /// </remarks>
-    public event EventHandler<InvokeFunctionEventArgs> InvokeFunction;
+    public event EventHandler<InvokeFunctionEventArgs>? InvokeFunction;
 
     internal VariableCollection(ExpressionContext context)
     {
