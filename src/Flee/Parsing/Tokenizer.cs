@@ -30,13 +30,10 @@ using System.Text.RegularExpressions;
 
 namespace Flee.Parsing;
 
-/**
-  * A character stream tokenizer. This class groups the characters read
-  * from the stream together into tokens ("words"). The grouping is
-  * controlled by token patterns that contain either a fixed string to
-  * search for, or a regular expression. If the stream of characters
-  * don't match any of the token patterns, a parse exception is thrown.
-  */
+/// <summary>
+/// Groups characters into tokens by comparing literal and regular expression matches at the current input
+/// position.
+/// </summary>
 internal class Tokenizer
 {
     private readonly StringDFAMatcher _stringDfaMatcher;
@@ -84,9 +81,13 @@ internal class Tokenizer
         return _buffer.ColumnNumber;
     }
 
-    /**
-     * nfa - true to attempt as an nfa pattern for regexp. This handles most things except the complex repeates, ie {1,4}
-     */
+    /// <summary>
+    /// Registers a literal with the string automaton or compiles a regular expression using the available
+    /// engines.
+    /// </summary>
+    /// <param name="pattern">The token definition, including its ID and matching text.</param>
+    /// <param name="nfa">Try the NFA before the other regular expression engines.</param>
+    /// <exception cref="ParserCreationException">The pattern type is unknown or compilation failed.</exception>
     public void AddPattern(TokenPattern pattern, bool nfa = true)
     {
         switch (pattern.Type)
@@ -145,6 +146,9 @@ internal class Tokenizer
         }
     }
 
+    /// <summary>
+    /// Replaces the input buffer and clears the previous match while preserving all registered patterns.
+    /// </summary>
     public void Reset(TextReader input)
     {
         //this.buffer.Dispose();
@@ -152,6 +156,9 @@ internal class Tokenizer
         _lastMatch.Clear();
     }
 
+    /// <summary>Consumes ignored tokens and returns the next visible token.</summary>
+    /// <returns>The next token, or <see langword="null"/> at end of input.</returns>
+    /// <exception cref="ParseException">Reading failed or an unmatched character was consumed.</exception>
     public Token? Next()
     {
         Token? token = null;
@@ -173,6 +180,11 @@ internal class Tokenizer
         return token;
     }
 
+    /// <summary>
+    /// Tries the literal DFA, the NFA and then the remaining expressions. Only a longer match replaces the
+    /// current candidate, so the first match wins ties. An unmatched character is consumed before reporting
+    /// its position.
+    /// </summary>
     private Token? NextToken()
     {
         try
@@ -243,6 +255,7 @@ internal class Tokenizer
     }
 }
 
+/// <summary>Groups token patterns handled by a single matching strategy.</summary>
 internal abstract class TokenMatcher
 {
     protected TokenPattern[] Patterns = new TokenPattern[0];
@@ -289,6 +302,7 @@ internal abstract class TokenMatcher
     }
 }
 
+/// <summary>Tests all literal patterns in a single traversal of their shared prefixes.</summary>
 internal class StringDFAMatcher : TokenMatcher
 {
     private readonly TokenStringDFA _automaton = new TokenStringDFA();
@@ -315,6 +329,7 @@ internal class StringDFAMatcher : TokenMatcher
     }
 }
 
+/// <summary>Matches the regular expressions compiled into the shared nondeterministic automaton.</summary>
 internal class NFAMatcher : TokenMatcher
 {
     private readonly TokenNFA _automaton = new TokenNFA();
@@ -337,6 +352,10 @@ internal class NFAMatcher : TokenMatcher
     }
 }
 
+/// <summary>
+/// Tries each remaining expression in registration order. Compilation first uses Grammatica and falls back to
+/// the .NET engine if construction fails.
+/// </summary>
 internal class RegExpMatcher : TokenMatcher
 {
     private REHandler[] _regExps = new REHandler[0];
@@ -378,11 +397,13 @@ internal class RegExpMatcher : TokenMatcher
     }
 }
 
+/// <summary>Tests one expression at the current input position without consuming characters.</summary>
 internal abstract class REHandler
 {
     public abstract int Match(ReaderBuffer buffer);
 }
 
+/// <summary>Reuses a Grammatica matcher by resetting it to the current buffer before subsequent attempts.</summary>
 internal class GrammaticaRE : REHandler
 {
     private readonly RegExp _regExp;
@@ -408,6 +429,10 @@ internal class GrammaticaRE : REHandler
     }
 }
 
+/// <summary>
+/// Runs a .NET regular expression over a buffered snapshot. A match starting after the current position is
+/// discarded.
+/// </summary>
 internal class SystemRE : REHandler
 {
     private readonly Regex _reg;
@@ -424,6 +449,10 @@ internal class SystemRE : REHandler
         }
     }
 
+    /// <summary>
+    /// Requests a look-ahead offset of 16,384 characters before taking the snapshot. The snapshot can end
+    /// before the underlying input does.
+    /// </summary>
     public override int Match(ReaderBuffer buffer)
     {
         if (buffer.Peek(0) < 0)

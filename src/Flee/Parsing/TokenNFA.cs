@@ -27,21 +27,20 @@
 
 namespace Flee.Parsing;
 
-/**
-* A non-deterministic finite state automaton (NFA) for matching
-* simple regular expressions. TokenStringDFA handles fixed strings.
-* The NFA should perform similarly to a DFA due to highly
-* optimized data structures and tuning. The memory footprint during
-* matching should be near zero, since no heap memory is allocated
-* unless the pre-allocated queues need to be enlarged. The NFA also
-* does not use recursion, but iterates in a loop instead.
-*/
+/// <summary>
+/// Matches multiple regular expressions in one pass by queuing the states reachable at successive input
+/// positions.
+/// </summary>
 internal class TokenNFA
 {
     private readonly NFAState?[] _initialChar = new NFAState[128];
     private readonly NFAState _initial = new NFAState();
     private readonly NFAStateQueue _queue = new NFAStateQueue();
 
+    /// <summary>
+    /// Compiles a pattern into the shared automaton. A direct ASCII entry is possible when initial
+    /// transitions are unambiguous, case-sensitive and do not collide with existing entries.
+    /// </summary>
     public void AddRegExpMatch(
         string pattern,
         bool ignoreCase,
@@ -104,6 +103,10 @@ internal class TokenNFA
         value.DebugInfo = debug;
     }
 
+    /// <summary>
+    /// Reports accepting states to the shared token match. Crossing the queue marker advances the matched
+    /// length by one character.
+    /// </summary>
     public void Match(ReaderBuffer buffer, TokenMatch match)
     {
         int pos = 1;
@@ -154,10 +157,7 @@ internal class TokenNFA
     }
 }
 
-/**
- * An NFA state. The NFA consists of a series of states, each
- * having zero or more transitions to other states.
- */
+/// <summary>Represents a point in the automaton. A token pattern on the state indicates acceptance.</summary>
 internal class NFAState
 {
     internal TokenPattern? Value = null;
@@ -231,6 +231,10 @@ internal class NFAState
         return trans.State;
     }
 
+    /// <summary>
+    /// Redirects incoming edges and transfers outgoing edges to the target. The original state must no longer
+    /// be traversed.
+    /// </summary>
     public void MergeInto(NFAState state)
     {
         for (int i = 0; i < Incoming.Length; i++)
@@ -269,6 +273,7 @@ internal class NFAState
         }
     }
 
+    /// <summary>Queues states reachable through epsilon transitions without advancing the input.</summary>
     public void MatchEmpty(NFAStateQueue queue)
     {
         for (int i = 0; i < Outgoing.Length; i++)
@@ -287,12 +292,7 @@ internal class NFAState
     }
 }
 
-/**
- * An NFA state transition. A transition checks a single
- * character of input an determines if it is a match. If a match
- * is encountered, the NFA should move forward to the transition
- * state.
- */
+/// <summary>Links to a target state and defines the character test for traversing the edge.</summary>
 internal abstract class NFATransition
 {
     internal NFAState State;
@@ -310,12 +310,9 @@ internal abstract class NFATransition
     public abstract NFATransition Copy(NFAState state);
 }
 
-/**
- * The special epsilon transition. This transition matches the
- * empty input, i.e. it is an automatic transition that doesn't
- * read any input. As such, it returns false in the match method
- * and is handled specially everywhere.
- */
+/// <summary>
+/// Advances without reading input. The automaton follows these edges separately from character tests.
+/// </summary>
 internal class NFAEpsilonTransition : NFATransition
 {
     public NFAEpsilonTransition(NFAState state)
@@ -339,9 +336,7 @@ internal class NFAEpsilonTransition : NFATransition
     }
 }
 
-/**
- * A single character match transition.
- */
+/// <summary>Accepts one specific character.</summary>
 internal class NFACharTransition : NFATransition
 {
     private readonly char _match;
@@ -368,10 +363,7 @@ internal class NFACharTransition : NFATransition
     }
 }
 
-/**
- * A character range match transition. Used for user-defined
- * character sets in regular expressions.
- */
+/// <summary>Tests membership in a possibly inverted set of characters and inclusive ranges.</summary>
 internal class NFACharRangeTransition : NFATransition
 {
     protected bool Inverse;
@@ -511,11 +503,7 @@ internal class NFACharRangeTransition : NFATransition
     }
 }
 
-/**
- * The dot ('.') character set transition. This transition
- * matches a single character that is not equal to a newline
- * character.
- */
+/// <summary>Matches a single character other than a line terminator.</summary>
 internal class NFADotTransition : NFATransition
 {
     public NFADotTransition(NFAState state)
@@ -549,10 +537,7 @@ internal class NFADotTransition : NFATransition
     }
 }
 
-/**
- * The digit character set transition. This transition matches a
- * single numeric character.
- */
+/// <summary>Matches an ASCII decimal digit.</summary>
 internal class NFADigitTransition : NFATransition
 {
     public NFADigitTransition(NFAState state)
@@ -576,10 +561,7 @@ internal class NFADigitTransition : NFATransition
     }
 }
 
-/**
- * The non-digit character set transition. This transition
- * matches a single non-numeric character.
- */
+/// <summary>Matches a character outside the ASCII decimal digits.</summary>
 internal class NFANonDigitTransition : NFATransition
 {
     public NFANonDigitTransition(NFAState state)
@@ -603,10 +585,7 @@ internal class NFANonDigitTransition : NFATransition
     }
 }
 
-/**
- * The whitespace character set transition. This transition
- * matches a single whitespace character.
- */
+/// <summary>Matches a character in the regular expression whitespace class.</summary>
 internal class NFAWhitespaceTransition : NFATransition
 {
     public NFAWhitespaceTransition(NFAState state)
@@ -641,10 +620,7 @@ internal class NFAWhitespaceTransition : NFATransition
     }
 }
 
-/**
- * The non-whitespace character set transition. This transition
- * matches a single non-whitespace character.
- */
+/// <summary>Matches the complement of the regular expression whitespace class.</summary>
 internal class NFANonWhitespaceTransition : NFATransition
 {
     public NFANonWhitespaceTransition(NFAState state)
@@ -679,10 +655,7 @@ internal class NFANonWhitespaceTransition : NFATransition
     }
 }
 
-/**
- * The word character set transition. This transition matches a
- * single word character.
- */
+/// <summary>Matches an ASCII letter, digit or underscore.</summary>
 internal class NFAWordTransition : NFATransition
 {
     public NFAWordTransition(NFAState state)
@@ -709,10 +682,7 @@ internal class NFAWordTransition : NFATransition
     }
 }
 
-/**
- * The non-word character set transition. This transition matches
- * a single non-word character.
- */
+/// <summary>Matches the complement of the word character class.</summary>
 internal class NFANonWordTransition : NFATransition
 {
     public NFANonWordTransition(NFAState state)
@@ -740,20 +710,10 @@ internal class NFANonWordTransition : NFATransition
     }
 }
 
-/**
- * An NFA state queue. This queue is used during processing to
- * keep track of the current and subsequent NFA states. The
- * current state is read from the beginning of the queue, and new
- * states are added at the end. A marker index is used to
- * separate the current from the subsequent states.
- *
- * The queue implementation is optimized for quick removal at the
- * beginning and addition at the end. It will attempt to use a
- * fixed-size array to store the whole queue, and moves the data
- * in this array only when absolutely needed. The array is also
- * enlarged automatically if too many states are being processed
- * at a single time.
- */
+/// <summary>
+/// Separates states for the current character from those for the next one with a movable marker. Appending
+/// reclaims consumed slots before growing the array.
+/// </summary>
 internal class NFAStateQueue
 {
     private NFAState[] _queue = new NFAState[2048];
@@ -775,6 +735,7 @@ internal class NFAStateQueue
         _mark = 0;
     }
 
+    /// <summary>Marks the current tail so that subsequent additions belong to the next input position.</summary>
     public void MarkEnd()
     {
         _mark = _last;

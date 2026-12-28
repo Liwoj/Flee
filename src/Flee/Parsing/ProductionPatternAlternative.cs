@@ -29,14 +29,9 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
- * A production pattern alternative. This class represents a list of
- * production pattern elements. In order to provide productions that
- * cannot be represented with the element occurance counters, multiple
- * alternatives must be created and added to the same production
- * pattern. A production pattern alternative is always contained
- * within a production pattern.
- */
+/// <summary>
+/// Describes one way to match a production as an ordered sequence of tokens and production references.
+/// </summary>
 internal class ProductionPatternAlternative
 {
     private ProductionPattern? _pattern;
@@ -69,6 +64,7 @@ internal class ProductionPatternAlternative
 
     public ProductionPatternElement this[int index] => _elements[index];
 
+    /// <summary>Checks for a reference to the owning production before any required element consumes input.</summary>
     public bool IsLeftRecursive()
     {
         for (int i = 0; i < _elements.Count; i++)
@@ -97,6 +93,7 @@ internal class ProductionPatternAlternative
         _pattern = pattern;
     }
 
+    /// <summary>Sums the minimum occurrence counts without expanding referenced productions.</summary>
     public int GetMinElementCount()
     {
         int min = 0;
@@ -135,6 +132,7 @@ internal class ProductionPatternAlternative
         _elements.Add(elem);
     }
 
+    /// <summary>Copies the referenced token or production with new occurrence bounds.</summary>
     public void AddElement(
         ProductionPatternElement elem,
         int min,
@@ -162,6 +160,9 @@ internal class ProductionPatternAlternative
         }
     }
 
+    /// <summary>
+    /// Compares element sequences independently of their owning productions and calculated look-ahead.
+    /// </summary>
     public bool Equals(ProductionPatternAlternative alt)
     {
         if (_elements.Count != alt._elements.Count)

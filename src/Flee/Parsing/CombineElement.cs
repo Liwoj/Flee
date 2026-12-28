@@ -27,6 +27,10 @@
 
 namespace Flee.Parsing;
 
+/// <summary>
+/// Matches two consecutive elements. Exhausts continuations for the current first match before requesting
+/// another first match.
+/// </summary>
 internal class CombineElement : Element
 {
     private readonly Element _elem1;

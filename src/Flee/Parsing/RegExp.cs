@@ -30,13 +30,10 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
- * A regular expression. This class creates and holds an internal
- * data structure representing a regular expression. It also
- * allows creating matchers. This class is thread-safe. Multiple
- * matchers may operate simultanously on the same regular
- * expression.
- */
+/// <summary>
+/// Compiles a Grammatica regular expression into an element tree. Separate matchers can share the compiled
+/// expression while keeping their own backtracking state.
+/// </summary>
 internal class RegExp
 {
     private readonly Element _element;
@@ -49,6 +46,10 @@ internal class RegExp
     {
     }
 
+    /// <summary>Parses the complete expression using Grammatica syntax.</summary>
+    /// <param name="pattern">The expression to compile.</param>
+    /// <param name="ignoreCase">Whether to fold case using invariant character mappings.</param>
+    /// <exception cref="RegExpException">The pattern contains invalid or unsupported syntax.</exception>
     public RegExp(string pattern, bool ignoreCase)
     {
         _pattern = pattern;
@@ -69,6 +70,10 @@ internal class RegExp
         return Matcher(new ReaderBuffer(new StringReader(str)));
     }
 
+    /// <summary>
+    /// Clones the element tree for an independent matcher. The supplied input buffer remains shared with its
+    /// caller.
+    /// </summary>
     public Matcher Matcher(ReaderBuffer buffer)
     {
         return new Matcher((Element)_element.Clone(), buffer, _ignoreCase);
@@ -91,6 +96,9 @@ internal class RegExp
         return str.ToString();
     }
 
+    /// <summary>
+    /// Parses alternatives separated by a vertical bar. Concatenation binds more tightly than alternation.
+    /// </summary>
     private Element ParseExpr()
     {
         Element first = ParseTerm();
@@ -131,6 +139,9 @@ internal class RegExp
         }
     }
 
+    /// <summary>
+    /// Applies an optional repetition modifier to one atom, which may itself be a parenthesized expression.
+    /// </summary>
     private Element ParseFact()
     {
         Element elem = ParseAtom();
@@ -183,6 +194,10 @@ internal class RegExp
         }
     }
 
+    /// <summary>
+    /// Parses the repetition bounds and an optional suffix. A question mark requests reluctant matching and a
+    /// plus sign requests possessive matching.
+    /// </summary>
     private Element ParseAtomModifier(Element elem)
     {
         int min = 0;
@@ -330,6 +345,9 @@ internal class RegExp
         }
     }
 
+    /// <summary>
+    /// Decodes character classes, control characters, escaped punctuation and numeric character escapes.
+    /// </summary>
     private Element ParseEscapeChar()
     {
         char c;
@@ -509,6 +527,7 @@ internal class RegExp
         }
     }
 
+    /// <summary>Coalesces adjacent literals before linking the remaining elements into a concatenation.</summary>
     private Element CombineElements(List<Element> list)
     {
         Element elem;

@@ -27,12 +27,7 @@
 
 namespace Flee.Parsing;
 
-/**
-* A production node. This class represents a grammar production
-* (i.e. a list of child nodes) in a parse tree. The productions
-* are created by a parser, that adds children a according to a
-* set of production patterns (i.e. grammar rules).
-*/
+/// <summary>Groups the children matched by one occurrence of a grammar production.</summary>
 internal class Production : Node
 {
     private readonly ProductionPattern _pattern;
@@ -75,6 +70,9 @@ internal class Production : Node
 
     public ProductionPattern Pattern => _pattern;
 
+    /// <summary>
+    /// Indicates whether the parser should expose this production's children directly to its parent.
+    /// </summary>
     internal override bool IsHidden()
     {
         return _pattern.Synthetic;

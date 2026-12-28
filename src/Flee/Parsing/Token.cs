@@ -29,12 +29,7 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
- * A token node. This class represents a token (i.e. a set of adjacent
- * characters) in a parse tree. The tokens are created by a tokenizer,
- * that groups characters together into tokens according to a set of
- * token patterns.
- */
+/// <summary>Represents a matched token with its source spelling and one-based starting line and column.</summary>
 internal class Token : Node
 {
     private readonly TokenPattern _pattern;
@@ -62,6 +57,7 @@ internal class Token : Node
 
     public override int StartColumn => _startColumn;
 
+    /// <summary>Gets the original input text, preserving case even when matching ignores it.</summary>
     public string Image => _image;
 
     internal TokenPattern Pattern => _pattern;

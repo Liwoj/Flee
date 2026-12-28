@@ -27,13 +27,10 @@
 
 namespace Flee.Parsing;
 
-/**
- * A regular expression string matcher. This class handles the
- * matching of a specific string with a specific regular
- * expression. It contains state information about the matching
- * process, as for example the position of the latest match, and a
- * number of flags that were set. This class is not thread-safe.
- */
+/// <summary>
+/// Maintains the current input and match result for one compiled expression. A matcher is mutable and must
+/// not be used concurrently.
+/// </summary>
 internal class Matcher
 {
     private readonly Element _element;
@@ -57,6 +54,7 @@ internal class Matcher
         return _ignoreCase;
     }
 
+    /// <summary>Clears the previous length and end-of-input flag without replacing or rewinding the buffer.</summary>
     public void Reset()
     {
         _length = -1;
@@ -68,6 +66,7 @@ internal class Matcher
         Reset(new ReaderBuffer(new StringReader(str)));
     }
 
+    /// <summary>Reuses the compiled elements with a new input buffer and clears the previous match result.</summary>
     public void Reset(ReaderBuffer buffer)
     {
         _buffer = buffer;
@@ -79,6 +78,7 @@ internal class Matcher
         return _start;
     }
 
+    /// <summary>Gets the exclusive end offset, or the start offset for an empty or unsuccessful match.</summary>
     public int End()
     {
         if (_length > 0)
@@ -91,21 +91,29 @@ internal class Matcher
         }
     }
 
+    /// <summary>
+    /// Gets the matched character count. Zero denotes an empty match and -1 denotes failure or a reset.
+    /// </summary>
     public int Length()
     {
         return _length;
     }
 
+    /// <summary>Indicates whether matching probed the end of input, even if a shorter match succeeded.</summary>
     public bool HasReadEndOfString()
     {
         return _endOfString;
     }
 
+    /// <summary>Attempts a match at the current buffer position without consuming input.</summary>
     public bool MatchFromBeginning()
     {
         return MatchFrom(0);
     }
 
+    /// <summary>Attempts a match at the specified offset without searching later positions.</summary>
+    /// <param name="pos">The zero-based character offset relative to the buffer's current position.</param>
+    /// <returns>True for any successful match, including an empty match.</returns>
     public bool MatchFrom(int pos)
     {
         Reset();
@@ -118,6 +126,9 @@ internal class Matcher
         return _length >= 0;
     }
 
+    /// <summary>
+    /// Returns the matched text. Use <see cref="Length"/> to distinguish failure from an empty match.
+    /// </summary>
     public override string ToString()
     {
         if (_length <= 0)

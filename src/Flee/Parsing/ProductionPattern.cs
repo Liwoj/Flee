@@ -29,14 +29,7 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
- * A production pattern. This class represents a set of production
- * alternatives that together forms a single production. A
- * production pattern is identified by an integer id and a name,
- * both provided upon creation. The pattern id is used for
- * referencing the production pattern from production pattern
- * elements.
- */
+/// <summary>Defines a named grammar rule as a choice between ordered alternatives.</summary>
 internal class ProductionPattern
 {
     private readonly int _id;
@@ -60,6 +53,7 @@ internal class ProductionPattern
 
     public string Name => _name;
 
+    /// <summary>Marks a helper rule whose children are folded into the enclosing visible production.</summary>
     public bool Synthetic
     {
         get
@@ -84,6 +78,8 @@ internal class ProductionPattern
         }
     }
 
+    /// <summary>Gets or sets the branch tried after the other alternatives fail their look-ahead checks.</summary>
+    /// <exception cref="ArgumentException">The assigned instance does not belong to this production.</exception>
     internal ProductionPatternAlternative? DefaultAlternative
     {
         get
@@ -138,6 +134,7 @@ internal class ProductionPattern
         return false;
     }
 
+    /// <summary>Checks whether any alternative permits zero occurrences of all its elements.</summary>
     public bool IsMatchingEmpty()
     {
         ProductionPatternAlternative alt;
@@ -154,6 +151,8 @@ internal class ProductionPattern
         return false;
     }
 
+    /// <summary>Registers the alternative and establishes its owning production.</summary>
+    /// <exception cref="ParserCreationException">A matching element sequence already exists.</exception>
     public void AddAlternative(ProductionPatternAlternative alt)
     {
         if (_alternatives.Contains(alt))

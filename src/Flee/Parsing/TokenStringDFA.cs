@@ -29,13 +29,9 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
- * A deterministic finite state automaton for matching exact strings.
- * It uses a sorted binary tree representation of the state
- * transitions in order to enable quick matches with a minimal memory
- * footprint. It only supports a single character transition between
- * states, but may be run in an all case-insensitive mode.
- */
+/// <summary>
+/// Matches literal tokens using a deterministic automaton with a direct lookup for ASCII initial characters.
+/// </summary>
 internal class TokenStringDFA
 {
     private readonly DFAState?[] _ascii = new DFAState[128];
@@ -45,6 +41,7 @@ internal class TokenStringDFA
     {
     }
 
+    /// <summary>Reuses states for common prefixes and records the pattern at the final state.</summary>
     public void AddMatch(string str, bool caseInsensitive, TokenPattern value)
     {
         DFAState? state;
@@ -86,6 +83,8 @@ internal class TokenStringDFA
         state.Value = value;
     }
 
+    /// <summary>Follows transitions without consuming input and remembers the last accepting state visited.</summary>
+    /// <returns>The longest matching literal pattern, or <see langword="null"/> if no state accepted.</returns>
     public TokenPattern? Match(ReaderBuffer buffer, bool caseInsensitive)
     {
         TokenPattern? result = null;
@@ -165,6 +164,7 @@ internal class TokenStringDFA
     }
 }
 
+/// <summary>Represents a literal prefix. A state may both accept a token and lead to longer tokens.</summary>
 internal class DFAState
 {
     internal TokenPattern? Value;
@@ -172,6 +172,7 @@ internal class DFAState
     internal TransitionTree Tree = new TransitionTree();
 }
 
+/// <summary>Indexes the outgoing transitions of a literal prefix by character.</summary>
 internal class TransitionTree
 {
     // Add initializes both branches and the state whenever the key is nonzero.

@@ -29,11 +29,7 @@ using System.Collections;
 
 namespace Flee.Parsing;
 
-/**
- * An abstract parse tree node. This class is inherited by all
- * nodes in the parse tree, i.e. by the token and production
- * classes.
- */
+/// <summary>Represents a token or production in the parse tree and carries values supplied by the analyzer.</summary>
 internal abstract class Node
 {
     private ArrayList? _values;
@@ -53,6 +49,7 @@ internal abstract class Node
         get;
     }
 
+    /// <summary>Gets the first known child line, or -1 if no child has a source location.</summary>
     public virtual int StartLine
     {
         get
@@ -70,6 +67,7 @@ internal abstract class Node
         }
     }
 
+    /// <summary>Gets the first known child column, or -1 if unavailable.</summary>
     public virtual int StartColumn
     {
         get
@@ -94,6 +92,7 @@ internal abstract class Node
     // Production.AddChild stores only non-null nodes. The index must be within Count.
     internal Node GetExistingChild(int index) => this[index]!;
 
+    /// <summary>Gets the mutable list of analysis results, allocating it on first access.</summary>
     public ArrayList Values
     {
         get

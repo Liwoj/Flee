@@ -31,10 +31,10 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
- * A regular expression parser. The parser creates an NFA for the
- * regular expression having a single start and acceptance states.
-*/
+/// <summary>
+/// Compiles the subset of regular expressions supported by the token NFA into a graph with one entry and one
+/// accepting state.
+/// </summary>
 internal class TokenRegExpParser
 {
     private readonly string _pattern;
@@ -78,6 +78,7 @@ internal class TokenRegExpParser
                _epsilonCount + " epsilons";
     }
 
+    /// <summary>Counts each reachable state once, even when repetition introduces cycles.</summary>
     private void UpdateStats(NFAState state, Hashtable visited)
     {
         if (!visited.ContainsKey(state))
@@ -97,6 +98,7 @@ internal class TokenRegExpParser
         }
     }
 
+    /// <summary>Builds the branches of an alternation and joins their accepting paths.</summary>
     private NFAState ParseExpr(NFAState start)
     {
         var end = new NFAState();
@@ -132,6 +134,7 @@ internal class TokenRegExpParser
         return end;
     }
 
+    /// <summary>Chains consecutive factors so the end of each becomes the start of the next.</summary>
     private NFAState ParseTerm(NFAState start)
     {
         NFAState end = ParseFact(start);
@@ -219,6 +222,10 @@ internal class TokenRegExpParser
         }
     }
 
+    /// <summary>
+    /// Builds optional, zero-or-more or one-or-more paths. Other bounds and reluctant or possessive modifiers
+    /// require another engine.
+    /// </summary>
     private NFAState ParseAtomModifier(NFAState start, NFAState end)
     {
         int min = 0;

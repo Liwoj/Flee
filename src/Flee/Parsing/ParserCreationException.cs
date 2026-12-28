@@ -30,60 +30,28 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
- * A parser creation exception. This exception is used for signalling
- * an error in the token or production patterns, making it impossible
- * to create a working parser or tokenizer.
- */
+/// <summary>Reports a token or grammar definition that prevents the tokenizer or parser from being prepared.</summary>
 internal class ParserCreationException : Exception
 {
-    /**
-     * The error type enumeration.
-     */
+    /// <summary>Identifies the kind of configuration or grammar failure.</summary>
     public enum ErrorType
     {
-        /**
-         * The internal error type is only used to signal an
-         * error that is a result of a bug in the parser or
-         * tokenizer code.
-         */
+        /// <summary>An internal parser or tokenizer invariant failed.</summary>
         INTERNAL,
 
-        /**
-         * The invalid parser error type is used when the parser
-         * as such is invalid. This error is typically caused by
-         * using a parser without any patterns.
-         */
+        /// <summary>The parser configuration is incomplete, for example when no start production exists.</summary>
         INVALID_PARSER,
 
-        /**
-         * The invalid token error type is used when a token
-         * pattern is erroneous. This error is typically caused
-         * by an invalid pattern type or an erroneous regular
-         * expression.
-         */
+        /// <summary>A token pattern has an unknown type or could not be compiled.</summary>
         INVALID_TOKEN,
 
-        /**
-         * The invalid production error type is used when a
-         * production pattern is erroneous. This error is
-         * typically caused by referencing undeclared productions,
-         * or violating some other production pattern constraint.
-         */
+        /// <summary>A production violates a grammar constraint or references an unknown rule.</summary>
         INVALID_PRODUCTION,
 
-        /**
-         * The infinite loop error type is used when an infinite
-         * loop has been detected in the grammar. One of the
-         * productions in the loop will be reported.
-         */
+        /// <summary>Production expansion revisited a rule without consuming input.</summary>
         INFINITE_LOOP,
 
-        /**
-         * The inherent ambiguity error type is used when the set
-         * of production patterns (i.e. the grammar) contains
-         * ambiguities that cannot be resolved.
-         */
+        /// <summary>Token look-ahead could not distinguish competing paths.</summary>
         INHERENT_AMBIGUITY
     }
 
@@ -130,6 +98,7 @@ internal class ParserCreationException : Exception
         return Type;
     }
 
+    /// <summary>Gets the affected token or production name when available.</summary>
     public string? Name => _name;
 
     public string? GetName()
@@ -144,6 +113,7 @@ internal class ParserCreationException : Exception
         return Info;
     }
 
+    /// <summary>Formats additional diagnostic items, such as conflicting token descriptions.</summary>
     public string? Details
     {
         get

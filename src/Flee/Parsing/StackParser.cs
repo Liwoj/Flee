@@ -28,25 +28,15 @@ using System.Collections;
 
 namespace Flee.Parsing;
 
-/**
- * based on recursive descent parser, this implementation removes recursion
- * and uses a stack instead. This parser handles LL(n) grammars,
- * selecting the appropriate pattern to parse based on the next few
- * tokens.
- */
+/// <summary>
+/// Selects grammar alternatives by token look-ahead and parses nested productions on an explicit stack.
+/// </summary>
 internal class StackParser : Parser
 {
-    /**
-     * this is the parser state that is pushed onto the stack, simulating
-     * the variable state needed in recursive version. Some variables
-     * substitute for execution position, such as validnext, so patterns
-     * are processed in the proper order.
-     */
+    /// <summary>Stores the continuation of one production while a child production is parsed.</summary>
     internal class ParseState
     {
-        /**
-         * pattern for this state
-         */
+        /// <summary>Identifies the production being expanded in this frame.</summary>
         internal readonly ProductionPattern pattern;
 
         internal ParseState(ProductionPattern pattern)
@@ -54,33 +44,27 @@ internal class StackParser : Parser
             this.pattern = pattern;
         }
 
-        /**
-         * index of the alt pattern we are currently checking
-         */
+        /// <summary>
+        /// Indexes the candidate alternative. At the end of the list the parser checks the default branch.
+        /// </summary>
         internal int altindex;
 
-        /**
-         * index into the list of elements for the alt pattern
-         */
+        /// <summary>Indexes the element to resume in the selected alternative.</summary>
         internal int elementindex;
 
-        /**
-         * index to the token we are processing.
-         */
+        /// <summary>
+        /// Counts occurrences already scheduled for the current element, including a child still on the
+        /// stack.
+        /// </summary>
         internal int tokenindex;
 
-        /**
-         * The node for current state
-         */
+        /// <summary>Holds the partially built production until the analyzer processes its exit.</summary>
         internal Node? node;
 
         // ParseAlternative creates the node before processing elements or pushing children.
         internal Node CurrentNode => node!;
 
-        /**
-         * true if we already checked IsNext on the current pattern
-         * so we should not call it again
-         */
+        /// <summary>Preserves the branch decision when a child returns and the next input token has changed.</summary>
         internal bool validnext;
     }
 
@@ -96,6 +80,8 @@ internal class StackParser : Parser
     {
     }
 
+    /// <summary>Checks for empty alternatives and direct left recursion before registering a production.</summary>
+    /// <exception cref="ParserCreationException">The production is empty, left recursive or invalid.</exception>
     public override void AddPattern(ProductionPattern pattern)
     {
         // Check for empty matches
@@ -120,6 +106,10 @@ internal class StackParser : Parser
         base.AddPattern(pattern);
     }
 
+    /// <summary>
+    /// Validates references and computes the token prefixes used to choose alternatives and repetitions.
+    /// </summary>
+    /// <exception cref="ParserCreationException">Invalid grammar or unresolved look-ahead conflict.</exception>
     public override void Prepare()
     {
         // Performs production pattern checks
@@ -137,6 +127,7 @@ internal class StackParser : Parser
         SetInitialized(true);
     }
 
+    /// <summary>Parses the start production and rejects any tokens left after it.</summary>
     protected override Node ParseStart()
     {
         Node node = ParsePatterns(StartPattern);
@@ -169,12 +160,11 @@ internal class StackParser : Parser
     }
 
     /// <summary>
-    /// parse patterns using a stack. The stack is local to this method, since the parser
-    /// is a singleton and may be parsing expressions from multiple threads, so cannot
-    /// use the object to store our stack.
+    /// Pushes a frame for each nested production and attaches its result when the parent resumes. Each parse
+    /// owns its stack. The tokenizer and analyzer still belong to the parser.
     /// </summary>
-    /// <param name="start"></param>
-    /// <returns></returns>
+    /// <param name="start">The production at the root of this parse.</param>
+    /// <returns>The root node after analysis.</returns>
     private Node ParsePatterns(ProductionPattern start)
     {
         var _stack = new Stack<ParseState>();
@@ -240,9 +230,11 @@ internal class StackParser : Parser
         }
     }
 
-    /**
-     * return the pattern to push onto stack and process next.
-     */
+    /// <summary>
+    /// Resumes an alternative at the saved element. Creates the node on first entry and exits it after the
+    /// last element.
+    /// </summary>
+    /// <returns>The child production to push, or <see langword="null"/> when the alternative is complete.</returns>
     private ProductionPattern? ParseAlternative(ParseState state, ProductionPatternAlternative alt)
     {
         if (state.node == null)
@@ -277,6 +269,10 @@ internal class StackParser : Parser
         return null;
     }
 
+    /// <summary>
+    /// Consumes required occurrences before consulting look-ahead for optional ones. Saves the next
+    /// repetition index before handing a production to the caller.
+    /// </summary>
     private ProductionPattern? ParseElement(
         ParseState state,
         ProductionPatternElement elem)
@@ -341,6 +337,10 @@ internal class StackParser : Parser
         }
     }
 
+    /// <summary>
+    /// Uses the prepared prefix set when available. Otherwise checks the token or referenced production
+    /// directly.
+    /// </summary>
     private bool IsNext(ProductionPatternElement elem)
     {
         LookAheadSet? set = elem.LookAhead;
@@ -359,6 +359,10 @@ internal class StackParser : Parser
         }
     }
 
+    /// <summary>
+    /// Extends conflicting prefixes one token at a time. A shorter alternative can become the default after
+    /// the more specific alternatives have been tried.
+    /// </summary>
     private void CalculateLookAhead(ProductionPattern pattern)
     {
         ProductionPatternAlternative alt;
@@ -440,6 +444,10 @@ internal class StackParser : Parser
         }
     }
 
+    /// <summary>
+    /// Compares a variable-length element with the suffix of this alternative to decide when to stop
+    /// repeating it.
+    /// </summary>
     private void CalculateLookAhead(
         ProductionPatternAlternative alt,
         int pos)
@@ -517,6 +525,10 @@ internal class StackParser : Parser
         CalculateLookAhead(alt, pos + 1);
     }
 
+    /// <summary>
+    /// Expands a production up to the requested token depth. Revisiting the same production at the same depth
+    /// signals a loop that consumes no input.
+    /// </summary>
     private LookAheadSet FindLookAhead(
         ProductionPattern pattern,
         int length,
@@ -551,6 +563,10 @@ internal class StackParser : Parser
         return result;
     }
 
+    /// <summary>
+    /// Builds prefixes from the given position in the alternative. A filter restricts further expansion to
+    /// unresolved prefixes.
+    /// </summary>
     private LookAheadSet FindLookAhead(
         ProductionPatternAlternative alt,
         int length,
@@ -609,6 +625,7 @@ internal class StackParser : Parser
         return first;
     }
 
+    /// <summary>Combines successive occurrences of an element within the look-ahead limit.</summary>
     private LookAheadSet FindLookAhead(
         ProductionPatternElement elem,
         int length,
@@ -662,6 +679,7 @@ internal class StackParser : Parser
         return result;
     }
 
+    /// <summary>Expands one occurrence of a token or referenced production.</summary>
     private LookAheadSet FindLookAhead(
         ProductionPatternElement elem,
         int length,
@@ -693,6 +711,7 @@ internal class StackParser : Parser
         return result;
     }
 
+    /// <summary>Collects token sequences shared by pairs of alternatives.</summary>
     private LookAheadSet FindConflicts(
         ProductionPattern pattern,
         int maxLength)
@@ -716,6 +735,9 @@ internal class StackParser : Parser
         return result;
     }
 
+    /// <summary>
+    /// Rejects conflicts that can repeat indefinitely and returns those that longer look-ahead may resolve.
+    /// </summary>
     private LookAheadSet FindConflicts(
         string pattern,
         string location,
@@ -804,6 +826,10 @@ internal class StackParser : Parser
             list);
     }
 
+    /// <summary>
+    /// Tracks production names and remaining token depths during grammar preparation, independently of the
+    /// parse stack.
+    /// </summary>
     private class CallStack
     {
         private readonly List<string> _nameStack = new List<string>();

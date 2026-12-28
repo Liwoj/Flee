@@ -27,17 +27,10 @@
 
 namespace Flee.Parsing;
 
-/**
- * A character buffer that automatically reads from an input source
- * stream when needed. This class keeps track of the current position
- * in the buffer and its line and column number in the original input
- * source. It allows unlimited look-ahead of characters in the input,
- * reading and buffering the required data internally. As the
- * position is advanced, the buffer content prior to the current
- * position is subject to removal to make space for reading new
- * content. A few characters before the current position are always
- * kept to enable boundary condition checks.
- */
+/// <summary>
+/// Buffers a text reader on demand. Look-ahead can grow the buffer and compact previously consumed text, so
+/// buffer indices are transient.
+/// </summary>
 internal class ReaderBuffer
 {
     public const int BlockSize = 1024;
@@ -53,6 +46,7 @@ internal class ReaderBuffer
         _input = input;
     }
 
+    /// <summary>Discards buffered text and attempts to close the underlying reader.</summary>
     public void Dispose()
     {
         _buffer = null;
@@ -73,11 +67,23 @@ internal class ReaderBuffer
         }
     }
 
+    /// <summary>
+    /// Gets the current index within the retained buffer. Compaction can change it even during a peek.
+    /// </summary>
     public int Position => _pos;
+    /// <summary>Gets the one-based input line of the next character.</summary>
     public int LineNumber => _line;
+    /// <summary>Gets the one-based input column of the next character.</summary>
     public int ColumnNumber => _column;
+    /// <summary>
+    /// Gets the number of buffered characters, including the retained prefix before the current position.
+    /// </summary>
     public int Length => _length;
 
+    /// <summary>
+    /// Copies text already in the buffer. The index is relative to the buffer start, independent of the
+    /// current read position.
+    /// </summary>
     public string Substring(int index, int length)
     {
         return new string(_buffer, index, length);
@@ -88,6 +94,10 @@ internal class ReaderBuffer
         return _buffer == null ? string.Empty : new string(_buffer, 0, _length);
     }
 
+    /// <summary>Inspects a character without advancing the logical input position.</summary>
+    /// <param name="offset">The zero-based distance from the next unread character.</param>
+    /// <returns>The character code, or -1 at or beyond the end of input.</returns>
+    /// <exception cref="IOException">Reading more input failed.</exception>
     public int Peek(int offset)
     {
         int index = _pos + offset;
@@ -104,6 +114,10 @@ internal class ReaderBuffer
         return (index >= _length) ? -1 : _buffer[index];
     }
 
+    /// <summary>Consumes up to the requested character count and updates the source position.</summary>
+    /// <param name="offset">The maximum number of characters to consume.</param>
+    /// <returns>The consumed text, or <see langword="null"/> when no input remains.</returns>
+    /// <exception cref="IOException">Reading more input failed.</exception>
     public string? Read(int offset)
     {
         EnsureBuffered(offset + 1);
@@ -131,6 +145,9 @@ internal class ReaderBuffer
         }
     }
 
+    /// <summary>
+    /// Advances the line at each line feed and resets the column to one. Other characters advance the column.
+    /// </summary>
     private void UpdateLineColumnNumbers(int offset)
     {
         for (int i = 0; i < offset; i++)
@@ -147,6 +164,10 @@ internal class ReaderBuffer
         }
     }
 
+    /// <summary>
+    /// Reads whole blocks as needed. Compaction retains 16 characters for boundary checks. End of input
+    /// closes the reader, while a read failure detaches it before propagating the exception.
+    /// </summary>
     private void EnsureBuffered(int offset)
     {
         // Check for end of stream or already read characters

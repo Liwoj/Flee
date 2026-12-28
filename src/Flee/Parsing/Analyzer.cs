@@ -37,8 +37,7 @@ internal class Analyzer
     }
 
     /// <summary>
-    /// Resets this analyzer when the parser is reset for another
-    ///input stream.The default implementation of this method does
+    /// Clears per-input analysis state when the parser switches input. The default implementation does
     /// nothing.
     /// </summary>
     public virtual void Reset()
@@ -46,26 +45,31 @@ internal class Analyzer
         // Default implementation does nothing
     }
 
+    /// <summary>Creates the node that will collect children for a matched production.</summary>
     public virtual Production NewProduction(ProductionPattern pattern)
     {
         return new Production(pattern);
     }
 
+    /// <summary>Runs before a visible node receives its children.</summary>
     public virtual void Enter(Node node)
     {
     }
 
+    /// <summary>Finishes analysis of a visible node and returns the node to pass to its parent.</summary>
     public virtual Node Exit(Node node)
     {
         return node;
     }
 
-    // During recovery, a failed child Exit passes null to this callback.
+    /// <summary>Attaches a completed child to its parent. The default implementation ignores null children.</summary>
     public virtual void Child(Production node, Node? child)
     {
         node.AddChild(child);
     }
 
+    /// <summary>Retrieves a required child during analysis.</summary>
+    /// <exception cref="ParseException">The node or requested child is missing.</exception>
     protected Node GetChildAt(Node node, int pos)
     {
         if (node == null)
@@ -91,6 +95,7 @@ internal class Analyzer
         return child;
     }
 
+    /// <summary>Collects the values from direct children in parse order.</summary>
     protected ArrayList GetChildValues(Node node)
     {
         var result = new ArrayList();

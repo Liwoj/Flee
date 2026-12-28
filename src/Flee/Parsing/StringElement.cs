@@ -27,10 +27,9 @@
 
 namespace Flee.Parsing;
 
-/**
- * A regular expression string element. This element only matches
- * an exact string. Once created, the string element is immutable.
- */
+/// <summary>
+/// Matches an immutable literal at a fixed offset. The literal has no alternative match lengths during backtracking.
+/// </summary>
 internal class StringElement : Element
 {
     private readonly string _value;

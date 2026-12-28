@@ -29,28 +29,15 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
- * A token pattern. This class contains the definition of a token
- * (i.e. it's pattern), and allows testing a string against this
- * pattern. A token pattern is uniquely identified by an integer id,
- * that must be provided upon creation.
- *
-
- */
+/// <summary>Associates a unique token ID and diagnostic name with a literal or regular expression.</summary>
 internal sealed class TokenPattern
 {
     public enum PatternType
     {
-        /**
-         * The string pattern type is used for tokens that only
-         * match an exact string.
-         */
+        /// <summary>Matches a fixed sequence of characters.</summary>
         STRING,
 
-        /**
-         * The regular expression pattern type is used for tokens
-         * that match a regular expression.
-         */
+        /// <summary>Matches a regular expression at the current input position.</summary>
         REGEXP
     }
 
@@ -70,8 +57,10 @@ internal sealed class TokenPattern
     public string Name { get; }
     public PatternType Type { get; }
     public string Pattern { get; }
+    /// <summary>Indicates whether the tokenizer should consume matches without passing them to the parser.</summary>
     public bool Ignore { get; set; }
 
+    /// <summary>Gets or sets diagnostic information about the selected matching strategy.</summary>
     public string? DebugInfo { get; set; }
 
     public override string ToString()

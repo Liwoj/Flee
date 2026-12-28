@@ -40,6 +40,10 @@ internal abstract class Parser
     private readonly Hashtable _patternIds = new Hashtable();
     private readonly List<Token> _tokens = new List<Token>();
     private ParserLogException _errorLog = new ParserLogException();
+    /// <summary>
+    /// A value of -1 enables analysis. Recovery suppresses analyzer callbacks for the rest of the parse.
+    /// Three successful token matches allow another diagnostic.
+    /// </summary>
     private int _errorRecovery = -1;
 
     protected Parser(Tokenizer tokenizer, Analyzer analyzer)
@@ -57,6 +61,10 @@ internal abstract class Parser
         _initialized = initialized;
     }
 
+    /// <summary>
+    /// Registers a production by ID and invalidates preparation. The first production is the start rule.
+    /// </summary>
+    /// <exception cref="ParserCreationException">Missing alternatives or duplicate production ID.</exception>
     public virtual void AddPattern(ProductionPattern pattern)
     {
         if (pattern.Count <= 0)
@@ -82,6 +90,10 @@ internal abstract class Parser
         SetInitialized(false);
     }
 
+    /// <summary>
+    /// Checks production references after registration so that rules may refer to later declarations.
+    /// </summary>
+    /// <exception cref="ParserCreationException">The grammar is empty or references an unknown production.</exception>
     public virtual void Prepare()
     {
         if (_patterns.Count <= 0)
@@ -131,12 +143,19 @@ internal abstract class Parser
         }
     }
 
+    /// <summary>Switches the tokenizer to new input and resets the analyzer while retaining the grammar.</summary>
     public void Reset(TextReader input)
     {
         _tokenizer.Reset(input);
         _analyzer.Reset();
     }
 
+    /// <summary>
+    /// Prepares the grammar if necessary, clears buffered tokens and diagnostics, and parses one input.
+    /// </summary>
+    /// <returns>The root of the analyzed parse tree.</returns>
+    /// <exception cref="ParserCreationException">Grammar preparation failed.</exception>
+    /// <exception cref="ParserLogException">Tokenization, parsing or analysis reported errors.</exception>
     public Node Parse()
     {
         Node? root = null;
@@ -178,6 +197,9 @@ internal abstract class Parser
         return _analyzer.NewProduction(pattern);
     }
 
+    /// <summary>Records a diagnostic unless recovery is already suppressing related errors.</summary>
+    /// <param name="e">The error reported by the tokenizer, parser or analyzer.</param>
+    /// <param name="recovery">Whether to start or restart the recovery countdown.</param>
     internal void AddError(ParseException e, bool recovery)
     {
         if (_errorRecovery <= 0)
@@ -219,6 +241,10 @@ internal abstract class Parser
         return _patterns;
     }
 
+    /// <summary>
+    /// Invokes the analyzer for visible nodes while analysis is active. Callback errors enter the diagnostic
+    /// log.
+    /// </summary>
     internal void EnterNode(Node node)
     {
         if (!node.IsHidden() && _errorRecovery < 0)
@@ -234,6 +260,7 @@ internal abstract class Parser
         }
     }
 
+    /// <summary>Returns the analyzed node, retaining the original if the analyzer reports a parse error.</summary>
     internal Node ExitNode(Node node)
     {
         if (!node.IsHidden() && _errorRecovery < 0)
@@ -251,6 +278,10 @@ internal abstract class Parser
         return node;
     }
 
+    /// <summary>
+    /// Collects children of synthetic productions and passes them directly to the nearest visible parent
+    /// during analysis.
+    /// </summary>
     internal void AddNode(Production node, Node child)
     {
         if (_errorRecovery >= 0)
@@ -281,6 +312,7 @@ internal abstract class Parser
         }
     }
 
+    /// <summary>Consumes one token, reporting unexpected end of input if none remains.</summary>
     internal Token NextToken()
     {
         Token? token = PeekToken(0);
@@ -300,6 +332,7 @@ internal abstract class Parser
         }
     }
 
+    /// <summary>Consumes the next token and checks its ID. A successful match advances error recovery.</summary>
     internal Token NextToken(int id)
     {
         Token token = NextToken();
@@ -325,6 +358,8 @@ internal abstract class Parser
         }
     }
 
+    /// <summary>Buffers enough tokens to inspect the requested zero-based offset without consuming them.</summary>
+    /// <returns>The requested token, or <see langword="null"/> beyond the input.</returns>
     internal Token? PeekToken(int steps)
     {
         while (steps >= _tokens.Count)
@@ -350,6 +385,10 @@ internal abstract class Parser
         return _tokens[steps];
     }
 
+    /// <summary>
+    /// Describes the registered grammar without preparing it. Prepared alternatives can include multi-token
+    /// prefixes.
+    /// </summary>
     public override string ToString()
     {
         var buffer = new StringBuilder();
