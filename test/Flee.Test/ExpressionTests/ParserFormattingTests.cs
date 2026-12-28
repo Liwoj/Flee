@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Reflection;
 using static Flee.Test.ExpressionTests.ParsingRuntime;
 
@@ -71,21 +70,6 @@ public class ParserFormattingTests
         Assert.That(parser.ToString(), Is.EqualTo(Grammar +
             "Using 2 token look-ahead for alternative 1: {\n  [\"a\" \"b\"]\n}\n" +
             "Using 2 token look-ahead for alternative 2: {\n  [\"a\" \"c\"]\n}\n\n"));
-    }
-
-    private static object CreateParser()
-    {
-        object parser = Create("StackParser", new StringReader(""));
-        object tokenizer = parser.GetType().GetProperty("Tokenizer")!.GetValue(parser)!;
-        Type patternType = ParsingType("TokenPattern+PatternType");
-        object literal = Enum.Parse(patternType, "STRING");
-        int id = 1;
-        foreach (string token in new[] { "a", "b", "c" })
-        {
-            Invoke(tokenizer, "AddPattern", Create("TokenPattern", id++, token, literal, token), true);
-        }
-
-        return parser;
     }
 
     private static void AddRoot(object parser, params object[] alternatives)

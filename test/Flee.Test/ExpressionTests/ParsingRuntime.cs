@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Reflection;
 using Flee.PublicTypes;
 
@@ -6,6 +7,21 @@ namespace Flee.Test.ExpressionTests;
 
 internal static class ParsingRuntime
 {
+    internal static object CreateParser(string input = "")
+    {
+        object parser = Create("StackParser", new StringReader(input));
+        object tokenizer = Property(parser, "Tokenizer")!;
+        Type patternType = ParsingType("TokenPattern+PatternType");
+        object literal = Enum.Parse(patternType, "STRING");
+        int id = 1;
+        foreach (string token in new[] { "a", "b", "c" })
+        {
+            Invoke(tokenizer, "AddPattern", Create("TokenPattern", id++, token, literal, token), true);
+        }
+
+        return parser;
+    }
+
     internal static Type ParsingType(string name) =>
         typeof(ExpressionContext).Assembly.GetType("Flee.Parsing." + name, true)!;
 
