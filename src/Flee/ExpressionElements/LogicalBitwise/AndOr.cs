@@ -237,13 +237,10 @@ internal class AndOrElement : BinaryExpressionElement
 
     private void PopRightChild(Stack operands, Stack operators)
     {
-        var andOrChild = MyRightChild as AndOrElement;
-
-        // What kind of child do we have?
-        if ((andOrChild != null))
+        if (MyRightChild is AndOrElement right)
         {
             // Another and/or expression so recurse
-            andOrChild.Pop(operands, operators);
+            right.Pop(operands, operators);
         }
         else
         {
@@ -261,25 +258,22 @@ internal class AndOrElement : BinaryExpressionElement
     {
         operators.Pop();
 
-        var andOrChild = MyLeftChild as AndOrElement;
-        if (andOrChild == null)
+        if (MyLeftChild is not AndOrElement left)
         {
             operands.Pop();
         }
         else
         {
-            andOrChild.Pop(operands, operators);
+            left.Pop(operands, operators);
         }
 
-        andOrChild = MyRightChild as AndOrElement;
-
-        if (andOrChild == null)
+        if (MyRightChild is not AndOrElement right)
         {
             operands.Pop();
         }
         else
         {
-            andOrChild.Pop(operands, operators);
+            right.Pop(operands, operators);
         }
     }
 
@@ -356,8 +350,7 @@ internal class AndOrElement : BinaryExpressionElement
     private void PopulateData(ShortCircuitInfo info)
     {
         // Is our right child a leaf or another And/Or expression?
-        var andOrChild = MyRightChild as AndOrElement;
-        if (andOrChild == null)
+        if (MyRightChild is not AndOrElement right)
         {
             // Leaf so push it on the stack
             info.Operands.Push(MyRightChild);
@@ -365,22 +358,20 @@ internal class AndOrElement : BinaryExpressionElement
         else
         {
             // Another And/Or expression so recurse
-            andOrChild.PopulateData(info);
+            right.PopulateData(info);
         }
 
         // Add ourselves as an operator
         info.Operators.Push(this);
 
         // Do the same thing for the left child
-        andOrChild = MyLeftChild as AndOrElement;
-
-        if (andOrChild == null)
+        if (MyLeftChild is not AndOrElement left)
         {
             info.Operands.Push(MyLeftChild);
         }
         else
         {
-            andOrChild.PopulateData(info);
+            left.PopulateData(info);
         }
     }
 }
