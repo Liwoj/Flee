@@ -66,7 +66,13 @@ internal delegate T ExpressionEvaluator<T>(object owner, ExpressionContext conte
 
 internal abstract class CustomBinder : Binder
 {
+    // Only the .NET Standard reference assemblies leave these two return types unannotated.
+    // Custom Type implementations can observe the null results during operator lookup.
+#if NETSTANDARD
+    public override System.Reflection.FieldInfo? BindToField(
+#else
     public override System.Reflection.FieldInfo BindToField(
+#endif
         System.Reflection.BindingFlags bindingAttr,
         System.Reflection.FieldInfo[] match,
         object value,
@@ -87,7 +93,11 @@ internal abstract class CustomBinder : Binder
         throw new NotSupportedException("Operator lookup supports SelectMethod only.");
     }
 
+#if NETSTANDARD
+    public override object? ChangeType(object value, System.Type type, System.Globalization.CultureInfo? culture)
+#else
     public override object ChangeType(object value, System.Type type, System.Globalization.CultureInfo? culture)
+#endif
     {
         return null;
     }
