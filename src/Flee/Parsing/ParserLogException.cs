@@ -29,6 +29,10 @@ using System.Text;
 
 namespace Flee.Parsing;
 
+/// <summary>
+/// Collects diagnostics from one parse in reporting order so that recovery can continue before the parser
+/// throws.
+/// </summary>
 internal class ParserLogException : Exception
 {
     private readonly List<ParseException> _errors = new List<ParseException>();

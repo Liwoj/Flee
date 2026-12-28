@@ -29,13 +29,7 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
-  * A production pattern element. This class represents a reference to
-  * either a token or a production. Each element also contains minimum
-  * and maximum occurence counters, controlling the number of
-  * repetitions allowed. A production pattern element is always
-  * contained within a production pattern rule.
-  */
+/// <summary>References a token or production and constrains how often it may occur in an alternative.</summary>
 internal class ProductionPatternElement
 {
     private readonly bool _token;
@@ -44,6 +38,11 @@ internal class ProductionPatternElement
     private readonly int _max;
     private LookAheadSet? _lookAhead;
 
+    /// <summary>Creates an element with normalized repetition bounds.</summary>
+    /// <param name="isToken">Whether the ID identifies a token rather than a production.</param>
+    /// <param name="id">The referenced pattern ID.</param>
+    /// <param name="min">The required count. Negative values become zero.</param>
+    /// <param name="max">Nonpositive means unbounded. Smaller positive bounds are raised to the minimum.</param>
     public ProductionPatternElement(
         bool isToken,
         int id,
@@ -77,6 +76,7 @@ internal class ProductionPatternElement
 
     public int MaxCount => _max;
 
+    /// <summary>Stores the prefixes needed to distinguish another occurrence from the following elements.</summary>
     internal LookAheadSet? LookAhead
     {
         get

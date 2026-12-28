@@ -27,10 +27,10 @@
 
 namespace Flee.Parsing;
 
-/**
-  * A regular expression alternative element. This element matches
-  * the longest alternative element.
-  */
+/// <summary>
+/// Offers matches from either branch. At each step the longer available match wins, with ties going to the
+/// first branch.
+/// </summary>
 internal class AlternativeElement : Element
 {
     private readonly Element _elem1;

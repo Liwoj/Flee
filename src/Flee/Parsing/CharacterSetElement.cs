@@ -30,13 +30,10 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/**
- * A regular expression character set element. This element
- * matches a single character inside (or outside) a character set.
- * The character set is user defined and may contain ranges of
- * characters. The set may also be inverted, meaning that only
- * characters not inside the set will be considered to match.
- */
+/// <summary>
+/// Matches one character against a predefined class or a possibly inverted set of literals, ranges and nested
+/// classes.
+/// </summary>
 internal class CharacterSetElement : Element
 {
     public static CharacterSetElement Dot = new CharacterSetElement(false);
@@ -82,6 +79,7 @@ internal class CharacterSetElement : Element
         _contents.Add(elem);
     }
 
+    /// <summary>Shares the character set between matchers. Its contents must remain fixed after compilation.</summary>
     public override object Clone()
     {
         return this;
@@ -175,6 +173,7 @@ internal class CharacterSetElement : Element
         }
     }
 
+    /// <summary>Recognizes ASCII letters, decimal digits and underscore.</summary>
     private bool InWordSet(char c)
     {
         return ('a' <= c && c <= 'z')

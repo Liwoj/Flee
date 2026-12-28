@@ -27,15 +27,19 @@
 
 namespace Flee.Parsing;
 
-/**
- * A regular expression element. This is the common base class for
- * all regular expression elements, i.e. the parts of the regular
- * expression.
- */
+/// <summary>Represents one part of a compiled Grammatica regular expression.</summary>
 internal abstract class Element : ICloneable
 {
+    /// <summary>Creates a matcher-specific copy. Elements without mutable match state can return themselves.</summary>
     public abstract object Clone();
 
+    /// <summary>Tries a match at a fixed offset without consuming the buffer.</summary>
+    /// <param name="m">The matcher that records end-of-input probes and supplies case handling.</param>
+    /// <param name="buffer">Input to inspect.</param>
+    /// <param name="start">Character offset from the buffer's current position.</param>
+    /// <param name="skip">Number of earlier matches to bypass when backtracking. Zero starts a fresh attempt.</param>
+    /// <returns>The matched length, including zero, or -1 when no further match exists.</returns>
+    /// <exception cref="IOException">Reading the input failed.</exception>
     public abstract int Match(
         Matcher m,
         ReaderBuffer buffer,

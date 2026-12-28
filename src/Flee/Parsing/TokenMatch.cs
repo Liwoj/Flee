@@ -27,10 +27,7 @@
 
 namespace Flee.Parsing;
 
-/**
- * The token match status. This class contains logic to ensure that
- * only the longest match is considered.
- */
+/// <summary>Tracks the longest positive match reported for one token position.</summary>
 internal class TokenMatch
 {
     private int _length = 0;
@@ -46,6 +43,12 @@ internal class TokenMatch
 
     public TokenPattern? Pattern => _pattern;
 
+    /// <summary>
+    /// Replaces the candidate only for a strictly longer match. Equal lengths preserve the first candidate
+    /// regardless of token ID.
+    /// </summary>
+    /// <param name="length">Number of characters matched at the current position.</param>
+    /// <param name="pattern">Pattern responsible for this match.</param>
     public void Update(int length, TokenPattern pattern)
     {
         if (_length < length)

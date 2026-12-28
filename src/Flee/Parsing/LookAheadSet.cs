@@ -31,18 +31,10 @@ using System.Text;
 
 namespace Flee.Parsing;
 
-/*
- * A token look-ahead set. This class contains a set of token id
- * sequences. All sequences in the set are limited in length, so
- * that no single sequence is longer than a maximum value. This
- * class also filters out duplicates. Each token sequence also
- * contains a repeat flag, allowing the look-ahead set to contain
- * information about possible infinite repetitions of certain
- * sequences. That information is important when conflicts arise
- * between two look-ahead sets, as such a conflict cannot be
- * resolved if the conflicting sequences can be repeated (would
- * cause infinite loop).
- */
+/// <summary>
+/// Stores distinct token sequences up to a fixed length. Repetition flags identify conflicts that can persist
+/// at every look-ahead depth.
+/// </summary>
 internal class LookAheadSet
 {
     private readonly List<Sequence> _elements = new();
@@ -126,6 +118,7 @@ internal class LookAheadSet
         return false;
     }
 
+    /// <summary>Tests whether any sequence matches the upcoming tokens without consuming them.</summary>
     public bool IsNext(Parser parser)
     {
         for (int i = 0; i < _elements.Count; i++)
@@ -140,6 +133,7 @@ internal class LookAheadSet
         return false;
     }
 
+    /// <summary>Compares at most the specified number of tokens from each sequence with the upcoming input.</summary>
     public bool IsNext(Parser parser, int length)
     {
         for (int i = 0; i < _elements.Count; i++)
@@ -154,6 +148,7 @@ internal class LookAheadSet
         return false;
     }
 
+    /// <summary>Checks whether a sequence in either set is a prefix of one in the other set.</summary>
     public bool IsOverlap(LookAheadSet set)
     {
         for (int i = 0; i < _elements.Count; i++)
@@ -186,6 +181,7 @@ internal class LookAheadSet
         return FindSequence(elem) != null;
     }
 
+    /// <summary>Checks for an identical token sequence in both sets.</summary>
     public bool Intersects(LookAheadSet set)
     {
         for (int i = 0; i < _elements.Count; i++)
@@ -212,6 +208,7 @@ internal class LookAheadSet
         return null;
     }
 
+    /// <summary>Truncates the sequence to the look-ahead limit before checking for duplicates.</summary>
     private void Add(Sequence seq)
     {
         if (seq.Length() > _maxLength)
@@ -238,6 +235,7 @@ internal class LookAheadSet
         }
     }
 
+    /// <summary>Adds the empty sequence to represent a path that consumes no tokens.</summary>
     public void AddEmpty()
     {
         Add(new Sequence());
@@ -256,6 +254,7 @@ internal class LookAheadSet
         }
     }
 
+    /// <summary>Keeps sequences starting with the specified token and removes that first token.</summary>
     public LookAheadSet CreateNextSet(int token)
     {
         var result = new LookAheadSet(_maxLength - 1);
@@ -271,6 +270,9 @@ internal class LookAheadSet
         return result;
     }
 
+    /// <summary>
+    /// Keeps common sequences, marking a sequence repetitive only when both inputs mark it repetitive.
+    /// </summary>
     public LookAheadSet CreateIntersection(LookAheadSet set)
     {
         var result = new LookAheadSet(_maxLength);
@@ -291,6 +293,10 @@ internal class LookAheadSet
         return result;
     }
 
+    /// <summary>
+    /// Concatenates prefixes with possible continuations up to the length limit. An empty set acts as the
+    /// identity and may return the other operand directly.
+    /// </summary>
     public LookAheadSet CreateCombination(LookAheadSet set)
     {
         var result = new LookAheadSet(_maxLength);
@@ -330,6 +336,7 @@ internal class LookAheadSet
         return result;
     }
 
+    /// <summary>Selects sequences from this set that overlap a prefix in the supplied set.</summary>
     public LookAheadSet CreateOverlaps(LookAheadSet set)
     {
         var result = new LookAheadSet(_maxLength);
@@ -346,6 +353,10 @@ internal class LookAheadSet
         return result;
     }
 
+    /// <summary>
+    /// Removes matching prefixes supplied by the other set to obtain the suffixes still needed for
+    /// look-ahead. An empty operand leaves this set unchanged.
+    /// </summary>
     public LookAheadSet CreateFilter(LookAheadSet set)
     {
         var result = new LookAheadSet(_maxLength);
@@ -373,6 +384,7 @@ internal class LookAheadSet
         return result;
     }
 
+    /// <summary>Marks every sequence as potentially repeating during conflict detection.</summary>
     public LookAheadSet CreateRepetitive()
     {
         var result = new LookAheadSet(_maxLength);
@@ -414,6 +426,7 @@ internal class LookAheadSet
         return buffer.ToString();
     }
 
+    /// <summary>Represents a token prefix. Equality compares token IDs independently of the repetition flag.</summary>
     private class Sequence
     {
         private bool _repeat;

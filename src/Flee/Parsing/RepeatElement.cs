@@ -29,11 +29,9 @@ using System.Collections;
 
 namespace Flee.Parsing;
 
-/**
- * A regular expression element repeater. The element repeats the
- * matches from a specified element, attempting to reach the
- * maximum repetition count.
- */
+/// <summary>
+/// Applies repetition bounds and controls the order in which match lengths are offered during backtracking.
+/// </summary>
 internal class RepeatElement : Element
 {
     public enum RepeatType
@@ -60,6 +58,10 @@ internal class RepeatElement : Element
     private List<int>? _matchLengths;
     private Stack<MatchFrame>? _matchStack;
 
+    /// <summary>
+    /// Records a position, accumulated length, repetition count and next child match to try during iterative
+    /// search.
+    /// </summary>
     private readonly struct MatchFrame
     {
         public readonly int Start;
@@ -116,6 +118,7 @@ internal class RepeatElement : Element
             _type);
     }
 
+    /// <summary>Starts a new search when skip is zero. Possessive repetition offers only its first result.</summary>
     public override int Match(
         Matcher m,
         ReaderBuffer buffer,
@@ -165,6 +168,10 @@ internal class RepeatElement : Element
         return -1;
     }
 
+    /// <summary>
+    /// Tries a single forward pass first. Backtracking considers the remaining reachable lengths from longest
+    /// to shortest, excluding the result already returned.
+    /// </summary>
     private int MatchGreedy(
         Matcher m,
         ReaderBuffer buffer,
@@ -238,6 +245,7 @@ internal class RepeatElement : Element
         return _matchLengths[_matchLengths.Count - 1 - skip];
     }
 
+    /// <summary>Offers distinct reachable lengths from shortest to longest.</summary>
     private int MatchReluctant(
         Matcher m,
         ReaderBuffer buffer,
@@ -258,6 +266,9 @@ internal class RepeatElement : Element
         return _matchLengths[skip];
     }
 
+    /// <summary>
+    /// Collects reachable lengths for one start position. Keeps the cache invalid until enumeration succeeds.
+    /// </summary>
     private void PopulateMatches(
         Matcher m,
         ReaderBuffer buffer,
@@ -290,6 +301,7 @@ internal class RepeatElement : Element
         }
     }
 
+    /// <summary>Repeats the first available child match without reconsidering earlier choices.</summary>
     private int MatchPossessive(
         Matcher m,
         ReaderBuffer buffer,
@@ -346,6 +358,10 @@ internal class RepeatElement : Element
         }
     }
 
+    /// <summary>
+    /// Enumerates the recorded lengths in ascending order so both greedy and reluctant searches can reuse the
+    /// same representation.
+    /// </summary>
     private void BuildMatchLengths()
     {
         BitArray matches = _matches!;
@@ -367,6 +383,10 @@ internal class RepeatElement : Element
         }
     }
 
+    /// <summary>
+    /// Explores alternative repetitions on an explicit stack. A zero-length child cannot advance the search,
+    /// so that path stops after checking the minimum.
+    /// </summary>
     private void FindMatches(
         Matcher m,
         ReaderBuffer buffer,
