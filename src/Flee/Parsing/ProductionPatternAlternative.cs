@@ -132,22 +132,6 @@ internal class ProductionPatternAlternative
         _elements.Add(elem);
     }
 
-    /// <summary>Copies the referenced token or production with new occurrence bounds.</summary>
-    public void AddElement(
-        ProductionPatternElement elem,
-        int min,
-        int max)
-    {
-        if (elem.IsToken())
-        {
-            AddToken(elem.Id, min, max);
-        }
-        else
-        {
-            AddProduction(elem.Id, min, max);
-        }
-    }
-
     public override bool Equals(object? obj)
     {
         if (obj is ProductionPatternAlternative)

@@ -70,7 +70,6 @@ internal class StringElement : Element
             int c = buffer.Peek(start + i);
             if (c < 0)
             {
-                m.SetReadEndOfString();
                 return -1;
             }
 

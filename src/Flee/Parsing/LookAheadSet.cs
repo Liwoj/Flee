@@ -45,12 +45,6 @@ internal class LookAheadSet
         _maxLength = maxLength;
     }
 
-    public LookAheadSet(int maxLength, LookAheadSet set)
-        : this(maxLength)
-    {
-        AddAll(set);
-    }
-
     public int Size()
     {
         return _elements.Count;
