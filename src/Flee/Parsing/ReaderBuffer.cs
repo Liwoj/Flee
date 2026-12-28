@@ -29,15 +29,19 @@ namespace Flee.Parsing;
 
 /// <summary>
 /// Buffers a text reader on demand. Look-ahead can grow the buffer and compact previously consumed text, so
-/// buffer indices are transient.
+/// buffer indices are transient. At EOF or after an I/O failure, retained text remains available until
+/// the last unread character is consumed. Exhaustion and disposal release storage and reset both indices
+/// without changing the source coordinates.
 /// </summary>
 internal class ReaderBuffer
 {
     public const int BlockSize = 1024;
+    private const int MaxEagerCapacity = 32 * BlockSize;
     private char[] _buffer = new char[BlockSize * 4];
     private int _pos = 0;
     private int _length = 0;
     private TextReader? _input;
+    private bool _isBuffering;
     private int _line = 1;
     private int _column = 1;
 
@@ -46,24 +50,36 @@ internal class ReaderBuffer
         _input = input;
     }
 
-    /// <summary>Discards buffered text and attempts to close the underlying reader.</summary>
+    /// <summary>Discards retained text and ignores errors closing the detached reader.</summary>
+    /// <exception cref="InvalidOperationException">Called from a read or end-of-input close callback.</exception>
     public void Dispose()
     {
-        _buffer = null;
+        ThrowIfBuffering();
+        TextReader? input = _input;
+        _input = null;
+        ClearBuffer();
+        try
+        {
+            input?.Close();
+        }
+        catch (Exception)
+        {
+            // Explicit disposal is best effort.
+        }
+    }
+
+    private void ClearBuffer()
+    {
+        _buffer = Array.Empty<char>();
         _pos = 0;
         _length = 0;
-        if (_input != null)
-        {
-            try
-            {
-                _input.Close();
-            }
-            catch (Exception)
-            {
-                // Do nothing
-            }
+    }
 
-            _input = null;
+    private void ThrowIfBuffering()
+    {
+        if (_isBuffering)
+        {
+            throw new InvalidOperationException("Cannot modify the buffer while reading input.");
         }
     }
 
@@ -84,65 +100,88 @@ internal class ReaderBuffer
     /// Copies text already in the buffer. The index is relative to the buffer start, independent of the
     /// current read position.
     /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The range lies outside the retained text.</exception>
     public string Substring(int index, int length)
     {
+        if (index < 0 || index > _length)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        if (length < 0 || length > _length - index)
+        {
+            throw new ArgumentOutOfRangeException(nameof(length));
+        }
+
         return new string(_buffer, index, length);
     }
 
-    public override string ToString()
-    {
-        return _buffer == null ? string.Empty : new string(_buffer, 0, _length);
-    }
+    public override string ToString() => new string(_buffer, 0, _length);
 
     /// <summary>Inspects a character without advancing the logical input position.</summary>
-    /// <param name="offset">The zero-based distance from the next unread character.</param>
+    /// <param name="offset">Distance from the next unread character. Negative values address retained text.</param>
     /// <returns>The character code, or -1 at or beyond the end of input.</returns>
-    /// <exception cref="IOException">Reading more input failed.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The offset precedes the retained text.</exception>
+    /// <exception cref="InvalidOperationException">A reader callback requested more input.</exception>
+    /// <exception cref="IOException">Reading or closing the input failed.</exception>
     public int Peek(int offset)
     {
-        int index = _pos + offset;
-
-        // Avoid most calls to EnsureBuffered(), since we are in a
-        // performance hotspot here. This check is not exhaustive,
-        // but only present here to speed things up.
-        if (index >= _length)
+        // A wide index keeps extreme offsets out of the hot path without overflowing.
+        long index = (long)_pos + offset;
+        if ((ulong)index < (ulong)_length)
         {
-            EnsureBuffered(offset + 1);
-            index = _pos + offset;
+            return _buffer[(int)index];
         }
 
-        return (index >= _length) ? -1 : _buffer[index];
+        return PeekUnbuffered(offset);
+    }
+
+    private int PeekUnbuffered(int offset)
+    {
+        if (offset < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(offset));
+        }
+
+        EnsureBuffered(offset);
+
+        return offset < _length - _pos ? _buffer[_pos + offset] : -1;
     }
 
     /// <summary>Consumes up to the requested character count and updates the source position.</summary>
-    /// <param name="offset">The maximum number of characters to consume.</param>
+    /// <param name="offset">Maximum character count. Zero probes for input without consuming it.</param>
     /// <returns>The consumed text, or <see langword="null"/> when no input remains.</returns>
-    /// <exception cref="IOException">Reading more input failed.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The count is negative.</exception>
+    /// <exception cref="InvalidOperationException">Called from a read or end-of-input close callback.</exception>
+    /// <exception cref="IOException">Reading or closing the input failed.</exception>
     public string? Read(int offset)
     {
-        EnsureBuffered(offset + 1);
-        if (_pos >= _length)
+        ThrowIfBuffering();
+        if (offset < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(offset));
+        }
+
+        if (offset >= _length - _pos - 1)
+        {
+            EnsureBuffered(offset);
+        }
+
+        if (_pos == _length)
         {
             return null;
         }
-        else
+
+        int count = Math.Min(_length - _pos, offset);
+        UpdateLineColumnNumbers(count);
+        string result = new string(_buffer, _pos, count);
+        _pos += count;
+        if (_input is null && _pos == _length)
         {
-            int count = _length - _pos;
-            if (count > offset)
-            {
-                count = offset;
-            }
-
-            UpdateLineColumnNumbers(count);
-            string result = new string(_buffer, _pos, count);
-            _pos += count;
-            if (_input == null && _pos >= _length)
-            {
-                Dispose();
-            }
-
-            return result;
+            ClearBuffer();
         }
+
+        return result;
     }
 
     /// <summary>
@@ -170,16 +209,16 @@ internal class ReaderBuffer
     /// </summary>
     private void EnsureBuffered(int offset)
     {
-        // Check for end of stream or already read characters
-        if (_input == null || _pos + offset < _length)
+        // Probe one character past the requested offset, including at exact block boundaries.
+        if (_input is null)
         {
             return;
         }
 
-        // Remove (almost all) old characters from buffer
+        ThrowIfBuffering();
         if (_pos > BlockSize)
         {
-            _length -= (_pos - 16);
+            _length -= _pos - 16;
             Array.Copy(
                 _buffer,
                 _pos - 16,
@@ -189,53 +228,62 @@ internal class ReaderBuffer
             _pos = 16;
         }
 
-        // Calculate number of characters to read
-        int size = _pos + offset - _length + 1;
-        if (size % BlockSize != 0)
-        {
-            size = (1 + size / BlockSize) * BlockSize;
-        }
-
-        EnsureCapacity(_length + size);
-
-        // Read characters
+        long needed = (long)offset + 2 - (_length - _pos);
+        long target = _length + RoundToBlock(needed);
+        _isBuffering = true;
         try
         {
-            while (_input != null && size > 0)
+            while (_length < target)
             {
-                int readSize = _input.Read(_buffer, _length, size);
-                if (readSize > 0)
+                EnsureCapacity(target);
+                int count = (int)Math.Min(target - _length, _buffer.Length - _length);
+                int read = _input.Read(_buffer, _length, count);
+                if (read <= 0)
                 {
-                    _length += readSize;
-                    size -= readSize;
+                    TextReader input = _input;
+                    DetachInput();
+                    input.Close();
+
+                    return;
                 }
-                else
-                {
-                    _input.Close();
-                    _input = null;
-                }
+
+                _length += read;
             }
         }
         catch (IOException)
         {
-            _input = null;
+            DetachInput();
 
             throw;
         }
+        finally
+        {
+            _isBuffering = false;
+        }
     }
 
-    private void EnsureCapacity(int size)
+    private void DetachInput()
     {
-        if (_buffer.Length >= size)
+        _input = null;
+        if (_pos == _length)
+        {
+            ClearBuffer();
+        }
+    }
+
+    private static long RoundToBlock(long size) => ((size + BlockSize - 1) / BlockSize) * BlockSize;
+
+    private void EnsureCapacity(long target)
+    {
+        if (_buffer.Length >= target || (target > MaxEagerCapacity && _length < _buffer.Length))
         {
             return;
         }
 
-        if (size % BlockSize != 0)
-        {
-            size = (1 + size / BlockSize) * BlockSize;
-        }
-
-        Array.Resize(ref _buffer, size);
+        // Accommodate normal look-ahead (including SystemRE) in one resize. For extreme requests,
+        // grow only as input arrives, so a short reader never needs an offset-sized allocation.
+        long limit = Math.Max(MaxEagerCapacity, 2L * _buffer.Length);
+        long size = Math.Min(RoundToBlock(target), limit);
+        Array.Resize(ref _buffer, checked((int)size));
     }
 }
