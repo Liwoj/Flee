@@ -116,69 +116,24 @@ internal class CharacterSetElement : Element
     {
         if (this == Dot)
         {
-            return InDotSet(c);
+            return RegExpCharacter.MatchesDot(c);
         }
         else if (this == Digit || this == NonDigit)
         {
-            return InDigitSet(c) != _inverted;
+            return RegExpCharacter.IsDigit(c) != _inverted;
         }
         else if (this == Whitespace || this == NonWhitespace)
         {
-            return InWhitespaceSet(c) != _inverted;
+            return RegExpCharacter.IsWhitespace(c) != _inverted;
         }
         else if (this == Word || this == NonWord)
         {
-            return InWordSet(c) != _inverted;
+            return RegExpCharacter.IsWord(c) != _inverted;
         }
         else
         {
             return InUserSet(c) != _inverted;
         }
-    }
-
-    private bool InDotSet(char c)
-    {
-        switch (c)
-        {
-            case '\n':
-            case '\r':
-            case '\u0085':
-            case '\u2028':
-            case '\u2029':
-                return false;
-            default:
-                return true;
-        }
-    }
-
-    private bool InDigitSet(char c)
-    {
-        return '0' <= c && c <= '9';
-    }
-
-    private bool InWhitespaceSet(char c)
-    {
-        switch (c)
-        {
-            case ' ':
-            case '\t':
-            case '\n':
-            case '\f':
-            case '\r':
-            case (char)11:
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    /// <summary>Recognizes ASCII letters, decimal digits and underscore.</summary>
-    private bool InWordSet(char c)
-    {
-        return ('a' <= c && c <= 'z')
-               || ('A' <= c && c <= 'Z')
-               || ('0' <= c && c <= '9')
-               || c == '_';
     }
 
     private bool InUserSet(char value)

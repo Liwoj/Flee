@@ -579,20 +579,7 @@ internal class NFADotTransition : NFATransition
         return false;
     }
 
-    public override bool Match(char ch)
-    {
-        switch (ch)
-        {
-            case '\n':
-            case '\r':
-            case '\u0085':
-            case '\u2028':
-            case '\u2029':
-                return false;
-            default:
-                return true;
-        }
-    }
+    public override bool Match(char ch) => RegExpCharacter.MatchesDot(ch);
 
     public override NFATransition Copy(NFAState state)
     {
@@ -613,10 +600,7 @@ internal class NFADigitTransition : NFATransition
         return true;
     }
 
-    public override bool Match(char ch)
-    {
-        return '0' <= ch && ch <= '9';
-    }
+    public override bool Match(char ch) => RegExpCharacter.IsDigit(ch);
 
     public override NFATransition Copy(NFAState state)
     {
@@ -637,10 +621,7 @@ internal class NFANonDigitTransition : NFATransition
         return false;
     }
 
-    public override bool Match(char ch)
-    {
-        return ch < '0' || '9' < ch;
-    }
+    public override bool Match(char ch) => !RegExpCharacter.IsDigit(ch);
 
     public override NFATransition Copy(NFAState state)
     {
@@ -661,21 +642,7 @@ internal class NFAWhitespaceTransition : NFATransition
         return true;
     }
 
-    public override bool Match(char ch)
-    {
-        switch (ch)
-        {
-            case ' ':
-            case '\t':
-            case '\n':
-            case '\f':
-            case '\r':
-            case (char)11:
-                return true;
-            default:
-                return false;
-        }
-    }
+    public override bool Match(char ch) => RegExpCharacter.IsWhitespace(ch);
 
     public override NFATransition Copy(NFAState state)
     {
@@ -696,21 +663,7 @@ internal class NFANonWhitespaceTransition : NFATransition
         return false;
     }
 
-    public override bool Match(char ch)
-    {
-        switch (ch)
-        {
-            case ' ':
-            case '\t':
-            case '\n':
-            case '\f':
-            case '\r':
-            case (char)11:
-                return false;
-            default:
-                return true;
-        }
-    }
+    public override bool Match(char ch) => !RegExpCharacter.IsWhitespace(ch);
 
     public override NFATransition Copy(NFAState state)
     {
@@ -731,13 +684,7 @@ internal class NFAWordTransition : NFATransition
         return true;
     }
 
-    public override bool Match(char ch)
-    {
-        return ('a' <= ch && ch <= 'z')
-               || ('A' <= ch && ch <= 'Z')
-               || ('0' <= ch && ch <= '9')
-               || ch == '_';
-    }
+    public override bool Match(char ch) => RegExpCharacter.IsWord(ch);
 
     public override NFATransition Copy(NFAState state)
     {
@@ -758,14 +705,7 @@ internal class NFANonWordTransition : NFATransition
         return false;
     }
 
-    public override bool Match(char ch)
-    {
-        bool word = ('a' <= ch && ch <= 'z')
-                    || ('A' <= ch && ch <= 'Z')
-                    || ('0' <= ch && ch <= '9')
-                    || ch == '_';
-        return !word;
-    }
+    public override bool Match(char ch) => !RegExpCharacter.IsWord(ch);
 
     public override NFATransition Copy(NFAState state)
     {
