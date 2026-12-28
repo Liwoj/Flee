@@ -35,7 +35,7 @@ using Flee.Resources;
 namespace Flee.ExpressionElements.MemberElements;
 
 /// <summary>Represents an identifier in an expression.</summary>
-internal class IdentifierElement : MemberElement
+internal class IdentifierElement : NamedMemberElement
 {
     private FieldInfo? _myField;
     private PropertyInfo? _myProperty;
@@ -44,8 +44,8 @@ internal class IdentifierElement : MemberElement
     private Type? _myCalcEngineReferenceType;
 
     public IdentifierElement(string name)
+        : base(name)
     {
-        MyName = name;
     }
 
     protected override void ResolveInternal()
@@ -61,7 +61,7 @@ internal class IdentifierElement : MemberElement
         if (MyPrevious == null && MyImport == null)
         {
             // Try to find a variable with our name
-            _myVariableType = MyContext.Variables.GetVariableTypeInternal(MyName);
+            _myVariableType = MyContext.Variables.GetVariableTypeInternal(MemberName);
 
             if (_myVariableType != null)
             {
@@ -71,10 +71,10 @@ internal class IdentifierElement : MemberElement
 
             CalculationEngine ce = MyContext.CalculationEngine;
 
-            if (ce != null && ce.HasTail(MyName))
+            if (ce != null && ce.HasTail(MemberName))
             {
-                ce.AddDependency(MyName, MyContext);
-                _myCalcEngineReferenceType = ce.ResolveTailType(MyName);
+                ce.AddDependency(MemberName, MyContext);
+                _myCalcEngineReferenceType = ce.ResolveTailType(MemberName);
                 return;
             }
         }
@@ -84,14 +84,14 @@ internal class IdentifierElement : MemberElement
             base.ThrowCompileException(
                 CompileErrorResourceKeys.NoIdentifierWithName,
                 CompileExceptionReason.UndefinedName,
-                MyName);
+                MemberName);
         }
         else
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.NoIdentifierWithNameOnType,
                 CompileExceptionReason.UndefinedName,
-                MyName,
+                MemberName,
                 MyPrevious.TargetType.Name);
         }
     }
@@ -122,14 +122,14 @@ internal class IdentifierElement : MemberElement
                 base.ThrowCompileException(
                     CompileErrorResourceKeys.IdentifierIsAmbiguous,
                     CompileExceptionReason.AmbiguousMatch,
-                    MyName);
+                    MemberName);
             }
             else
             {
                 base.ThrowCompileException(
                     CompileErrorResourceKeys.IdentifierIsAmbiguousOnType,
                     CompileExceptionReason.AmbiguousMatch,
-                    MyName,
+                    MemberName,
                     previous.TargetType.Name);
             }
         }
@@ -216,7 +216,7 @@ internal class IdentifierElement : MemberElement
         }
 
         PropertyDescriptorCollection coll = TypeDescriptor.GetProperties(previous.ResultType);
-        _myPropertyDescriptor = coll.Find(MyName, !MyOptions.CaseSensitive);
+        _myPropertyDescriptor = coll.Find(MemberName, !MyOptions.CaseSensitive);
         return (_myPropertyDescriptor != null);
     }
 
@@ -230,7 +230,7 @@ internal class IdentifierElement : MemberElement
         if ((_myVariableType != null) || MyOptions.IsOwnerType(MemberOwnerType) == true)
         {
             ExpressionInfo info = GetCompilationService<ExpressionInfo>(MyServices);
-            info.AddReferencedVariable(MyName);
+            info.AddReferencedVariable(MemberName);
         }
     }
 
@@ -265,7 +265,7 @@ internal class IdentifierElement : MemberElement
     private void EmitReferenceLoad(FleeILGenerator ilg)
     {
         ilg.Emit(OpCodes.Ldarg_1);
-        MyContext.CalculationEngine.EmitLoad(MyName, ilg);
+        MyContext.CalculationEngine.EmitLoad(MemberName, ilg);
 
         if (ResultType.IsValueType && NextRequiresAddress)
         {
@@ -296,7 +296,7 @@ internal class IdentifierElement : MemberElement
     private void EmitVariableLoad(FleeILGenerator ilg, Type variableType)
     {
         MethodInfo mi = VariableCollection.GetVariableLoadMethod(variableType);
-        ilg.Emit(OpCodes.Ldstr, MyName);
+        ilg.Emit(OpCodes.Ldstr, MemberName);
         EmitMethodCall(mi, ilg);
     }
 
@@ -447,7 +447,7 @@ internal class IdentifierElement : MemberElement
         // Load the variable collection
         EmitLoadVariables(ilg);
         // Load the property name
-        ilg.Emit(OpCodes.Ldstr, MyName);
+        ilg.Emit(OpCodes.Ldstr, MemberName);
 
         // Load the previous value and convert it to object
         Utility.EmitLoadLocal(ilg, index);

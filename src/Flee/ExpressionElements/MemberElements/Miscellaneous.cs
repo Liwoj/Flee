@@ -47,8 +47,6 @@ internal class ExpressionMemberElement : MemberElement
         }
     }
 
-    protected override bool SupportsInstance => true;
-
     public override bool IsStatic => false;
     public override bool IsExtensionMethod => false;
 
