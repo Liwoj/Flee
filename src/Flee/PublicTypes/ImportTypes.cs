@@ -259,8 +259,7 @@ public sealed class TypeImport : ImportBase
     /// <summary>Checks whether the other import targets the same type, regardless of qualification.</summary>
     protected override bool EqualsInternal(ImportBase? import)
     {
-        var otherSameType = import as TypeImport;
-        return (otherSameType != null) && object.ReferenceEquals(_myType, otherSameType._myType);
+        return import is TypeImport other && object.ReferenceEquals(_myType, other._myType);
     }
 
     /// <summary>Enumerates an unqualified child import when the type name serves as a namespace.</summary>
@@ -349,8 +348,7 @@ public sealed class MethodImport : ImportBase
     /// <summary>Checks whether the other import targets the same method handle.</summary>
     protected override bool EqualsInternal(ImportBase? import)
     {
-        var otherSameType = import as MethodImport;
-        return (otherSameType != null) && _myMethod.MethodHandle.Equals(otherSameType._myMethod.MethodHandle);
+        return import is MethodImport other && _myMethod.MethodHandle.Equals(other._myMethod.MethodHandle);
     }
 
     /// <summary>Gets the imported method name.</summary>
@@ -483,15 +481,14 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
     /// </summary>
     protected override bool EqualsInternal(ImportBase? import)
     {
-        var otherSameType = import as NamespaceImport;
-        if (otherSameType == null)
+        if (import is not NamespaceImport other)
         {
             return false;
         }
 
-        StringComparison comparison = (Context ?? otherSameType.Context)?.Options.MemberStringComparison
+        StringComparison comparison = (Context ?? other.Context)?.Options.MemberStringComparison
                                       ?? StringComparison.OrdinalIgnoreCase;
-        return _myNamespace.Equals(otherSameType._myNamespace, comparison);
+        return _myNamespace.Equals(other._myNamespace, comparison);
     }
 
     /// <summary>Gets whether this import is a container. Always true for a namespace.</summary>
