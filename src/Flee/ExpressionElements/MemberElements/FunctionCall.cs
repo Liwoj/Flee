@@ -359,7 +359,7 @@ internal class FunctionCallElement : MemberElement
     // Emit the arguments to a paramArray method call (regular or extension method)
     private void EmitParamArrayArguments(
         int fixedCount,
-        Type? elementType,
+        Type elementType,
         ParameterInfo[] parameters,
         ExpressionElement[] elements,
         FleeILGenerator ilg,
