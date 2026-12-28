@@ -29,8 +29,8 @@ namespace Flee.Parsing;
 
 /**
 * A non-deterministic finite state automaton (NFA) for matching
-* tokens. It supports both fixed strings and simple regular
-* expressions, but should perform similar to a DFA due to highly
+* simple regular expressions. TokenStringDFA handles fixed strings.
+* The NFA should perform similarly to a DFA due to highly
 * optimized data structures and tuning. The memory footprint during
 * matching should be near zero, since no heap memory is allocated
 * unless the pre-allocated queues need to be enlarged. The NFA also
@@ -41,32 +41,6 @@ internal class TokenNFA
     private readonly NFAState?[] _initialChar = new NFAState[128];
     private readonly NFAState _initial = new NFAState();
     private readonly NFAStateQueue _queue = new NFAStateQueue();
-
-    public void AddTextMatch(string str, bool ignoreCase, TokenPattern value)
-    {
-        NFAState? state;
-        char ch = str[0];
-
-        if (ch < 128 && !ignoreCase)
-        {
-            state = _initialChar[ch];
-            if (state == null)
-            {
-                state = _initialChar[ch] = new NFAState();
-            }
-        }
-        else
-        {
-            state = _initial.AddOut(ch, ignoreCase, null);
-        }
-
-        for (int i = 1; i < str.Length; i++)
-        {
-            state = state.AddOut(str[i], ignoreCase, null);
-        }
-
-        state.Value = value;
-    }
 
     public void AddRegExpMatch(
         string pattern,
@@ -130,9 +104,8 @@ internal class TokenNFA
         value.DebugInfo = debug;
     }
 
-    public int Match(ReaderBuffer buffer, TokenMatch match)
+    public void Match(ReaderBuffer buffer, TokenMatch match)
     {
-        int length = 0;
         int pos = 1;
         NFAState? state;
 
@@ -178,8 +151,6 @@ internal class TokenNFA
                 state.MatchTransitions((char)peekChar, _queue, false);
             }
         }
-
-        return length;
     }
 }
 
@@ -241,12 +212,6 @@ internal class NFAState
         {
             if (state == null)
             {
-                state = FindUniqueCharTransition(ch);
-                if (state != null)
-                {
-                    return state;
-                }
-
                 state = new NFAState();
             }
 
@@ -281,37 +246,6 @@ internal class NFAState
         }
 
         Outgoing = null;
-    }
-
-    private NFAState? FindUniqueCharTransition(char ch)
-    {
-        NFATransition? res = null;
-        NFATransition trans;
-
-        for (int i = 0; i < Outgoing.Length; i++)
-        {
-            trans = Outgoing[i];
-            if (trans.Match(ch) && trans is NFACharTransition)
-            {
-                if (res != null)
-                {
-                    return null;
-                }
-
-                res = trans;
-            }
-        }
-
-        for (int i = 0; res != null && i < Outgoing.Length; i++)
-        {
-            trans = Outgoing[i];
-            if (trans != res && trans.State == res.State)
-            {
-                return null;
-            }
-        }
-
-        return res?.State;
     }
 
     public void MatchTransitions(char ch, NFAStateQueue queue, bool initial)
@@ -760,7 +694,6 @@ internal class NFAWordTransition : NFATransition
     {
         return true;
     }
-
 
     public override bool Match(char ch)
     {

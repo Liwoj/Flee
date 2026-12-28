@@ -239,8 +239,6 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         return _myExpression;
     }
 
-    internal Type ResultType => _myOptions.ResultType;
-
     Type ICompiledExpression.CompiledResultType => _myCompiledResultType;
 
     public string Text => _myExpression;

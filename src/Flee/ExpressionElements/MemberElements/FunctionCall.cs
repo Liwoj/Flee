@@ -578,8 +578,6 @@ internal class FunctionCallElement : MemberElement
     protected override bool RequiresAddress =>
         _myOnDemandFunctionReturnType == null && !IsExtensionMethod && !IsGetTypeMethod(Method);
 
-    protected override bool IsPublic => _myOnDemandFunctionReturnType != null || Method.IsPublic;
-
     public override bool IsStatic => _myOnDemandFunctionReturnType == null && Method.IsStatic;
 
     public override bool IsExtensionMethod =>

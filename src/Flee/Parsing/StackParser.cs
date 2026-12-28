@@ -85,17 +85,7 @@ internal class StackParser : Parser
     }
 
     public StackParser(TextReader input)
-        : base(input)
-    {
-    }
-
-    public StackParser(TextReader input, Analyzer analyzer)
-        : base(input, analyzer)
-    {
-    }
-
-    public StackParser(Tokenizer tokenizer)
-        : base(tokenizer)
+        : this(new Tokenizer(input), new Analyzer())
     {
     }
 

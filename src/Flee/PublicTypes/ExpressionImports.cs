@@ -149,7 +149,7 @@ public sealed class ExpressionImports
             currentImport = currentImport.FindImport(ns);
             if (currentImport == null)
             {
-                break; // TODO: might not be correct. Was : Exit For
+                break;
             }
         }
 

@@ -29,7 +29,6 @@ internal class FleeILGenerator
 {
     private ILGenerator _myIlGenerator;
     private int _myLength;
-    private int _myLabelCount;
     private readonly Dictionary<Type, LocalBuilder> _localBuilderTemp;
     private int _myPass;
     private BranchManager _bm;
@@ -221,7 +220,6 @@ internal class FleeILGenerator
 
     public Label DefineLabel()
     {
-        _myLabelCount += 1;
         Label label = _myIlGenerator.DefineLabel();
         return label;
     }
@@ -278,6 +276,4 @@ internal class FleeILGenerator
     }
 
     public int Length => _myLength;
-
-    public int LabelCount => _myLabelCount;
 }

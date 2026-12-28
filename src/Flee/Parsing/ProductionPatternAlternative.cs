@@ -50,11 +50,6 @@ internal class ProductionPatternAlternative
     // AddAlternative attaches the alternative before recursion checks and parsing.
     public ProductionPattern Pattern => _pattern!;
 
-    public ProductionPattern GetPattern()
-    {
-        return Pattern;
-    }
-
     internal LookAheadSet? LookAhead
     {
         get
@@ -72,39 +67,11 @@ internal class ProductionPatternAlternative
 
     public int Count => _elements.Count;
 
-    public int GetElementCount()
-    {
-        return Count;
-    }
-
     public ProductionPatternElement this[int index] => _elements[index];
-
-    public ProductionPatternElement GetElement(int pos)
-    {
-        return this[pos];
-    }
 
     public bool IsLeftRecursive()
     {
         for (int i = 0; i < _elements.Count; i++)
-        {
-            ProductionPatternElement elem = _elements[i];
-            if (elem.Id == Pattern.Id)
-            {
-                return true;
-            }
-            else if (elem.MinCount > 0)
-            {
-                break;
-            }
-        }
-
-        return false;
-    }
-
-    public bool IsRightRecursive()
-    {
-        for (int i = _elements.Count - 1; i >= 0; i--)
         {
             ProductionPatternElement elem = _elements[i];
             if (elem.Id == Pattern.Id)
@@ -141,26 +108,6 @@ internal class ProductionPatternAlternative
         }
 
         return min;
-    }
-
-    public int GetMaxElementCount()
-    {
-        int max = 0;
-
-        for (int i = 0; i < _elements.Count; i++)
-        {
-            ProductionPatternElement elem = _elements[i];
-            if (elem.MaxCount >= int.MaxValue)
-            {
-                return int.MaxValue;
-            }
-            else
-            {
-                max += elem.MaxCount;
-            }
-        }
-
-        return max;
     }
 
     public void AddToken(int id, int min, int max)

@@ -697,12 +697,6 @@ internal class ShortCircuitInfo
         Labels = new Dictionary<object, Label>();
     }
 
-    public void ClearTempState()
-    {
-        Operands.Clear();
-        Operators.Clear();
-    }
-
     public Label AddLabel(object key, Label lbl)
     {
         Labels.Add(key, lbl);
@@ -783,10 +777,5 @@ internal class PropertyDictionary
     public void SetValue(string name, object? value)
     {
         _myProperties[name] = value;
-    }
-
-    public bool Contains(string name)
-    {
-        return _myProperties.ContainsKey(name);
     }
 }

@@ -35,76 +35,22 @@ internal abstract class Parser
 {
     private bool _initialized;
     private readonly Tokenizer _tokenizer;
-    private Analyzer _analyzer;
+    private readonly Analyzer _analyzer;
     private readonly List<ProductionPattern> _patterns = new List<ProductionPattern>();
     private readonly Hashtable _patternIds = new Hashtable();
     private readonly List<Token> _tokens = new List<Token>();
     private ParserLogException _errorLog = new ParserLogException();
     private int _errorRecovery = -1;
 
-    /// <summary>
-    /// Creates a new parser.
-    /// </summary>
-    /// <param name="input"></param>
-    internal Parser(TextReader input)
-        : this(input, null)
-    {
-    }
-
-    /// <summary>
-    /// Creates a new parser.
-    /// </summary>
-    /// <param name="input"></param>
-    /// <param name="analyzer"></param>
-    internal Parser(TextReader input, Analyzer? analyzer)
-    {
-        _tokenizer = NewTokenizer(input);
-        _analyzer = analyzer ?? NewAnalyzer();
-    }
-
-    /**
-     * Creates a new parser.
-     *
-     * @param tokenizer       the tokenizer to use
-     */
-    internal Parser(Tokenizer tokenizer)
-        : this(tokenizer, null)
-    {
-    }
-
-    internal Parser(Tokenizer tokenizer, Analyzer? analyzer)
+    protected Parser(Tokenizer tokenizer, Analyzer analyzer)
     {
         _tokenizer = tokenizer;
-        _analyzer = analyzer ?? NewAnalyzer();
-    }
-
-    protected virtual Tokenizer NewTokenizer(TextReader input)
-    {
-        // TODO: This method should really be abstract, but it isn't in this
-        //       version due to backwards compatibility requirements.
-        return new Tokenizer(input);
-    }
-
-    protected virtual Analyzer NewAnalyzer()
-    {
-        // TODO: This method should really be abstract, but it isn't in this
-        //       version due to backwards compatibility requirements.
-        return new Analyzer();
+        _analyzer = analyzer;
     }
 
     public Tokenizer Tokenizer => _tokenizer;
 
     public Analyzer Analyzer => _analyzer;
-
-    public Tokenizer GetTokenizer()
-    {
-        return Tokenizer;
-    }
-
-    public Analyzer GetAnalyzer()
-    {
-        return Analyzer;
-    }
 
     internal void SetInitialized(bool initialized)
     {
@@ -171,7 +117,6 @@ internal abstract class Parser
         }
     }
 
-
     private void CheckElement(
         string name,
         ProductionPatternElement elem)
@@ -190,12 +135,6 @@ internal abstract class Parser
     {
         _tokenizer.Reset(input);
         _analyzer.Reset();
-    }
-
-    public void Reset(TextReader input, Analyzer analyzer)
-    {
-        _tokenizer.Reset(input);
-        _analyzer = analyzer;
     }
 
     public Node Parse()
@@ -533,13 +472,6 @@ internal abstract class Parser
 
     internal string? GetTokenDescription(int token)
     {
-        if (_tokenizer == null)
-        {
-            return "";
-        }
-        else
-        {
-            return _tokenizer.GetPatternDescription(token);
-        }
+        return _tokenizer.GetPatternDescription(token);
     }
 }

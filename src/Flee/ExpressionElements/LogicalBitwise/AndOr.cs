@@ -32,11 +32,6 @@ internal class AndOrElement : BinaryExpressionElement
     private AndOrOperation _myOperation;
     private static readonly object OurTrueTerminalKey = new object();
     private static readonly object OurFalseTerminalKey = new object();
-    private static readonly object OurEndLabelKey = new object();
-
-    public void New()
-    {
-    }
 
     protected override void GetOperation(object operation)
     {
@@ -96,7 +91,6 @@ internal class AndOrElement : BinaryExpressionElement
 
     private void DoEmitLogical(FleeILGenerator ilg, IServiceProvider services)
     {
-        // We have to do a 'fake' emit so we can get the positions of the labels
         var info = new ShortCircuitInfo();
 
         // Do the real emit
@@ -169,19 +163,14 @@ internal class AndOrElement : BinaryExpressionElement
             // Get the label for the short-circuit case
             Label l = GetShortCircuitLabel(op, info, ilg);
             // Emit the branch
-            EmitBranch(
-                op,
-                ilg,
-                l,
-                info);
+            EmitBranch(op, ilg, l);
         }
     }
 
     private static void EmitBranch(
         AndOrElement op,
         FleeILGenerator ilg,
-        Label target,
-        ShortCircuitInfo info)
+        Label target)
     {
         // Get the branch opcode
         if (op._myOperation == AndOrOperation.And)

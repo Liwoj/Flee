@@ -74,7 +74,6 @@ internal abstract class MemberElement : ExpressionElement
     protected abstract void ResolveInternal();
     public abstract bool IsStatic { get; }
     public abstract bool IsExtensionMethod { get; }
-    protected abstract bool IsPublic { get; }
 
     protected virtual void Validate()
     {
@@ -572,11 +571,6 @@ internal abstract class MemberElement : ExpressionElement
         members.CopyTo(allMembers, 0);
         importedMembers.CopyTo(allMembers, members.Length);
         return allMembers;
-    }
-
-    protected static bool IsElementPublic(MemberElement e)
-    {
-        return e.IsPublic;
     }
 
     public string MemberName => MyName;

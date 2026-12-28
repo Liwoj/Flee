@@ -5,19 +5,12 @@ using Flee.PublicTypes;
 
 namespace Flee.Test.ExpressionTests;
 
-[TestFixture("StackParser")]
-[TestFixture("RecursiveDescentParser")]
+[TestFixture]
 public class ParserFormattingTests
 {
     private const BindingFlags Internal = BindingFlags.Instance | BindingFlags.NonPublic;
     private const string Unresolved = "Root (100) = <undefined production 200>\n\n";
     private const string Grammar = "Root (100) = \"a\" \"b\"\n           | \"a\" \"c\"\n";
-    private readonly string _parserName;
-
-    public ParserFormattingTests(string parserName)
-    {
-        _parserName = parserName;
-    }
 
     [Test]
     public void RegisteredProductionUsesItsNameBeforeAndAfterPreparation()
@@ -80,9 +73,9 @@ public class ParserFormattingTests
             "Using 2 token look-ahead for alternative 2: {\n  [\"a\" \"c\"]\n}\n\n"));
     }
 
-    private object CreateParser()
+    private static object CreateParser()
     {
-        object parser = Create(_parserName, new StringReader(""));
+        object parser = Create("StackParser", new StringReader(""));
         object tokenizer = parser.GetType().GetProperty("Tokenizer")!.GetValue(parser)!;
         Type patternType = ParsingType("TokenPattern+PatternType");
         object literal = Enum.Parse(patternType, "STRING");
