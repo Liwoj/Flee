@@ -1,15 +1,62 @@
+// Scenarios adapted from Grammatica TestProductionPattern.cs (2d1bbe9).
+// Copyright (c) 2003-2015 Per Cederberg. All rights reserved. See LICENSES/Grammatica.txt.
+
 using System;
 using System.Reflection;
-using Flee.PublicTypes;
+using static Flee.Test.ExpressionTests.ParsingRuntime;
 
 namespace Flee.Test.ExpressionTests;
 
 [TestFixture]
 public class ProductionPatternTests
 {
-    private static readonly Type PatternType = typeof(ExpressionContext).Assembly.GetType("Flee.Parsing.ProductionPattern", true)!;
-    private static readonly PropertyInfo DefaultAlternative = PatternType.GetProperty(
+    private const int Root = 100;
+    private static readonly PropertyInfo DefaultAlternative = ParsingType("ProductionPattern").GetProperty(
         "DefaultAlternative", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+    [TestCase(0, true)]
+    [TestCase(1, false)]
+    public void LeftRecursionDependsOnWhetherThePrefixCanBeSkipped(int minimum, bool expected)
+    {
+        object pattern = CreatePattern();
+        object alternative = Create("ProductionPatternAlternative");
+        Invoke(alternative, "AddProduction", 200, 0, -1);
+        Invoke(alternative, "AddToken", 1, minimum, 1);
+        Invoke(alternative, "AddProduction", Root, 0, 1);
+        Invoke(alternative, "AddToken", 2, 1, 1);
+        Invoke(pattern, "AddAlternative", alternative);
+
+        Assert.That(Invoke(pattern, "IsLeftRecursive"), Is.EqualTo(expected));
+    }
+
+    [TestCase(0, true)]
+    [TestCase(1, false)]
+    public void AnyFullyOptionalAlternativeAllowsEmptyInput(int minimum, bool expected)
+    {
+        object pattern = CreatePattern();
+        Invoke(pattern, "AddAlternative", CreateAlternative(1));
+        object alternative = Create("ProductionPatternAlternative");
+        Invoke(alternative, "AddProduction", 200, 0, -1);
+        Invoke(alternative, "AddToken", 1, minimum, 1);
+        Invoke(pattern, "AddAlternative", alternative);
+
+        Assert.That(Invoke(pattern, "IsMatchingEmpty"), Is.EqualTo(expected));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void DuplicateAlternativeIsRejectedWithoutChangingThePattern(bool sameInstance)
+    {
+        object pattern = CreatePattern();
+        object original = CreateAlternative(1);
+        Invoke(pattern, "AddAlternative", original);
+        object duplicate = sameInstance ? original : CreateAlternative(1);
+
+        Exception error = AssertParsingError(() => Invoke(pattern, "AddAlternative", duplicate),
+            "ParserCreationException", "INVALID_PRODUCTION");
+        Assert.That(Property(error, "Name"), Is.EqualTo("Root"));
+        Assert.That(Property(pattern, "Count"), Is.EqualTo(1));
+    }
 
     [Test]
     public void EmptyPatternHasNoDefaultAfterClearingOrRejectingAnAlternative()
@@ -57,10 +104,10 @@ public class ProductionPatternTests
 
     private static object CreatePattern(params object[] alternatives)
     {
-        object pattern = Activator.CreateInstance(PatternType, 1, "Test")!;
+        object pattern = Create("ProductionPattern", Root, "Root");
         foreach (object alternative in alternatives)
         {
-            PatternType.GetMethod("AddAlternative")!.Invoke(pattern, new[] { alternative });
+            Invoke(pattern, "AddAlternative", alternative);
         }
 
         return pattern;
@@ -68,9 +115,8 @@ public class ProductionPatternTests
 
     private static object CreateAlternative(int token)
     {
-        Type type = DefaultAlternative.PropertyType;
-        object alternative = Activator.CreateInstance(type)!;
-        type.GetMethod("AddToken")!.Invoke(alternative, new object[] { token, 1, 1 });
+        object alternative = Create("ProductionPatternAlternative");
+        Invoke(alternative, "AddToken", token, 1, 1);
         return alternative;
     }
 }
