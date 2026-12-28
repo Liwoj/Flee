@@ -215,7 +215,7 @@ internal class CharacterSetElement : Element
         }
         else
         {
-            buffer.Append("[");
+            buffer.Append('[');
         }
 
         for (int i = 0; i < _contents.Count; i++)
@@ -223,7 +223,7 @@ internal class CharacterSetElement : Element
             buffer.Append(_contents[i]);
         }
 
-        buffer.Append("]");
+        buffer.Append(']');
 
         return buffer.ToString();
     }
