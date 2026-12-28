@@ -759,13 +759,13 @@ internal class PropertyDictionary
 
     public T GetValue<T>(string name)
     {
-        object? value = default(T);
-        if (_myProperties.TryGetValue(name, out value) == false)
+        if (_myProperties.TryGetValue(name, out object? value) == false)
         {
             Debug.Fail($"Unknown property '{name}'");
         }
 
-        return (T)value;
+        // Preserve null for reference and nullable types, and unbox other value types normally.
+        return (T?)value;
     }
 
     public void SetToDefault<T>(string name)
