@@ -186,7 +186,9 @@ public sealed class ExpressionContext
             try
             {
                 Node rootNode = DoParse(parser);
-                var topElement = (ExpressionElement)rootNode.Values[0];
+                // ExitExpression stores the first child element via AddValue, which skips null.
+                // The null literal is represented by a NullLiteralElement.
+                var topElement = (ExpressionElement)rootNode.Values[0]!;
                 return topElement;
             }
             finally
