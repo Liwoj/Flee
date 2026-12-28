@@ -86,8 +86,8 @@ public sealed class ExpressionContext
         _myProperties.SetValue("ParserOptions", new ExpressionParserOptions(this));
 
         _myProperties.SetValue("Options", new ExpressionOptions(this));
-        _myProperties.SetValue("Imports", new ExpressionImports());
-        Imports.SetContext(this);
+        _myProperties.SetValue("Imports", new ExpressionImports(this));
+        Imports.AttachImports();
         _myVariables = new VariableCollection(this);
 
         _myProperties.SetToDefault<bool>("NoClone");
@@ -139,8 +139,8 @@ public sealed class ExpressionContext
             context._myProperties.SetValue("CalculationEngine", null);
         }
 
-        context._myProperties.SetValue("Imports", context.Imports.Clone());
-        context.Imports.SetContext(context);
+        context._myProperties.SetValue("Imports", context.Imports.Clone(context));
+        context.Imports.AttachImports();
 
         if (cloneVariables == true)
         {

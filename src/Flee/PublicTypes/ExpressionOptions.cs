@@ -29,7 +29,7 @@ namespace Flee.PublicTypes;
 public sealed class ExpressionOptions
 {
     private readonly PropertyDictionary _myProperties;
-    private Type _myOwnerType;
+    private Type? _myOwnerType;
     private readonly ExpressionContext _myOwner;
     internal event EventHandler? CaseSensitiveChanged;
 
@@ -82,7 +82,7 @@ public sealed class ExpressionOptions
 
     internal bool IsOwnerType(Type? t)
     {
-        return _myOwnerType.IsAssignableFrom(t);
+        return OwnerType.IsAssignableFrom(t);
     }
 
     internal void SetOwnerType(Type ownerType)
@@ -273,7 +273,8 @@ public sealed class ExpressionOptions
         }
     }
 
-    internal Type OwnerType => _myOwnerType;
+    // SetupOptions and SimpleCalcEngine.ParseAndLink set the owner type before member resolution.
+    internal Type OwnerType => _myOwnerType!;
 
     internal bool IsGeneric
     {
