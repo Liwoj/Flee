@@ -152,7 +152,7 @@ internal class TokenStringDFA
                 {
                     buffer.Append(": ");
                     buffer.Append(state.Value);
-                    buffer.Append("\n");
+                    buffer.Append('\n');
                 }
 
                 state.Tree.PrintTo(buffer, " ");
@@ -245,7 +245,7 @@ internal class TransitionTree
             {
                 buffer.Append(": ");
                 buffer.Append(_state.Value);
-                buffer.Append("\n");
+                buffer.Append('\n');
             }
 
             _state.Tree.PrintTo(buffer, indent + " ");

@@ -396,7 +396,7 @@ internal abstract class Parser
         for (int i = 0; i < _patterns.Count; i++)
         {
             buffer.Append(ToString(_patterns[i]));
-            buffer.Append("\n");
+            buffer.Append('\n');
         }
 
         return buffer.ToString();
@@ -414,7 +414,7 @@ internal abstract class Parser
         buffer.Append(") ");
         for (i = 0; i < buffer.Length; i++)
         {
-            indent.Append(" ");
+            indent.Append(' ');
         }
 
         buffer.Append("= ");
@@ -427,7 +427,7 @@ internal abstract class Parser
             }
 
             buffer.Append(ToString(prod[i]));
-            buffer.Append("\n");
+            buffer.Append('\n');
         }
 
         for (i = 0; i < prod.Count; i++)
@@ -441,7 +441,7 @@ internal abstract class Parser
                 buffer.Append(i + 1);
                 buffer.Append(": ");
                 buffer.Append(set.ToString(_tokenizer));
-                buffer.Append("\n");
+                buffer.Append('\n');
             }
         }
 
@@ -456,7 +456,7 @@ internal abstract class Parser
         {
             if (i > 0)
             {
-                buffer.Append(" ");
+                buffer.Append(' ');
             }
 
             buffer.Append(ToString(alt[i]));
@@ -473,7 +473,7 @@ internal abstract class Parser
 
         if (min == 0 && max == 1)
         {
-            buffer.Append("[");
+            buffer.Append('[');
         }
 
         if (elem.IsToken())
@@ -487,23 +487,23 @@ internal abstract class Parser
 
         if (min == 0 && max == 1)
         {
-            buffer.Append("]");
+            buffer.Append(']');
         }
         else if (min == 0 && max == int.MaxValue)
         {
-            buffer.Append("*");
+            buffer.Append('*');
         }
         else if (min == 1 && max == int.MaxValue)
         {
-            buffer.Append("+");
+            buffer.Append('+');
         }
         else if (min != 1 || max != 1)
         {
-            buffer.Append("{");
+            buffer.Append('{');
             buffer.Append(min);
-            buffer.Append(",");
+            buffer.Append(',');
             buffer.Append(max);
-            buffer.Append("}");
+            buffer.Append('}');
         }
 
         return buffer.ToString();

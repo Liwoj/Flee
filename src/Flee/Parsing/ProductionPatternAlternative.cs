@@ -178,7 +178,7 @@ internal class ProductionPatternAlternative
         {
             if (i > 0)
             {
-                buffer.Append(" ");
+                buffer.Append(' ');
             }
 
             buffer.Append(_elements[i]);

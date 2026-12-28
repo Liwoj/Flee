@@ -408,7 +408,7 @@ internal class LookAheadSet
     {
         var buffer = new StringBuilder();
 
-        buffer.Append("{");
+        buffer.Append('{');
         for (int i = 0; i < _elements.Count; i++)
         {
             Sequence seq = _elements[i];
@@ -586,20 +586,20 @@ internal class LookAheadSet
             }
             else
             {
-                buffer.Append("[");
+                buffer.Append('[');
                 for (int i = 0; i < _tokens.Count; i++)
                 {
                     int id = _tokens[i];
                     string? str = tokenizer.GetPatternDescription(id);
                     if (i > 0)
                     {
-                        buffer.Append(" ");
+                        buffer.Append(' ');
                     }
 
                     buffer.Append(str);
                 }
 
-                buffer.Append("]");
+                buffer.Append(']');
             }
 
             if (_repeat)

@@ -74,9 +74,9 @@ internal sealed class TokenPattern
         switch (Type)
         {
             case PatternType.STRING:
-                buffer.Append("\"");
+                buffer.Append('"');
                 buffer.Append(Pattern);
-                buffer.Append("\"");
+                buffer.Append('"');
                 break;
             case PatternType.REGEXP:
                 buffer.Append("<<");
@@ -106,7 +106,7 @@ internal sealed class TokenPattern
 
         if (Type == PatternType.STRING)
         {
-            buffer.Append("\"");
+            buffer.Append('"');
             if (newline >= 0)
             {
                 if (newline > 0 && Pattern[newline - 1] == '\r')
@@ -122,13 +122,13 @@ internal sealed class TokenPattern
                 buffer.Append(Pattern);
             }
 
-            buffer.Append("\"");
+            buffer.Append('"');
         }
         else
         {
-            buffer.Append("<");
+            buffer.Append('<');
             buffer.Append(Name);
-            buffer.Append(">");
+            buffer.Append('>');
         }
 
         return buffer.ToString();

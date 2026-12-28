@@ -200,7 +200,7 @@ public class ParseException : Exception
                 case ErrorType.UNEXPECTED_CHAR:
                     buffer.Append("unexpected character '");
                     buffer.Append(_info);
-                    buffer.Append("'");
+                    buffer.Append('\'');
                     break;
                 case ErrorType.UNEXPECTED_TOKEN:
                     buffer.Append("unexpected token ");
