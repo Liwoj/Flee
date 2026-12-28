@@ -24,16 +24,22 @@ public class TokenNfaTests
         Connect(target, target);
         Connect(other, source);
         Connect(source, source);
+        Connect(source, target);
+        Connect(target, source);
         object epsilon = Create(ParsingType("NFAEpsilonTransition"), other);
         AddTransition(source, epsilon);
         object original = Edges(target, "Outgoing")[0];
         object incoming = Edges(other, "Outgoing")[0];
         object loop = Edges(source, "Outgoing")[0];
+        object forward = Edges(source, "Outgoing")[1];
+        object reverse = Edges(target, "Outgoing")[1];
 
         Merge(source, target);
 
-        Assert.That(Edges(target, "Incoming"), Is.EqualTo(new[] { original, incoming, loop }));
-        Assert.That(Edges(target, "Outgoing"), Is.EqualTo(new[] { original, loop, epsilon }));
+        Assert.That(Edges(target, "Incoming"), Is.EqualTo(new[] { original, forward, incoming, loop, reverse }));
+        Assert.That(Edges(target, "Outgoing"), Is.EqualTo(new[] { original, reverse, loop, forward, epsilon }));
+        Assert.That(Get(forward, "State"), Is.SameAs(target));
+        Assert.That(Get(reverse, "State"), Is.SameAs(target));
         Assert.That(Edges(other, "Incoming"), Is.EqualTo(new[] { epsilon }));
         Assert.That(Get(incoming, "State"), Is.SameAs(target));
         Assert.That(Get(loop, "State"), Is.SameAs(target));
@@ -52,6 +58,7 @@ public class TokenNfaTests
 
         Reject<ArgumentNullException>(() => Merge(source, null));
         Reject<ArgumentException>(() => Merge(target, target));
+        Reject<ArgumentException>(() => Merge(source, source));
         object pattern = Pattern(1, "a");
         Property(source, "Value").SetValue(source, pattern);
         Reject<InvalidOperationException>(() => Merge(source, target));
@@ -88,6 +95,8 @@ public class TokenNfaTests
         Reject<InvalidOperationException>(() => AddTransition(target, detached));
         Reject<InvalidOperationException>(() => AddTransition(source, Create(ParsingType("NFAEpsilonTransition"), target)));
         Reject<ArgumentNullException>(() => AddTransition(target, null));
+        Reject<ArgumentNullException>(() => Property(detached, "State").SetValue(detached, null));
+        Reject<InvalidOperationException>(() => Property(detached, "State").SetValue(detached, source));
 
         Assert.That(Call(target, "HasTransitions"), Is.False);
         Assert.That(Get(target, "EpsilonOut"), Is.False);
@@ -99,6 +108,9 @@ public class TokenNfaTests
     [TestCase("a*", "aaa")]
     [TestCase("(ab|c)*de", "de")]
     [TestCase("a?b+", "abbb")]
+    [TestCase("a*b*", "aaabb")]
+    [TestCase("(a+)+", "aaa")]
+    [TestCase("a*|b*", "bbb")]
     public void Tokenizer_AlternationAndRepetition_SelectLongestThenFirstMatch(string regex, string input)
     {
         object tokenizer = Create(ParsingType("Tokenizer"), new StringReader(input));
