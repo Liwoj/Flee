@@ -120,14 +120,25 @@ public class ExpressionCompilationTests
     }
 
     [TestCase(
-        "(Call(1, false) and ((Fail() > 0 or Call(2, true)) and (Call(3, false) or Call(4, true))))" +
-        " or (Call(5, false) or Call(6, true))",
-        true)]
+        "(Call(1, false) and ((Fail() > 0 or Call(2, true)) and (Call(3, false) or Call(4, true))))"
+        + " or (Call(5, false) or Call(6, true))",
+        true, 1, 5, 6)]
     [TestCase(
-        "(Call(1, true) or ((Fail() > 0 and Call(2, false)) or (Call(3, true) and Call(4, false))))" +
-        " and (Call(5, true) and Call(6, false))",
-        false)]
-    public void LogicalOperators_NestedShortCircuit_EvaluateOnlyRequiredOperandsInOrder(string formula, bool expected)
+        "(Call(1, true) or ((Fail() > 0 and Call(2, false)) or (Call(3, true) and Call(4, false))))"
+        + " and (Call(5, true) and Call(6, false))",
+        false, 1, 5, 6)]
+    [TestCase(
+        "(Call(1, true) and ((Call(2, true) or Fail() > 0) and (Call(3, false) or Call(4, true))))"
+        + " or (Call(5, false) or Call(6, true))",
+        true, 1, 2, 3, 4)]
+    [TestCase(
+        "(Call(1, false) or ((Call(2, false) and Fail() > 0) or (Call(3, true) and Call(4, false))))"
+        + " and (Call(5, true) and Call(6, false))",
+        false, 1, 2, 3, 4)]
+    public void LogicalOperators_NestedShortCircuit_EvaluateOnlyRequiredOperandsInOrder(
+        string formula,
+        bool expected,
+        params int[] expectedCalls)
     {
         var owner = new ShortCircuitOwner();
         var context = new ExpressionContext(owner);
@@ -136,7 +147,7 @@ public class ExpressionCompilationTests
         bool result = context.CompileGeneric<bool>(formula).Evaluate();
 
         Assert.That(result, Is.EqualTo(expected));
-        Assert.That(owner.Calls, Is.EqualTo(new[] { 1, 5, 6 }));
+        Assert.That(owner.Calls, Is.EqualTo(expectedCalls));
     }
 
     [Test]
