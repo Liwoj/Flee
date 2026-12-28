@@ -101,18 +101,13 @@ public sealed class ExpressionCompileException : Exception
     {
         get
         {
-            if (_myReason == CompileExceptionReason.SyntaxError)
+            // Deserialization can restore SyntaxError without an inner exception.
+            if (_myReason == CompileExceptionReason.SyntaxError && InnerException is Exception innerEx)
             {
-                // Deserialization can restore SyntaxError without an inner exception.
-                Exception? innerEx = InnerException;
-                string msg =
-                    $"{Utility.GetCompileErrorMessage(CompileErrorResourceKeys.SyntaxError)}: {innerEx.Message}";
-                return msg;
+                return $"{Utility.GetCompileErrorMessage(CompileErrorResourceKeys.SyntaxError)}: {innerEx.Message}";
             }
-            else
-            {
-                return base.Message;
-            }
+
+            return base.Message;
         }
     }
 
