@@ -278,7 +278,7 @@ internal class Utility
 
         // Look on the source type and its ancestors
         Type? current = sourceType;
-        var members = new MemberInfo[0];
+        MemberInfo[] members;
         do
         {
             members = current.FindMembers(

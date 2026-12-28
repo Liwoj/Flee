@@ -149,7 +149,7 @@ public class CalculationEngine
 
     private ExpressionResultPair[] GetRootTails(string[] roots)
     {
-        Utility.AssertNotNull(roots, "roots");
+        Utility.AssertNotNull(roots, nameof(roots));
 
         // No roots supplied so get everything
         if (roots.Length == 0)
@@ -258,9 +258,9 @@ public class CalculationEngine
     /// </exception>
     public void Add(string atomName, string expression, ExpressionContext context)
     {
-        Utility.AssertNotNull(atomName, "atomName");
-        Utility.AssertNotNull(expression, "expression");
-        Utility.AssertNotNull(context, "context");
+        Utility.AssertNotNull(atomName, nameof(atomName));
+        Utility.AssertNotNull(expression, nameof(expression));
+        Utility.AssertNotNull(context, nameof(context));
 
         AddTemporaryHead(atomName);
 
@@ -322,7 +322,7 @@ public class CalculationEngine
     /// <exception cref="BatchLoadCompileException">An expression failed to compile. Inspect the inner exception for details.</exception>
     public void BatchLoad(BatchLoader loader)
     {
-        Utility.AssertNotNull(loader, "loader");
+        Utility.AssertNotNull(loader, nameof(loader));
 
         BatchLoadInfo[] infos = loader.GetBachInfos();
         Clear();
@@ -438,7 +438,7 @@ public class CalculationEngine
     /// <returns>True if the name is registered.</returns>
     public bool Contains(string name)
     {
-        Utility.AssertNotNull(name, "name");
+        Utility.AssertNotNull(name, nameof(name));
         return _myNameNodeMap.ContainsKey(name);
     }
 

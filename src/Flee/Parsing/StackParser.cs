@@ -294,7 +294,6 @@ internal class StackParser : Parser
                     state.tokenindex = i + 1;
                     // return to start processing the new pattern at this state
                     return GetPreparedPattern(elem.Id);
-                    ;
                 }
             }
             else

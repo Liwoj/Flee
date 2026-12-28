@@ -168,7 +168,7 @@ public sealed class ExpressionImports
     /// <exception cref="ArgumentException">The type is inaccessible to this context.</exception>
     public void AddType(Type t, string ns)
     {
-        Utility.AssertNotNull(t, "t");
+        Utility.AssertNotNull(t, nameof(t));
         Utility.AssertNotNull(ns, "namespace");
 
         MyContext.AssertTypeIsAccessible(t);
@@ -196,8 +196,8 @@ public sealed class ExpressionImports
     /// <exception cref="AmbiguousMatchException">Multiple methods match. Use <see cref="AddMethod(MethodInfo, string)"/> to select an overload.</exception>
     public void AddMethod(string methodName, Type t, string ns)
     {
-        Utility.AssertNotNull(methodName, "methodName");
-        Utility.AssertNotNull(t, "t");
+        Utility.AssertNotNull(methodName, nameof(methodName));
+        Utility.AssertNotNull(t, nameof(t));
         Utility.AssertNotNull(ns, "namespace");
 
         MethodInfo? mi = t.GetMethod(methodName, BindingFlags.Public | BindingFlags.Static | BindingFlags.IgnoreCase);
@@ -220,7 +220,7 @@ public sealed class ExpressionImports
     /// <exception cref="ArgumentException">The method is not public and static or lacks an accessible reflected type.</exception>
     public void AddMethod(MethodInfo mi, string ns)
     {
-        Utility.AssertNotNull(mi, "mi");
+        Utility.AssertNotNull(mi, nameof(mi));
         Utility.AssertNotNull(ns, "namespace");
 
         MethodImport.ValidateMethod(mi, MyContext);

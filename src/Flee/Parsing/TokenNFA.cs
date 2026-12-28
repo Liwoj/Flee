@@ -432,7 +432,7 @@ internal class NFACharRangeTransition : NFATransition
     protected bool Inverse;
     protected bool IgnoreCase;
 
-    private object[] _contents = new object[0];
+    private object[] _contents = Array.Empty<object>();
 
     public NFACharRangeTransition(
         bool inverse,

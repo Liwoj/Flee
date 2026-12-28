@@ -52,9 +52,9 @@ public sealed class BatchLoader
     /// <exception cref="ExpressionCompileException">The expression could not be parsed.</exception>
     public void Add(string atomName, string expression, ExpressionContext context)
     {
-        Utility.AssertNotNull(atomName, "atomName");
-        Utility.AssertNotNull(expression, "expression");
-        Utility.AssertNotNull(context, "context");
+        Utility.AssertNotNull(atomName, nameof(atomName));
+        Utility.AssertNotNull(expression, nameof(expression));
+        Utility.AssertNotNull(context, nameof(context));
 
         if (_myNameInfoMap.ContainsKey(atomName))
         {

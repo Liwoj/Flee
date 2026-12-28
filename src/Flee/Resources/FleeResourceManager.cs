@@ -25,9 +25,9 @@ namespace Flee.Resources;
 
 internal class FleeResourceManager
 {
-    private Dictionary<string, ResourceManager> MyResourceManagers;
+    private readonly Dictionary<string, ResourceManager> MyResourceManagers;
 
-    private static FleeResourceManager OurInstance = new FleeResourceManager();
+    private static readonly FleeResourceManager OurInstance = new FleeResourceManager();
 
     private FleeResourceManager()
     {

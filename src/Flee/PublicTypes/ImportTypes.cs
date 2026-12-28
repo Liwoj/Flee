@@ -196,7 +196,7 @@ public sealed class TypeImport : ImportBase
 
     internal TypeImport(Type t, BindingFlags flags, bool useTypeNameAsNamespace)
     {
-        Utility.AssertNotNull(t, "t");
+        Utility.AssertNotNull(t, nameof(t));
         _myType = t;
         _myBindFlags = flags;
         _myUseTypeNameAsNamespace = useTypeNameAsNamespace;
@@ -297,7 +297,7 @@ public sealed class MethodImport : ImportBase
     /// <param name="importMethod">The public static method to expose.</param>
     public MethodImport(MethodInfo importMethod)
     {
-        Utility.AssertNotNull(importMethod, "importMethod");
+        Utility.AssertNotNull(importMethod, nameof(importMethod));
         _myMethod = importMethod;
     }
 
@@ -371,7 +371,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
     /// <exception cref="ArgumentException">The name is empty.</exception>
     public NamespaceImport(string importNamespace)
     {
-        Utility.AssertNotNull(importNamespace, "importNamespace");
+        Utility.AssertNotNull(importNamespace, nameof(importNamespace));
         if (importNamespace.Length == 0)
         {
             string msg = Utility.GetGeneralErrorMessage(GeneralErrorResourceKeys.InvalidNamespaceName);
@@ -508,7 +508,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
     /// </exception>
     public void Add(ImportBase item)
     {
-        Utility.AssertNotNull(item, "item");
+        Utility.AssertNotNull(item, nameof(item));
 
         if ((Context != null))
         {
