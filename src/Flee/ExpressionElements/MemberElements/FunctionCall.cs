@@ -31,7 +31,7 @@ using Flee.Resources;
 namespace Flee.ExpressionElements.MemberElements;
 
 /// <summary>Represents a function call in an expression.</summary>
-internal class FunctionCallElement : MemberElement
+internal class FunctionCallElement : NamedMemberElement
 {
     private readonly ArgumentList _myArguments;
     private readonly ICollection<MethodInfo>? _myMethods;
@@ -43,14 +43,14 @@ internal class FunctionCallElement : MemberElement
     private CustomMethodInfo BoundMethod => _myTargetMethodInfo!;
 
     public FunctionCallElement(string name, ArgumentList arguments)
+        : base(name)
     {
-        MyName = name;
         _myArguments = arguments;
     }
 
     internal FunctionCallElement(string name, ICollection<MethodInfo> methods, ArgumentList arguments)
+        : base(name)
     {
-        MyName = name;
         _myArguments = arguments;
         _myMethods = methods;
     }
@@ -81,7 +81,7 @@ internal class FunctionCallElement : MemberElement
         // No methods with this name exist; try to bind to an on-demand function
         if (MyPrevious == null && MyImport == null)
         {
-            _myOnDemandFunctionReturnType = MyContext.Variables.ResolveOnDemandFunction(MyName, argTypes);
+            _myOnDemandFunctionReturnType = MyContext.Variables.ResolveOnDemandFunction(MemberName, argTypes);
         }
 
         if (_myOnDemandFunctionReturnType == null)
@@ -98,7 +98,7 @@ internal class FunctionCallElement : MemberElement
             base.ThrowCompileException(
                 CompileErrorResourceKeys.UndefinedFunction,
                 CompileExceptionReason.UndefinedName,
-                MyName,
+                MemberName,
                 _myArguments);
         }
         else
@@ -106,7 +106,7 @@ internal class FunctionCallElement : MemberElement
             base.ThrowCompileException(
                 CompileErrorResourceKeys.UndefinedFunctionOnType,
                 CompileExceptionReason.UndefinedName,
-                MyName,
+                MemberName,
                 _myArguments,
                 previous.TargetType.Name);
         }
@@ -119,7 +119,7 @@ internal class FunctionCallElement : MemberElement
             base.ThrowCompileException(
                 CompileErrorResourceKeys.NoAccessibleMatches,
                 CompileExceptionReason.AccessDenied,
-                MyName,
+                MemberName,
                 _myArguments);
         }
         else
@@ -127,7 +127,7 @@ internal class FunctionCallElement : MemberElement
             base.ThrowCompileException(
                 CompileErrorResourceKeys.NoAccessibleMatchesOnType,
                 CompileExceptionReason.AccessDenied,
-                MyName,
+                MemberName,
                 _myArguments,
                 previous.TargetType.Name);
         }
@@ -138,7 +138,7 @@ internal class FunctionCallElement : MemberElement
         base.ThrowCompileException(
             CompileErrorResourceKeys.AmbiguousCallOfFunction,
             CompileExceptionReason.AmbiguousMatch,
-            MyName,
+            MemberName,
             _myArguments);
     }
 
@@ -222,7 +222,7 @@ internal class FunctionCallElement : MemberElement
         }
 
         // When invoked through an instance receiver (previous != null), static methods on the
-        // receiver type are not applicable and would later fail MemberElement.Validate().
+        // receiver type are not applicable and would later fail NamedMemberElement.Validate().
         // Filter them out whenever at least one instance or extension candidate is available,
         // while leaving static-only matches intact so Validate() preserves its diagnostic.
         if (previous != null)
@@ -305,7 +305,7 @@ internal class FunctionCallElement : MemberElement
             base.ThrowCompileException(
                 CompileErrorResourceKeys.FunctionHasNoReturnValue,
                 CompileExceptionReason.FunctionHasNoReturnValue,
-                MyName);
+                MemberName);
         }
     }
 
@@ -342,7 +342,7 @@ internal class FunctionCallElement : MemberElement
         // Load the variable collection
         EmitLoadVariables(ilg);
         // Load the function name
-        ilg.Emit(OpCodes.Ldstr, MyName);
+        ilg.Emit(OpCodes.Ldstr, MemberName);
         // Load the arguments array
         EmitElementArrayLoad(
             elements,

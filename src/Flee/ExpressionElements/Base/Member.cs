@@ -31,7 +31,6 @@ namespace Flee.ExpressionElements.Base;
 
 internal abstract class MemberElement : ExpressionElement
 {
-    protected string MyName;
     protected MemberElement? MyPrevious;
     protected MemberElement? MyNext;
 
@@ -77,25 +76,6 @@ internal abstract class MemberElement : ExpressionElement
 
     protected virtual void Validate()
     {
-        if (MyPrevious == null)
-        {
-            return;
-        }
-
-        if (IsStatic == true && SupportsStatic == false && IsExtensionMethod == false)
-        {
-            base.ThrowCompileException(
-                CompileErrorResourceKeys.StaticMemberCannotBeAccessedWithInstanceReference,
-                CompileExceptionReason.TypeMismatch,
-                MyName);
-        }
-        else if (IsStatic == false && SupportsInstance == false)
-        {
-            base.ThrowCompileException(
-                CompileErrorResourceKeys.ReferenceToNonSharedMemberRequiresObjectReference,
-                CompileExceptionReason.TypeMismatch,
-                MyName);
-        }
     }
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
@@ -337,132 +317,6 @@ internal abstract class MemberElement : ExpressionElement
         }
     }
 
-    protected MemberInfo[] GetMembers(MemberTypes targets)
-    {
-        if (MyPrevious == null)
-        {
-            // Do we have a namespace?
-            if (MyImport == null)
-            {
-                // Get all members in the default namespace
-                return GetDefaultNamespaceMembers(MyName, targets);
-            }
-            else
-            {
-                return MyImport.FindMembers(MyName, targets);
-            }
-        }
-        else
-        {
-            // We are not the first element; find all members with our name on the type of the previous member
-            MemberInfo[] foundMembers = FindTypeMembers(MyPrevious.TargetType, targets);
-            if ((targets & MemberTypes.Method) == 0)
-            {
-                return foundMembers;
-            }
-
-            MemberInfo[] importedMethods = MyContext.Imports.RootImport.FindMembers(MyName, MemberTypes.Method);
-            if (importedMethods.Length == 0)
-            {
-                return foundMembers;
-            }
-
-            List<MemberInfo>? extensionMethods = null;
-            foreach (MemberInfo member in importedMethods)
-            {
-                if (member is MethodInfo mi &&
-                    mi.IsStatic &&
-                    mi.IsDefined(typeof(ExtensionAttribute), false) &&
-                    Array.IndexOf(foundMembers, member) < 0)
-                {
-                    extensionMethods ??= new List<MemberInfo>();
-                    extensionMethods.Add(member);
-                }
-            }
-
-            if (extensionMethods == null)
-            {
-                return foundMembers;
-            }
-
-            if (foundMembers.Length == 0)
-            {
-                return extensionMethods.ToArray();
-            }
-
-            var allMembers = new MemberInfo[foundMembers.Length + extensionMethods.Count];
-            foundMembers.CopyTo(allMembers, 0);
-            extensionMethods.CopyTo(allMembers, foundMembers.Length);
-            return allMembers;
-        }
-    }
-
-    private MemberInfo[] FindTypeMembers(Type targetType, MemberTypes targets)
-    {
-        if (targetType.IsInterface == false)
-        {
-            return targetType.FindMembers(
-                targets,
-                BindFlags,
-                MyOptions.MemberFilter,
-                MyName);
-        }
-
-        var members = new List<MemberInfo>();
-        AddUniqueMembers(
-            members,
-            targetType.FindMembers(
-                targets,
-                BindFlags,
-                MyOptions.MemberFilter,
-                MyName));
-
-        foreach (Type baseInterface in targetType.GetInterfaces())
-        {
-            AddUniqueMembers(
-                members,
-                baseInterface.FindMembers(
-                    targets,
-                    BindFlags,
-                    MyOptions.MemberFilter,
-                    MyName));
-        }
-
-        AddUniqueMembers(
-            members,
-            typeof(object).FindMembers(
-                targets,
-                BindingFlags.Public | BindingFlags.Instance,
-                MyOptions.MemberFilter,
-                MyName));
-
-        if (members.Count > 1)
-        {
-            var filtered = new List<MemberInfo>(members.Count);
-            foreach (MemberInfo candidate in members)
-            {
-                bool hidden = false;
-                foreach (MemberInfo other in members)
-                {
-                    if (IsHiddenByInterfaceMember(candidate, other))
-                    {
-                        hidden = true;
-                        break;
-                    }
-                }
-
-                if (!hidden)
-                {
-                    filtered.Add(candidate);
-                }
-            }
-
-            return filtered.ToArray();
-        }
-
-        return members.ToArray();
-    }
-
     internal static bool IsHiddenByInterfaceMember(MemberInfo member, MemberInfo other)
     {
         if (object.ReferenceEquals(member, other) || member.DeclaringType == null || other.DeclaringType == null)
@@ -532,6 +386,175 @@ internal abstract class MemberElement : ExpressionElement
         return true;
     }
 
+    protected bool NextRequiresAddress => MyNext != null && MyNext.RequiresAddress;
+
+    protected virtual bool RequiresAddress => false;
+
+    public System.Type TargetType => ResultType;
+}
+
+internal abstract class NamedMemberElement : MemberElement
+{
+    protected NamedMemberElement(string name)
+    {
+        MemberName = name;
+    }
+
+    public string MemberName { get; }
+
+    protected virtual bool SupportsInstance => true;
+
+    protected virtual bool SupportsStatic => false;
+
+    protected override void Validate()
+    {
+        if (MyPrevious == null)
+        {
+            return;
+        }
+
+        if (IsStatic == true && SupportsStatic == false && IsExtensionMethod == false)
+        {
+            base.ThrowCompileException(
+                CompileErrorResourceKeys.StaticMemberCannotBeAccessedWithInstanceReference,
+                CompileExceptionReason.TypeMismatch,
+                MemberName);
+        }
+        else if (IsStatic == false && SupportsInstance == false)
+        {
+            base.ThrowCompileException(
+                CompileErrorResourceKeys.ReferenceToNonSharedMemberRequiresObjectReference,
+                CompileExceptionReason.TypeMismatch,
+                MemberName);
+        }
+    }
+
+    protected MemberInfo[] GetMembers(MemberTypes targets)
+    {
+        if (MyPrevious == null)
+        {
+            // Do we have a namespace?
+            if (MyImport == null)
+            {
+                // Get all members in the default namespace
+                return GetDefaultNamespaceMembers(MemberName, targets);
+            }
+            else
+            {
+                return MyImport.FindMembers(MemberName, targets);
+            }
+        }
+        else
+        {
+            // We are not the first element; find all members with our name on the type of the previous member
+            MemberInfo[] foundMembers = FindTypeMembers(MyPrevious.TargetType, targets);
+            if ((targets & MemberTypes.Method) == 0)
+            {
+                return foundMembers;
+            }
+
+            MemberInfo[] importedMethods = MyContext.Imports.RootImport.FindMembers(MemberName, MemberTypes.Method);
+            if (importedMethods.Length == 0)
+            {
+                return foundMembers;
+            }
+
+            List<MemberInfo>? extensionMethods = null;
+            foreach (MemberInfo member in importedMethods)
+            {
+                if (member is MethodInfo mi &&
+                    mi.IsStatic &&
+                    mi.IsDefined(typeof(ExtensionAttribute), false) &&
+                    Array.IndexOf(foundMembers, member) < 0)
+                {
+                    extensionMethods ??= new List<MemberInfo>();
+                    extensionMethods.Add(member);
+                }
+            }
+
+            if (extensionMethods == null)
+            {
+                return foundMembers;
+            }
+
+            if (foundMembers.Length == 0)
+            {
+                return extensionMethods.ToArray();
+            }
+
+            var allMembers = new MemberInfo[foundMembers.Length + extensionMethods.Count];
+            foundMembers.CopyTo(allMembers, 0);
+            extensionMethods.CopyTo(allMembers, foundMembers.Length);
+            return allMembers;
+        }
+    }
+
+    private MemberInfo[] FindTypeMembers(Type targetType, MemberTypes targets)
+    {
+        if (targetType.IsInterface == false)
+        {
+            return targetType.FindMembers(
+                targets,
+                BindFlags,
+                MyOptions.MemberFilter,
+                MemberName);
+        }
+
+        var members = new List<MemberInfo>();
+        AddUniqueMembers(
+            members,
+            targetType.FindMembers(
+                targets,
+                BindFlags,
+                MyOptions.MemberFilter,
+                MemberName));
+
+        foreach (Type baseInterface in targetType.GetInterfaces())
+        {
+            AddUniqueMembers(
+                members,
+                baseInterface.FindMembers(
+                    targets,
+                    BindFlags,
+                    MyOptions.MemberFilter,
+                    MemberName));
+        }
+
+        AddUniqueMembers(
+            members,
+            typeof(object).FindMembers(
+                targets,
+                BindingFlags.Public | BindingFlags.Instance,
+                MyOptions.MemberFilter,
+                MemberName));
+
+        if (members.Count > 1)
+        {
+            var filtered = new List<MemberInfo>(members.Count);
+            foreach (MemberInfo candidate in members)
+            {
+                bool hidden = false;
+                foreach (MemberInfo other in members)
+                {
+                    if (IsHiddenByInterfaceMember(candidate, other))
+                    {
+                        hidden = true;
+                        break;
+                    }
+                }
+
+                if (!hidden)
+                {
+                    filtered.Add(candidate);
+                }
+            }
+
+            return filtered.ToArray();
+        }
+
+        return members.ToArray();
+    }
+
     private static void AddUniqueMembers(List<MemberInfo> dest, MemberInfo[] candidates)
     {
         foreach (MemberInfo member in candidates)
@@ -572,16 +595,4 @@ internal abstract class MemberElement : ExpressionElement
         importedMembers.CopyTo(allMembers, members.Length);
         return allMembers;
     }
-
-    public string MemberName => MyName;
-
-    protected bool NextRequiresAddress => MyNext != null && MyNext.RequiresAddress;
-
-    protected virtual bool RequiresAddress => false;
-
-    protected virtual bool SupportsInstance => true;
-
-    protected virtual bool SupportsStatic => false;
-
-    public System.Type TargetType => ResultType;
 }
