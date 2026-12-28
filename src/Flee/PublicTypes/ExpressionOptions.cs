@@ -103,7 +103,7 @@ public sealed class ExpressionOptions
         get { return _myProperties.GetValue<Type?>("ResultType"); }
         set
         {
-            Utility.AssertNotNull(value, "value");
+            Utility.AssertNotNull(value, nameof(value));
             _myProperties.SetValue("ResultType", value);
         }
     }

@@ -258,7 +258,7 @@ internal class Tokenizer
 /// <summary>Groups token patterns handled by a single matching strategy.</summary>
 internal abstract class TokenMatcher
 {
-    protected TokenPattern[] Patterns = new TokenPattern[0];
+    protected TokenPattern[] Patterns = Array.Empty<TokenPattern>();
 
     protected bool IgnoreCase = false;
 
@@ -358,7 +358,7 @@ internal class NFAMatcher : TokenMatcher
 /// </summary>
 internal class RegExpMatcher : TokenMatcher
 {
-    private REHandler[] _regExps = new REHandler[0];
+    private REHandler[] _regExps = Array.Empty<REHandler>();
 
     public RegExpMatcher(bool ignoreCase)
         : base(ignoreCase)

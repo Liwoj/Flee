@@ -168,7 +168,7 @@ public sealed class VariableCollection : IDictionary<string, object>
 
     internal void DefineVariableInternal(string name, Type variableType, object? variableValue)
     {
-        Utility.AssertNotNull(variableType, "variableType");
+        Utility.AssertNotNull(variableType, nameof(variableType));
 
         if (_myVariables.ContainsKey(name) == true)
         {
@@ -498,7 +498,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <exception cref="ArgumentException">The name is already defined or the value type is inaccessible.</exception>
     public void Add(string name, object value)
     {
-        Utility.AssertNotNull(value, "value");
+        Utility.AssertNotNull(value, nameof(value));
         DefineVariableInternal(name, value.GetType(), value);
     }
 

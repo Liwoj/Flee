@@ -206,7 +206,7 @@ public class SimpleCalcEngine
         get { return _myContext; }
         set
         {
-            Utility.AssertNotNull(value, "value");
+            Utility.AssertNotNull(value, nameof(value));
             _myContext = value;
         }
     }
