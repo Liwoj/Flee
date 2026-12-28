@@ -339,12 +339,13 @@ public class ParserBoundaryTests
         Assembly assembly = typeof(ExpressionContext).Assembly;
         Type stateType = assembly.GetType("Flee.Parsing.NFAState", throwOnError: true)!;
         MethodInfo addOut = stateType.GetMethod("AddOut", new[] { typeof(char), typeof(bool), stateType })!;
-        FieldInfo outgoingField = stateType.GetField("Outgoing", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)!;
+        PropertyInfo outgoing = stateType.GetProperty("Outgoing", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new MissingMemberException(stateType.FullName, "Outgoing");
 
         object digitState = Activator.CreateInstance(stateType)!;
         object target = Activator.CreateInstance(stateType)!;
         addOut.Invoke(digitState, new object[] { '0', true, target });
-        var digitTransitions = (Array)outgoingField.GetValue(digitState)!;
+        var digitTransitions = (Array)outgoing.GetValue(digitState)!;
 
         object nullTargetState = Activator.CreateInstance(stateType)!;
         object firstTarget = addOut.Invoke(nullTargetState, new object?[] { '0', true, null })!;
@@ -352,7 +353,7 @@ public class ParserBoundaryTests
 
         object letterState = Activator.CreateInstance(stateType)!;
         addOut.Invoke(letterState, new object[] { 'a', true, target });
-        var letterTransitions = (Array)outgoingField.GetValue(letterState)!;
+        var letterTransitions = (Array)outgoing.GetValue(letterState)!;
 
         using (Assert.EnterMultipleScope())
         {

@@ -49,13 +49,14 @@ internal class TokenNFA
         var parser = new TokenRegExpParser(pattern, ignoreCase);
         string debug = "DFA regexp; " + parser.GetDebugInfo();
 
+        NFATransition[] outgoing = parser.Start.Outgoing;
         bool isAscii = parser.Start.IsAsciiOutgoing();
         for (int i = 0; isAscii && i < 128; i++)
         {
             bool match = false;
-            for (int j = 0; j < parser.Start.Outgoing.Length; j++)
+            for (int j = 0; j < outgoing.Length; j++)
             {
-                if (parser.Start.Outgoing[j].Match((char)i))
+                if (outgoing[j].Match((char)i))
                 {
                     if (match)
                     {
@@ -82,11 +83,11 @@ internal class TokenNFA
         {
             for (int i = 0; isAscii && i < 128; i++)
             {
-                for (int j = 0; j < parser.Start.Outgoing.Length; j++)
+                for (int j = 0; j < outgoing.Length; j++)
                 {
-                    if (parser.Start.Outgoing[j].Match((char)i))
+                    if (outgoing[j].Match((char)i))
                     {
-                        _initialChar[i] = parser.Start.Outgoing[j].State;
+                        _initialChar[i] = outgoing[j].State;
                     }
                 }
             }
@@ -144,9 +145,9 @@ internal class TokenNFA
             }
 
             state = _queue.RemoveFirst()!; // The loop only runs while the queue is non-empty.
-            if (state.Value != null)
+            if (state.Value is TokenPattern pattern)
             {
-                match.Update(pos, state.Value);
+                match.Update(pos, pattern);
             }
 
             if (peekChar >= 0)
@@ -160,10 +161,39 @@ internal class TokenNFA
 /// <summary>Represents a point in the automaton. A token pattern on the state indicates acceptance.</summary>
 internal class NFAState
 {
-    internal TokenPattern? Value = null;
-    internal NFATransition[] Incoming = new NFATransition[0];
-    internal NFATransition[] Outgoing = new NFATransition[0];
-    internal bool EpsilonOut = false;
+    private NFATransition[]? _incoming = [];
+    private NFATransition[]? _outgoing = [];
+
+    internal NFATransition[] Incoming => _incoming ?? throw Consumed();
+
+    internal NFATransition[] Outgoing => _outgoing ?? throw Consumed();
+
+    internal TokenPattern? Value
+    {
+        get
+        {
+            EnsureActive();
+
+            return field;
+        }
+        set
+        {
+            EnsureActive();
+            field = value;
+        }
+    }
+
+    private bool EpsilonOut { get; set; }
+
+    private static InvalidOperationException Consumed() => new("The NFA state has already been merged.");
+
+    internal void EnsureActive()
+    {
+        if (_outgoing is null)
+        {
+            throw Consumed();
+        }
+    }
 
     public bool HasTransitions()
     {
@@ -172,9 +202,9 @@ internal class NFAState
 
     public bool IsAsciiOutgoing()
     {
-        for (int i = 0; i < Outgoing.Length; i++)
+        foreach (NFATransition trans in Outgoing)
         {
-            if (!Outgoing[i].IsAscii())
+            if (!trans.IsAscii())
             {
                 return false;
             }
@@ -183,21 +213,11 @@ internal class NFAState
         return true;
     }
 
-    public void AddIn(NFATransition trans)
-    {
-        Array.Resize(ref Incoming, Incoming.Length + 1);
-        Incoming[Incoming.Length - 1] = trans;
-    }
-
     public NFAState AddOut(char ch, bool ignoreCase, NFAState? state)
     {
+        state ??= new NFAState();
         if (ignoreCase)
         {
-            if (state == null)
-            {
-                state = new NFAState();
-            }
-
             char lower = char.ToLowerInvariant(ch);
             char upper = char.ToUpperInvariant(ch);
             AddOut(new NFACharTransition(lower, state));
@@ -208,55 +228,87 @@ internal class NFAState
 
             return state;
         }
-        else
-        {
-            if (state == null)
-            {
-                state = new NFAState();
-            }
 
-            return AddOut(new NFACharTransition(ch, state));
-        }
+        return AddOut(new NFACharTransition(ch, state));
     }
 
     public NFAState AddOut(NFATransition trans)
     {
-        Array.Resize(ref Outgoing, Outgoing.Length + 1);
-        Outgoing[Outgoing.Length - 1] = trans;
+        if (trans is null)
+        {
+            throw new ArgumentNullException(nameof(trans));
+        }
+
+        // Register both ends here. Constructing a transition must not mutate its target.
+        EnsureActive();
+        NFAState target = trans.State;
+        target.AddIn(trans);
+        AppendOutgoing(trans);
+
+        return target;
+    }
+
+    private void AddIn(NFATransition trans)
+    {
+        int index = Incoming.Length;
+        Array.Resize(ref _incoming, index + 1);
+        _incoming[index] = trans;
+    }
+
+    private void AppendOutgoing(NFATransition trans)
+    {
+        int index = Outgoing.Length;
+        Array.Resize(ref _outgoing, index + 1);
+        _outgoing[index] = trans;
         if (trans is NFAEpsilonTransition)
         {
             EpsilonOut = true;
         }
-
-        return trans.State;
     }
 
     /// <summary>
-    /// Redirects incoming edges and transfers outgoing edges to the target. The original state must no longer
-    /// be traversed.
+    /// Transfers edges to the target, consuming this state. Only identity comparisons remain valid.
     /// </summary>
     public void MergeInto(NFAState state)
     {
-        for (int i = 0; i < Incoming.Length; i++)
+        if (state is null)
         {
-            state.AddIn(Incoming[i]);
-            Incoming[i].State = state;
+            throw new ArgumentNullException(nameof(state));
         }
 
-        Incoming = null;
-        for (int i = 0; i < Outgoing.Length; i++)
+        NFATransition[] incoming = Incoming;
+        NFATransition[] outgoing = Outgoing;
+        state.EnsureActive();
+        if (state == this)
         {
-            state.AddOut(Outgoing[i]);
+            throw new ArgumentException("Cannot merge a state into itself.", nameof(state));
         }
 
-        Outgoing = null;
+        if (Value is not null)
+        {
+            throw new InvalidOperationException("Cannot merge an accepting state into another state.");
+        }
+
+        // Redirect self-loops first. Outgoing edges are already registered at their destinations.
+        foreach (NFATransition transition in incoming)
+        {
+            state.AddIn(transition);
+            transition.State = state;
+        }
+
+        foreach (NFATransition transition in outgoing)
+        {
+            state.AppendOutgoing(transition);
+        }
+
+        _incoming = null;
+        _outgoing = null;
     }
 
     public void MatchTransitions(char ch, NFAStateQueue queue, bool initial)
     {
-        for (int i = 0; i < Outgoing.Length; i++)
+        foreach (NFATransition trans in Outgoing)
         {
-            NFATransition trans = Outgoing[i];
             NFAState target = trans.State;
             if (initial && trans is NFAEpsilonTransition)
             {
@@ -276,9 +328,8 @@ internal class NFAState
     /// <summary>Queues states reachable through epsilon transitions without advancing the input.</summary>
     public void MatchEmpty(NFAStateQueue queue)
     {
-        for (int i = 0; i < Outgoing.Length; i++)
+        foreach (NFATransition trans in Outgoing)
         {
-            NFATransition trans = Outgoing[i];
             if (trans is NFAEpsilonTransition)
             {
                 NFAState target = trans.State;
@@ -295,12 +346,24 @@ internal class NFAState
 /// <summary>Links to a target state and defines the character test for traversing the edge.</summary>
 internal abstract class NFATransition
 {
-    internal NFAState State;
-
     protected NFATransition(NFAState state)
     {
         State = state;
-        State.AddIn(this);
+    }
+
+    internal NFAState State
+    {
+        get;
+        set
+        {
+            if (value is null)
+            {
+                throw new ArgumentNullException(nameof(value));
+            }
+
+            value.EnsureActive();
+            field = value;
+        }
     }
 
     public abstract bool IsAscii();
