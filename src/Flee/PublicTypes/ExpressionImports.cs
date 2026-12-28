@@ -46,10 +46,11 @@ public sealed class ExpressionImports
     private NamespaceImport MyRootImport;
     private TypeImport? MyOwnerImport;
 
-    private ExpressionContext MyContext;
+    private readonly ExpressionContext MyContext;
 
-    internal ExpressionImports()
+    internal ExpressionImports(ExpressionContext context)
     {
+        MyContext = context;
         MyRootImport = new NamespaceImport("true");
     }
 
@@ -78,16 +79,15 @@ public sealed class ExpressionImports
         return map;
     }
 
-    internal void SetContext(ExpressionContext context)
+    internal void AttachImports()
     {
-        MyContext = context;
-        MyRootImport.SetContext(context);
-        MyOwnerImport?.SetContext(context);
+        MyRootImport.SetContext(MyContext);
+        MyOwnerImport?.SetContext(MyContext);
     }
 
-    internal ExpressionImports Clone()
+    internal ExpressionImports Clone(ExpressionContext context)
     {
-        var copy = new ExpressionImports();
+        var copy = new ExpressionImports(context);
 
         copy.MyRootImport = (NamespaceImport)MyRootImport.Clone();
         if (MyOwnerImport != null)
@@ -133,7 +133,8 @@ public sealed class ExpressionImports
 
     internal MemberInfo[] FindOwnerMembers(string memberName, System.Reflection.MemberTypes memberType)
     {
-        return MyOwnerImport.FindMembers(memberName, memberType);
+        // Both expression compilation and SimpleCalcEngine call ImportOwner before resolving names.
+        return MyOwnerImport!.FindMembers(memberName, memberType);
     }
 
     internal Type? FindType(string[] typeNameParts)
