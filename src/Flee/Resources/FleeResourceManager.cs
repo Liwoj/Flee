@@ -61,9 +61,9 @@ internal class FleeResourceManager
         return GetResourceString("CompileErrors", key);
     }
 
-    public string GetElementNameString(string key)
+    public string? GetElementNameString(string key)
     {
-        return GetResourceString("ElementNames", key);
+        return GetResourceManager("ElementNames").GetString(key);
     }
 
     public string GetGeneralErrorString(string key)

@@ -44,7 +44,7 @@ internal abstract class ExpressionElement
     /// </summary>
     public abstract Type ResultType { get; }
 
-    public override string ToString()
+    public override string? ToString()
     {
         return Name;
     }
@@ -72,12 +72,12 @@ internal abstract class ExpressionElement
             operation);
     }
 
-    protected string Name
+    protected string? Name
     {
         get
         {
             string key = GetType().Name;
-            string value = FleeResourceManager.Instance.GetElementNameString(key);
+            string? value = FleeResourceManager.Instance.GetElementNameString(key);
             Debug.Assert(value != null, $"Element name for '{key}' not in resource file");
             return value;
         }
