@@ -194,6 +194,19 @@ public class ImportTests
     }
 
     [Test]
+    public void ImportsCompareUnequalToNull()
+    {
+        MethodInfo method = typeof(Math).GetMethod(nameof(Math.Abs), new[] { typeof(int) })!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(new TypeImport(typeof(Math)).Equals(null), Is.False);
+            Assert.That(new MethodImport(method).Equals(null), Is.False);
+            Assert.That(new NamespaceImport("tools").Equals(null), Is.False);
+        }
+    }
+
+    [Test]
     public void DetachedNamespaceImportSupportsEqualsContainsAndRemove()
     {
         var parent = new NamespaceImport("outer");
