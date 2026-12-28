@@ -77,9 +77,9 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
 
         _myEvaluator = Compile(expression, _myOptions, out _myCompiledResultType);
 
-        if (_myContext.CalculationEngine != null && _myContext.CalcEngineExpressionName != null)
+        if (_myContext.CalculationEngine != null && _myContext.CalcEngineExpressionName is string headName)
         {
-            _myContext.CalculationEngine.FixTemporaryHead(this, _myContext, _myOptions.ResultType);
+            _myContext.CalculationEngine.FixTemporaryHead(this, headName, _myOptions.ResultType);
             _myContext.ClearCalcEngineExpressionName();
         }
     }

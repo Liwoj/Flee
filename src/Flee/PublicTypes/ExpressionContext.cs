@@ -327,7 +327,7 @@ public sealed class ExpressionContext
 
     internal object ExpressionOwner => _myProperties.GetValue<object>("ExpressionOwner");
 
-    internal string CalcEngineExpressionName => _myProperties.GetValue<string?>("CalcEngineExpressionName");
+    internal string? CalcEngineExpressionName => _myProperties.GetValue<string?>("CalcEngineExpressionName");
 
     internal ExpressionParser Parser => _myProperties.GetValue<ExpressionParser>("ExpressionParser");
 

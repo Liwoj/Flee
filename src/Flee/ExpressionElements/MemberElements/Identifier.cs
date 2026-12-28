@@ -73,7 +73,7 @@ internal class IdentifierElement : NamedMemberElement
 
             if (ce != null && ce.HasTail(MemberName))
             {
-                ce.AddDependency(MemberName, MyContext);
+                ce.AddDependency(MemberName, MyContext.CalcEngineExpressionName);
                 _myCalcEngineReferenceType = ce.ResolveTailType(MemberName);
                 return;
             }

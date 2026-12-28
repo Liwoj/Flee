@@ -105,16 +105,20 @@ public class CalculationEngine
         }
     }
 
-    private ExpressionResultPair? GetTail(string tailName)
+    private ExpressionResultPair? GetTail(string? name)
     {
-        Utility.AssertNotNull(tailName, "name");
-        _myNameNodeMap.TryGetValue(tailName, out ExpressionResultPair? pair);
+        if (name == null)
+        {
+            throw new ArgumentNullException(nameof(name));
+        }
+
+        _myNameNodeMap.TryGetValue(name, out ExpressionResultPair? pair);
         return pair;
     }
 
     // Identifier checks HasTail during resolution. IL emission assumes the tail is still registered.
     // Keep GetTail's behavior if a reentrant callback removes it during compilation.
-    private ExpressionResultPair GetRegisteredTail(string name) => GetTail(name)!;
+    private ExpressionResultPair GetRegisteredTail(string? name) => GetTail(name)!;
 
     private ExpressionResultPair GetTailWithValidate(string tailName)
     {
@@ -164,14 +168,13 @@ public class CalculationEngine
         return arr;
     }
 
-    internal void FixTemporaryHead(IDynamicExpression expression, ExpressionContext context, Type resultType)
+    internal void FixTemporaryHead(IDynamicExpression expression, string headName, Type resultType)
     {
         Type pairType = typeof(GenericExpressionResultPair<>);
         pairType = pairType.MakeGenericType(resultType);
 
         // The constructed pair is always a class with a public parameterless constructor.
         var pair = (ExpressionResultPair)Activator.CreateInstance(pairType)!;
-        string headName = context.CalcEngineExpressionName;
         pair.SetName(headName);
         pair.SetExpression(expression);
 
@@ -191,12 +194,9 @@ public class CalculationEngine
     /// <summary>
     /// Called by an expression when it references another expression in the engine
     /// </summary>
-    /// <param name="tailName"></param>
-    /// <param name="context"></param>
-    internal void AddDependency(string tailName, ExpressionContext context)
+    internal void AddDependency(string tailName, string? headName)
     {
         ExpressionResultPair actualTail = GetRegisteredTail(tailName);
-        string headName = context.CalcEngineExpressionName;
         ExpressionResultPair actualHead = GetRegisteredTail(headName);
 
         // An expression could depend on the same reference more than once (ie: "a + a * a")
