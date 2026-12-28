@@ -66,6 +66,8 @@ public class ReaderBufferTests
         Assert.That(buffer.Peek(-2), Is.EqualTo((int)'a'));
         Assert.That(buffer.Substring(0, 3), Is.EqualTo("a\nb"));
         Assert.That(buffer.Substring(3, 0), Is.Empty);
+        Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Substring(-1, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Substring(0, -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Substring(4, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Substring(1, int.MaxValue));
         Assert.Throws<ArgumentOutOfRangeException>(() => buffer.Substring(2, 2));
@@ -77,28 +79,43 @@ public class ReaderBufferTests
         Assert.That(buffer.Column, Is.EqualTo(2));
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void Peek_FailureAfterPrefix_DetachesAndPreservesUnreadText(bool failClose)
+    [Test]
+    public void Peek_ReadFailureAfterPrefix_DetachesAndPreservesUnreadText()
     {
         using var reader = new ProbeReader("ab");
         var buffer = new BufferProbe(reader);
         var failure = new IOException();
         reader.OnRead = () =>
         {
-            if (!failClose && buffer.Length > 0)
+            if (buffer.Length > 0)
             {
                 throw failure;
             }
         };
+
+        AssertFailurePreservesUnreadText(buffer, failure);
+        Assert.That(reader.Closes, Is.Zero);
+    }
+
+    [Test]
+    public void Peek_CloseFailureAfterPrefix_DetachesAndPreservesUnreadText()
+    {
+        using var reader = new ProbeReader("ab");
+        var buffer = new BufferProbe(reader);
+        var failure = new IOException();
         reader.OnClose = () => throw failure;
 
+        AssertFailurePreservesUnreadText(buffer, failure);
+        Assert.That(reader.Closes, Is.EqualTo(1));
+    }
+
+    private static void AssertFailurePreservesUnreadText(BufferProbe buffer, IOException failure)
+    {
         Assert.That(Assert.Throws<IOException>(() => buffer.Peek(0)), Is.SameAs(failure));
 
         Assert.That(buffer.Peek(2), Is.EqualTo(-1));
         Assert.That(buffer.Read(2), Is.EqualTo("ab"));
         buffer.Dispose();
-        Assert.That(reader.Closes, Is.EqualTo(failClose ? 1 : 0));
         AssertEmpty(buffer);
     }
 
