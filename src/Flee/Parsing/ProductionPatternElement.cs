@@ -73,24 +73,9 @@ internal class ProductionPatternElement
 
     public int Id => _id;
 
-    public int GetId()
-    {
-        return Id;
-    }
-
     public int MinCount => _min;
 
-    public int GetMinCount()
-    {
-        return MinCount;
-    }
-
     public int MaxCount => _max;
-
-    public int GetMaxCount()
-    {
-        return MaxCount;
-    }
 
     internal LookAheadSet? LookAhead
     {

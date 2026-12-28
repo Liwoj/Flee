@@ -39,13 +39,11 @@ namespace Flee.Parsing;
   */
 internal class Tokenizer
 {
-    private bool _useTokenList = false;
     private readonly StringDFAMatcher _stringDfaMatcher;
     private readonly NFAMatcher _nfaMatcher;
     private readonly RegExpMatcher _regExpMatcher;
     private ReaderBuffer _buffer;
     private readonly TokenMatch _lastMatch = new TokenMatch();
-    private Token? _previousToken = null;
 
     public Tokenizer(TextReader input)
         : this(input, false)
@@ -58,28 +56,6 @@ internal class Tokenizer
         _nfaMatcher = new NFAMatcher(ignoreCase);
         _regExpMatcher = new RegExpMatcher(ignoreCase);
         _buffer = new ReaderBuffer(input);
-    }
-
-    public bool UseTokenList
-    {
-        get
-        {
-            return _useTokenList;
-        }
-        set
-        {
-            _useTokenList = value;
-        }
-    }
-
-    public bool GetUseTokenList()
-    {
-        return _useTokenList;
-    }
-
-    public void SetUseTokenList(bool useTokenList)
-    {
-        _useTokenList = useTokenList;
     }
 
     public string? GetPatternDescription(int id)
@@ -173,7 +149,6 @@ internal class Tokenizer
     {
         //this.buffer.Dispose();
         _buffer = new ReaderBuffer(input);
-        _previousToken = null;
         _lastMatch.Clear();
     }
 
@@ -186,28 +161,12 @@ internal class Tokenizer
             token = NextToken();
             if (token == null)
             {
-                _previousToken = null;
                 return null;
-            }
-
-            if (_useTokenList)
-            {
-                token.Previous = _previousToken;
-                _previousToken = token;
             }
 
             if (token.Pattern.Ignore)
             {
                 token = null;
-            }
-            else if (token.Pattern.Error)
-            {
-                throw new ParseException(
-                    ParseException.ErrorType.INVALID_TOKEN,
-                    // Error = true supplies a default message. No caller assigns null to ErrorMessage directly.
-                    token.Pattern.ErrorMessage!,
-                    token.StartLine,
-                    token.StartColumn);
             }
         } while (token == null);
 
@@ -367,14 +326,7 @@ internal class NFAMatcher : TokenMatcher
 
     public override void AddPattern(TokenPattern pattern)
     {
-        if (pattern.Type == TokenPattern.PatternType.STRING)
-        {
-            _automaton.AddTextMatch(pattern.Pattern, IgnoreCase, pattern);
-        }
-        else
-        {
-            _automaton.AddRegExpMatch(pattern.Pattern, IgnoreCase, pattern);
-        }
+        _automaton.AddRegExpMatch(pattern.Pattern, IgnoreCase, pattern);
 
         base.AddPattern(pattern);
     }

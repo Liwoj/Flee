@@ -68,7 +68,7 @@ internal abstract class ExpressionResultPair
     public string Name => _myName!;
 
     public abstract Type ResultType { get; }
-    public abstract object? ResultAsObject { get; set; }
+    public abstract object? ResultAsObject { get; }
 
     // The temporary head has no expression until FixTemporaryHead replaces it.
     public IDynamicExpression? Expression => MyExpression;
@@ -93,11 +93,7 @@ internal class GenericExpressionResultPair<T> : ExpressionResultPair
 
     public override System.Type ResultType => typeof(T);
 
-    public override object? ResultAsObject
-    {
-        get { return MyResult; }
-        set { MyResult = (T?)value; }
-    }
+    public override object? ResultAsObject => MyResult;
 }
 
 internal class BatchLoadInfo

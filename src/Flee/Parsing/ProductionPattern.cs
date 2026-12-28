@@ -58,17 +58,7 @@ internal class ProductionPattern
 
     public int Id => _id;
 
-    public int GetId()
-    {
-        return Id;
-    }
-
     public string Name => _name;
-
-    public string GetName()
-    {
-        return Name;
-    }
 
     public bool Synthetic
     {
@@ -80,16 +70,6 @@ internal class ProductionPattern
         {
             _synthetic = value;
         }
-    }
-
-    public bool IsSyntetic()
-    {
-        return Synthetic;
-    }
-
-    public void SetSyntetic(bool synthetic)
-    {
-        Synthetic = synthetic;
     }
 
     internal LookAheadSet? LookAhead
@@ -140,17 +120,7 @@ internal class ProductionPattern
 
     public int Count => _alternatives.Count;
 
-    public int GetAlternativeCount()
-    {
-        return Count;
-    }
-
     public ProductionPatternAlternative this[int index] => _alternatives[index];
-
-    public ProductionPatternAlternative GetAlternative(int pos)
-    {
-        return this[pos];
-    }
 
     public bool IsLeftRecursive()
     {
@@ -160,22 +130,6 @@ internal class ProductionPattern
         {
             alt = _alternatives[i];
             if (alt.IsLeftRecursive())
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public bool IsRightRecursive()
-    {
-        ProductionPatternAlternative alt;
-
-        for (int i = 0; i < _alternatives.Count; i++)
-        {
-            alt = _alternatives[i];
-            if (alt.IsRightRecursive())
             {
                 return true;
             }

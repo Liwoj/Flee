@@ -514,34 +514,6 @@ internal class IdentifierElement : MemberElement
 
     protected override bool RequiresAddress => _myPropertyDescriptor == null;
 
-    protected override bool IsPublic
-    {
-        get
-        {
-            if ((_myVariableType != null) | (_myCalcEngineReferenceType != null))
-            {
-                return true;
-            }
-            else if ((_myVariableType != null))
-            {
-                return true;
-            }
-            else if ((_myPropertyDescriptor != null))
-            {
-                return true;
-            }
-            else if ((_myField != null))
-            {
-                return _myField.IsPublic;
-            }
-            else
-            {
-                MethodInfo mi = PropertyGetter;
-                return mi.IsPublic;
-            }
-        }
-    }
-
     protected override bool SupportsStatic
     {
         get
@@ -601,10 +573,6 @@ internal class IdentifierElement : MemberElement
         get
         {
             if ((_myVariableType != null) | (_myCalcEngineReferenceType != null))
-            {
-                return false;
-            }
-            else if ((_myVariableType != null))
             {
                 return false;
             }

@@ -69,17 +69,11 @@ internal class Production : Node
     {
         if (child != null)
         {
-            child.SetParent(this);
             _children.Add(child);
         }
     }
 
     public ProductionPattern Pattern => _pattern;
-
-    public ProductionPattern GetPattern()
-    {
-        return Pattern;
-    }
 
     internal override bool IsHidden()
     {

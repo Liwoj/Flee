@@ -232,7 +232,7 @@ public class CalculationEngine
             if (method.IsGenericMethod == true)
             {
                 mi = method;
-                break; // TODO: might not be correct. Was : Exit For
+                break;
             }
         }
 

@@ -42,9 +42,9 @@ expression classes. The C# port combines code from different generations
 of the runtime. The restored headers identify the source notices for
 that code. The exact revision used by the port is unknown.
 
-`Automaton` and `LookAheadReader` retain the notices from the
+The retired `Automaton` and `LookAheadReader` came from the
 [earlier C# runtime](https://github.com/cederberg/grammatica/tree/9017e4f5bba50ac8cb5e963907425f10ecf89568/src/csharp/PerCederberg.Grammatica.Runtime).
-For the other 29 runtime files, Grammatica changed only the headers
+For the remaining runtime sources, Grammatica changed only the headers
 between the [LGPL revision](https://github.com/cederberg/grammatica/tree/eb4a62cd8958a44f29bbf017f025db6af2ce16a0/src/csharp)
 and the BSD revision linked below. The fork preserves both attributions.
 [`StackParser`](https://github.com/mparlak/Flee/commit/297bf9ae3ea5bed8e6bef726cd848efe946dab96)

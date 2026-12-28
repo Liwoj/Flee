@@ -239,10 +239,8 @@ public sealed class ExpressionContext
             ExpressionParser parser = IdentifierParser;
             var sr = new StringReader(expression);
             parser.Reset(sr);
-            parser.Tokenizer.Reset(sr);
 
             var analyzer = (IdentifierAnalyzer)parser.Analyzer;
-            analyzer.Reset();
 
             try
             {

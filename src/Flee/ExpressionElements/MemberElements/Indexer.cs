@@ -248,21 +248,6 @@ internal class IndexerElement : MemberElement
         }
     }
 
-    protected override bool IsPublic
-    {
-        get
-        {
-            if (IsArray == true)
-            {
-                return true;
-            }
-            else
-            {
-                return IsElementPublic((MemberElement)_myIndexerElement);
-            }
-        }
-    }
-
     public override bool IsStatic => false;
     public override bool IsExtensionMethod => false;
 }

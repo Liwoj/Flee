@@ -10,6 +10,15 @@ namespace Flee.Test.ExpressionTests;
 [TestFixture]
 public class ParserBoundaryTests
 {
+    [Test]
+    public void DeeplyNestedParenthesesPreserveTheInnerExpression()
+    {
+        const int depth = 256;
+        string formula = new string('(', depth) + "1 + 2" + new string(')', depth) + " * 3";
+
+        Assert.That(new ExpressionContext().CompileGeneric<int>(formula).Evaluate(), Is.EqualTo(9));
+    }
+
     [TestCase("0x7FFFFFFF", int.MaxValue)]
     [TestCase("0x80000000", 2147483648U)]
     [TestCase("0xFFFFFFFFu", uint.MaxValue)]
@@ -40,6 +49,17 @@ public class ParserBoundaryTests
     public void EscapesAreDecodedInsideLiterals(string formula, object expected)
     {
         Assert.That(new ExpressionContext().CompileDynamic(formula).Evaluate(), Is.EqualTo(expected));
+    }
+
+    [TestCase("\n")]
+    [TestCase("\r\n")]
+    public void UnexpectedCharacterReportsItsPositionAfterNewline(string newline)
+    {
+        var context = new ExpressionContext();
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(
+            () => context.CompileDynamic("1 +" + newline + " @"));
+
+        Assert.That(error!.Message, Does.Contain("on line: 2 column: 2"));
     }
 
     [TestCase("1 +\n @")]

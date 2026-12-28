@@ -337,7 +337,6 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 
     public override Node ExitFieldPropertyExpression(Production node)
     {
-        //string name = ((Token)node.GetChildAt(0))?.Image;
         // ExitIdentifier stores the token image as the first value.
         string name = node.GetExistingChild(0).GetValue(0)!.ToString()!;
         var elem = new IdentifierElement(name);
