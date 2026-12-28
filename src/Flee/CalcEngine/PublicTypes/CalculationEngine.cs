@@ -62,7 +62,7 @@ public class CalculationEngine
 
     /// <summary>Occurs after <see cref="Recalculate"/> updates each expression's cached result.</summary>
     /// <remarks>The event data is reused. Copy any values you need before the handler returns.</remarks>
-    public event EventHandler<NodeEventArgs> NodeRecalculated;
+    public event EventHandler<NodeEventArgs>? NodeRecalculated;
 
     /// <summary>Creates an empty calculation engine with case-insensitive expression names.</summary>
     public CalculationEngine()
