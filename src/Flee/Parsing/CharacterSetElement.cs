@@ -101,7 +101,6 @@ internal class CharacterSetElement : Element
         c = buffer.Peek(start);
         if (c < 0)
         {
-            m.SetReadEndOfString();
             return -1;
         }
 

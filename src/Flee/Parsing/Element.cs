@@ -34,7 +34,7 @@ internal abstract class Element : ICloneable
     public abstract object Clone();
 
     /// <summary>Tries a match at a fixed offset without consuming the buffer.</summary>
-    /// <param name="m">The matcher that records end-of-input probes and supplies case handling.</param>
+    /// <param name="m">The matcher that supplies case handling.</param>
     /// <param name="buffer">Input to inspect.</param>
     /// <param name="start">Character offset from the buffer's current position.</param>
     /// <param name="skip">Number of earlier matches to bypass when backtracking. Zero starts a fresh attempt.</param>

@@ -38,7 +38,6 @@ internal class Matcher
     private readonly bool _ignoreCase;
     private int _start;
     private int _length;
-    private bool _endOfString;
 
     internal Matcher(Element e, ReaderBuffer buffer, bool ignoreCase)
     {
@@ -54,11 +53,10 @@ internal class Matcher
         return _ignoreCase;
     }
 
-    /// <summary>Clears the previous length and end-of-input flag without replacing or rewinding the buffer.</summary>
+    /// <summary>Clears the previous match length without replacing or rewinding the buffer.</summary>
     public void Reset()
     {
         _length = -1;
-        _endOfString = false;
     }
 
     public void Reset(string str)
@@ -73,36 +71,12 @@ internal class Matcher
         Reset();
     }
 
-    public int Start()
-    {
-        return _start;
-    }
-
-    /// <summary>Gets the exclusive end offset, or the start offset for an empty or unsuccessful match.</summary>
-    public int End()
-    {
-        if (_length > 0)
-        {
-            return _start + _length;
-        }
-        else
-        {
-            return _start;
-        }
-    }
-
     /// <summary>
     /// Gets the matched character count. Zero denotes an empty match and -1 denotes failure or a reset.
     /// </summary>
     public int Length()
     {
         return _length;
-    }
-
-    /// <summary>Indicates whether matching probed the end of input, even if a shorter match succeeded.</summary>
-    public bool HasReadEndOfString()
-    {
-        return _endOfString;
     }
 
     /// <summary>Attempts a match at the current buffer position without consuming input.</summary>
@@ -139,10 +113,5 @@ internal class Matcher
         {
             return _buffer.Substring(_buffer.Position + _start, _length);
         }
-    }
-
-    internal void SetReadEndOfString()
-    {
-        _endOfString = true;
     }
 }
