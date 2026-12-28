@@ -248,84 +248,34 @@ internal class ImplicitConverter
         TypeCode sourceTypeCode = Type.GetTypeCode(sourceType);
         TypeCode destTypeCode = Type.GetTypeCode(destType);
 
-        switch (destTypeCode)
+        return destTypeCode switch
         {
-            case TypeCode.Int16:
-                return ImplicitConvertToInt16(sourceTypeCode, ilg);
-            case TypeCode.UInt16:
-                return ImplicitConvertToUInt16(sourceTypeCode, ilg);
-            case TypeCode.Int32:
-                return ImplicitConvertToInt32(sourceTypeCode, ilg);
-            case TypeCode.UInt32:
-                return ImplicitConvertToUInt32(sourceTypeCode, ilg);
-            case TypeCode.Double:
-                return ImplicitConvertToDouble(sourceTypeCode, ilg);
-            case TypeCode.Single:
-                return ImplicitConvertToSingle(sourceTypeCode, ilg);
-            case TypeCode.Int64:
-                return ImplicitConvertToInt64(sourceTypeCode, ilg);
-            case TypeCode.UInt64:
-                return ImplicitConvertToUInt64(sourceTypeCode, ilg);
-            default:
-                return false;
-        }
+            TypeCode.Int16 => ImplicitConvertToInt16(sourceTypeCode, ilg),
+            TypeCode.UInt16 => ImplicitConvertToUInt16(sourceTypeCode, ilg),
+            TypeCode.Int32 => ImplicitConvertToInt32(sourceTypeCode, ilg),
+            TypeCode.UInt32 => ImplicitConvertToUInt32(sourceTypeCode, ilg),
+            TypeCode.Double => ImplicitConvertToDouble(sourceTypeCode, ilg),
+            TypeCode.Single => ImplicitConvertToSingle(sourceTypeCode, ilg),
+            TypeCode.Int64 => ImplicitConvertToInt64(sourceTypeCode, ilg),
+            TypeCode.UInt64 => ImplicitConvertToUInt64(sourceTypeCode, ilg),
+            _ => false,
+        };
     }
 
-    private static bool ImplicitConvertToInt16(TypeCode sourceTypeCode, FleeILGenerator? ilg)
-    {
-        switch (sourceTypeCode)
-        {
-            case TypeCode.Byte:
-            case TypeCode.SByte:
-            case TypeCode.Int16:
-                return true;
-            default:
-                return false;
-        }
-    }
+    private static bool ImplicitConvertToInt16(TypeCode sourceTypeCode, FleeILGenerator? ilg) =>
+        sourceTypeCode is TypeCode.Byte or TypeCode.SByte or TypeCode.Int16;
 
-    private static bool ImplicitConvertToUInt16(TypeCode sourceTypeCode, FleeILGenerator? ilg)
-    {
-        switch (sourceTypeCode)
-        {
-            case TypeCode.Char:
-            case TypeCode.Byte:
-            case TypeCode.UInt16:
-                return true;
-            default:
-                return false;
-        }
-    }
+    private static bool ImplicitConvertToUInt16(TypeCode sourceTypeCode, FleeILGenerator? ilg) =>
+        sourceTypeCode is TypeCode.Char or TypeCode.Byte or TypeCode.UInt16;
 
     private static bool ImplicitConvertToInt32(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
-        switch (sourceTypeCode)
-        {
-            case TypeCode.Char:
-            case TypeCode.Byte:
-            case TypeCode.SByte:
-            case TypeCode.Int16:
-            case TypeCode.UInt16:
-            case TypeCode.Int32:
-                return true;
-            default:
-                return false;
-        }
+        return sourceTypeCode is TypeCode.Char or TypeCode.Byte or TypeCode.SByte
+            or TypeCode.Int16 or TypeCode.UInt16 or TypeCode.Int32;
     }
 
-    private static bool ImplicitConvertToUInt32(TypeCode sourceTypeCode, FleeILGenerator? ilg)
-    {
-        switch (sourceTypeCode)
-        {
-            case TypeCode.Char:
-            case TypeCode.Byte:
-            case TypeCode.UInt16:
-            case TypeCode.UInt32:
-                return true;
-            default:
-                return false;
-        }
-    }
+    private static bool ImplicitConvertToUInt32(TypeCode sourceTypeCode, FleeILGenerator? ilg) =>
+        sourceTypeCode is TypeCode.Char or TypeCode.Byte or TypeCode.UInt16 or TypeCode.UInt32;
 
     private static bool ImplicitConvertToDouble(TypeCode sourceTypeCode, FleeILGenerator? ilg)
     {
