@@ -52,8 +52,7 @@ internal class CastElement : ExpressionElement
                 GetDestTypeString(destTypeParts, isArray));
         }
 
-        // ThrowCompileException never returns, including on .NET Standard 2.0.
-        _myDestType = destType!;
+        _myDestType = destType;
         if (isArray == true)
         {
             _myDestType = _myDestType.MakeArrayType();
