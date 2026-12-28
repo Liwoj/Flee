@@ -201,7 +201,7 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
     private float _myScore;
 
     // An explicit array uses normal binding. Empty arrays are valid in expanded form.
-    public (Type[] Fixed, Type[] Expanded, Type? ElementType)? ExpandedArguments { get; private set; }
+    public (Type[] Fixed, Type[] Expanded, Type ElementType)? ExpandedArguments { get; private set; }
 
     public bool IsExtensionMethod;
     private Type? _myExtensionReceiverType;
@@ -228,7 +228,8 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
                 @params,
                 argTypes,
                 arguments.Fixed,
-                arguments.Expanded);
+                arguments.Expanded,
+                arguments.ElementType);
         }
         else if (IsExtensionMethod == true)
         {
@@ -292,7 +293,8 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         ParameterInfo[] parameters,
         Type[] argTypes,
         Type[] fixedArgTypes,
-        Type[] paramArrayArgTypes)
+        Type[] paramArrayArgTypes,
+        Type paramArrayElementType)
     {
         ParameterInfo paramArrayParameter = parameters[parameters.Length - 1];
         // Extension methods bind parameters[0] to the implicit receiver, so fixed call-site
@@ -310,8 +312,6 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
             fixedParameterCount);
 
         int fixedSum = ComputeSum(fixedParameters, fixedArgTypes);
-
-        Type? paramArrayElementType = paramArrayParameter.ParameterType.GetElementType();
 
         int paramArraySum = 0;
 
@@ -462,6 +462,14 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         return IsParamArrayMatch(argTypes, parameters, lastParam);
     }
 
+    private static Type? GetParamArrayElementType(ParameterInfo parameter)
+    {
+        // Expanded calls emit newarr, so the declared type must be exactly T[].
+        Type type = parameter.ParameterType;
+        Type? elementType = type.IsArray ? type.GetElementType() : null;
+        return elementType != null && type == elementType.MakeArrayType() ? elementType : null;
+    }
+
     private bool IsExtensionParamArrayMatch(
         Type[] argTypes,
         ParameterInfo[] parameters,
@@ -503,7 +511,12 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
             return false;
         }
 
-        Type? elementType = paramArrayParameter.ParameterType.GetElementType();
+        Type? elementType = GetParamArrayElementType(paramArrayParameter);
+        if (elementType == null)
+        {
+            return false;
+        }
+
         var paramArrayArgTypes = new Type[argTypes.Length - fixedParameterCount];
         System.Array.Copy(
             argTypes,
@@ -566,8 +579,11 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
             return false;
         }
 
-        // Get the type of the paramArray
-        Type? elementType = paramArrayParameter.ParameterType.GetElementType();
+        Type? elementType = GetParamArrayElementType(paramArrayParameter);
+        if (elementType == null)
+        {
+            return false;
+        }
 
         // Get the types of the arguments passed to the paramArray
         var paramArrayArgTypes = new Type[argTypes.Length - fixedParameterCount];
