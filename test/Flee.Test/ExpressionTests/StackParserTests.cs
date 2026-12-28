@@ -2,6 +2,8 @@
 // Copyright (c) 2003-2015 Per Cederberg. All rights reserved. See LICENSES/Grammatica.txt.
 
 using System;
+using System.Reflection;
+using Flee.PublicTypes;
 using static Flee.Test.ExpressionTests.ParsingRuntime;
 
 namespace Flee.Test.ExpressionTests;
@@ -15,6 +17,60 @@ public class StackParserTests
     private const int A = 1;
     private const int B = 2;
     private const int C = 3;
+
+    [TestCase("Parser")]
+    [TestCase("IdentifierParser")]
+    public void GrammarTailsDoNotCompeteWithEnclosingProductions(string property)
+    {
+        var context = new ExpressionContext();
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        object parser = typeof(ExpressionContext).GetProperty(property, flags)!.GetValue(context)!;
+        Assert.That(GrammarTailConflicts.Find(parser), Is.Empty);
+    }
+
+    [Test]
+    public void GuardDetectsOptionalTokenRequiredByParent()
+    {
+        object parser = CreateParser();
+        Add(parser, Root, Alt(Production(Left), Token(B)));
+        Add(parser, Left, Alt(Token(A), Token(B, 0)));
+
+        Assert.That(GrammarTailConflicts.Find(parser),
+            Is.EqualTo(new[] { "Left alternative 1, element 2: \"b\" (2)" }));
+    }
+
+    [Test]
+    public void GuardFollowsIndirectCallsAndSkipsOptionalSuffixes()
+    {
+        object parser = CreateParser();
+        Add(parser, Root, Alt(Production(Left), Token(B)));
+        Add(parser, Left, Alt(Production(Right)));
+        Add(parser, Right, Alt(Token(A), Token(B, 0, -1), Token(C, 0)));
+
+        Assert.That(GrammarTailConflicts.Find(parser),
+            Is.EqualTo(new[] { "Right alternative 1, element 2: \"b\" (2)" }));
+    }
+
+    [Test]
+    public void GuardChecksTheNextOccurrenceOfARepeatedProduction()
+    {
+        object parser = CreateParser();
+        Add(parser, Root, Alt(Production(Left, 1, -1)));
+        Add(parser, Left, Alt(Token(A), Token(A, 0)));
+
+        Assert.That(GrammarTailConflicts.Find(parser),
+            Is.EqualTo(new[] { "Left alternative 1, element 2: \"a\" (1)" }));
+    }
+
+    [Test]
+    public void RequiredSuffixSeparatesAnOptionalTokenFromItsCaller()
+    {
+        object parser = CreateParser();
+        Add(parser, Root, Alt(Production(Left), Token(B)));
+        Add(parser, Left, Alt(Token(A), Token(B, 0), Token(C)));
+
+        Assert.That(GrammarTailConflicts.Find(parser), Is.Empty);
+    }
 
     [Test]
     public void ParserRequiresAtLeastOneProduction()
@@ -169,8 +225,8 @@ public class StackParserTests
     private static Action<object> Token(int id, int min = 1, int max = 1) =>
         alt => Invoke(alt, "AddToken", id, min, max);
 
-    private static Action<object> Production(int id, int min = 1) =>
-        alt => Invoke(alt, "AddProduction", id, min, 1);
+    private static Action<object> Production(int id, int min = 1, int max = 1) =>
+        alt => Invoke(alt, "AddProduction", id, min, max);
 
     private static object Alt(params Action<object>[] elements)
     {
