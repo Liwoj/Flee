@@ -1,5 +1,7 @@
 using System;
+using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using Flee.PublicTypes;
 
@@ -199,6 +201,24 @@ public class ParserBoundaryTests
         Assert.That(matcher.ToString(), Is.EqualTo("aaaab"));
     }
 
+    [Test]
+    public void Peek_ReaderFails_PreservesExceptionOriginAndStopsReading()
+    {
+        using var reader = new FailingAfterPrefixTextReader("a");
+        Type bufferType = typeof(ExpressionContext).Assembly.GetType("Flee.Parsing.ReaderBuffer", throwOnError: true)!;
+        object buffer = Activator.CreateInstance(bufferType, reader)!;
+        var peek = (Func<int, int>)bufferType.GetMethod("Peek")!.CreateDelegate(typeof(Func<int, int>), buffer);
+
+        System.IO.IOException error = Assert.Throws<System.IO.IOException>(() => peek(1))!;
+
+        Assert.That(error, Is.SameAs(reader.Failure));
+        Assert.That(peek(0), Is.EqualTo((int)'a'));
+        Assert.That(peek(1), Is.EqualTo(-1));
+        MethodBase origin = new StackTrace(error).GetFrame(0)!.GetMethod()!;
+        Assert.That(origin.DeclaringType, Is.EqualTo(typeof(FailingAfterPrefixTextReader)));
+        Assert.That(origin.Name, Is.EqualTo(nameof(FailingAfterPrefixTextReader.Read)));
+    }
+
     private sealed class FailingAfterPrefixTextReader : System.IO.TextReader
     {
         private readonly string _prefix;
@@ -209,6 +229,9 @@ public class ParserBoundaryTests
             _prefix = prefix;
         }
 
+        public System.IO.IOException Failure { get; } = new("Simulated read failure");
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
         public override int Read(char[] buffer, int index, int count)
         {
             if (!_returnedPrefix)
@@ -219,7 +242,7 @@ public class ParserBoundaryTests
                 return len;
             }
 
-            throw new System.IO.IOException("Simulated read failure");
+            throw Failure;
         }
     }
 
