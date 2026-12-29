@@ -32,8 +32,8 @@ See [GitHub branch rules](https://docs.github.com/en/repositories/configuring-br
 4. Bootstrap through a reviewed PR. Verify push CI and documentation after
    integration. Run a topic PR on **each** target and record the check URLs
    and results. Exercise title edits and both impact exemptions. Only then add
-   the five new checks to each verified target. Use independent rulesets when
-   targets are at different stages. Require checks from GitHub Actions.
+   the five new checks to each verified target. Keep master ruleset `30558568`
+   separate throughout. Require checks from GitHub Actions (app ID `15368`).
 
 | Stage | Required check names |
 | --- | --- |
@@ -59,8 +59,11 @@ Inspect the list and the diff before committing. Run from a clean clone root.
 git fetch origin --tags
 $source = '0c492ea411b56fd330bf3ebcb2383f0ef942b93c'
 if ((git rev-parse origin/release/2.0) -ne $source) { throw 'Review the changed branch tip.' }
+if ($reviewedMasterSha -cnotmatch '^[a-f0-9]{40}$') { throw 'Pin the reviewed master SHA.' }
 $reviewed = git rev-parse --verify "$reviewedMasterSha^{commit}"
 if ($LASTEXITCODE) { throw 'Supply the reviewed master SHA.' }
+git merge-base --is-ancestor $reviewed origin/master
+if ($LASTEXITCODE) { throw 'Expected a reviewed revision on master.' }
 git switch -c ci/bootstrap-2.0 origin/release/2.0
 if ($LASTEXITCODE) { throw 'Cannot start bootstrap.' }
 git show "${reviewed}:docs/development/release-2.0-bootstrap.txt" |
@@ -71,7 +74,8 @@ git diff --cached --exit-code -- src
 if ($LASTEXITCODE) { throw 'Unexpected source changes.' }
 ```
 
-Submit only the listed files to `release/2.0`. Include the release workflow and
+Commit as `ci: bootstrap release branch infrastructure` with the reviewed SHA
+in the body. Submit only the listed files to `release/2.0`. Include the release workflow and
 its test fixtures together because the site tests inspect the stable gate.
 Do not merge master into this branch. Recheck the proposal against the pinned
 source and `v2.0.1-rc.1` before the rehearsal in #239.
@@ -83,8 +87,9 @@ from `origin/master` and run `git merge --no-ff origin/release/X.Y`. Resolve
 conflicts on the temporary branch. Open its PR into master. **Check PR title**
 checks that the head has exactly those two parents in that order. Rebuild the
 merge if either tip moves. Check both tips again before merging. Assess the
-net diff under the same change impact rules as any PR. Use **Create a merge
-commit** and confirm the release tip is an ancestor of master. Auto-deletion
+net diff under the same change impact rules as any PR. For changes under
+`src/Flee/` assess both exemptions. Use **Create a merge commit** manually.
+Fetch and verify `git merge-base --is-ancestor <release-tip> origin/master`. Auto-deletion
 can now remove the temporary head safely. Never use a protected branch as
 the PR head. Coordinate API baseline updates with #238.
 

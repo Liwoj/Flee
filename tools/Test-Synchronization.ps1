@@ -10,7 +10,8 @@ $head = $PullRequest.head
 if ($base.ref -cnotmatch '^(master|release/[0-9]+\.[0-9]+)$') {
     throw 'Target master or a supported release/X.Y branch.'
 }
-if (!$head.repo.full_name -or $head.repo.full_name -ne $base.repo.full_name) { return $false }
+if (!$head.repo.full_name -or !$base.repo.full_name) { throw 'Missing PR repository identity.' }
+if ($head.repo.full_name -ne $base.repo.full_name) { return $false }
 if ($head.ref -cmatch '^(master|release/.*)$') {
     throw 'Use a short-lived topic branch for fixes or sync/X.Y for synchronization.'
 }
@@ -29,4 +30,6 @@ $parents = git -C $Repository show -s --format=%P $head.sha
 if ($LASTEXITCODE -or $parents -cne "$($base.sha) $release") {
     throw "Rebuild sync/$line from the current master with git merge --no-ff origin/release/$line."
 }
+$pending = git -C $Repository rev-list --count "$($base.sha)..$release"
+if ($LASTEXITCODE -or $pending -eq '0') { throw "No new release/$line history to synchronize." }
 return $true
