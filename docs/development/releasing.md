@@ -25,6 +25,55 @@ of both tips. A PR can remove a note, restore a previous change, bring in a stab
 tag or lower the proposed version. The estimate assumes commit history is preserved.
 It does not create tags or include uncommitted edits.
 
+### Review the merge message
+
+**Check PR title** runs when a PR opens, reopens, changes its title or receives
+new commits. Edit the title to rerun the check without a dummy commit. Use a
+Conventional Commit subject covering the highest impact in the PR, including
+`!` for a breaking change. Keep migration details in `BREAKING CHANGE:` on the
+relevant commit. Split unrelated changes into separate PRs.
+
+Keep the current merge settings until [#231](https://github.com/Liwoj/Flee/issues/231).
+Once squash is enabled, review the intended message in the check summary.
+It combines the title with commit metadata, including optional `Release-note:`
+and issue references. Leave the PR description and checkboxes out of the message.
+Use **Create a merge commit** to preserve separate changes. **Merge required:**
+flags cases such as conflicting notes or migration details, reverts and
+synchronization from `release/X.Y` into `master`. Synchronization still requires
+a conventional title but skips the title impact comparison.
+
+GitHub can require the PR check before merging. It cannot guarantee that the
+final message matches the preview. For manual squash or auto-merge, verify the
+subject and body before confirming. If the title, commits or target tip change,
+refresh the preview and recheck any queued message. Use a real merge if the
+integration method cannot preserve the reviewed metadata. **Merge required**
+is advisory. Disable queued squash auto-merge when it appears. A single
+`Release-note:` replaces the whole squash subject in incremental notes,
+so check that it covers all relevant changes.
+
+Record the reviewed base SHA, head SHA and title. With Convco and git-cliff
+restored, reproduce the preview and audit the integrated commit after fetching it.
+Use the original PR revisions even after the target branch advances.
+
+```powershell
+$pr = @{ Base = $baseSha; Head = $headSha; Title = $reviewedTitle }
+# For release/X.Y into master, also set $pr.Synchronization = $true.
+./tools/Get-MergeMessage.ps1 @pr
+./tools/Get-MergeMessage.ps1 @pr -FinalCommit $integratedSha
+```
+
+The audit expects the reviewed base as first parent. A squash must match the
+subject and body, allowing trailing `Co-authored-by:` lines and a ` (#N)`
+subject suffix (which can add a PR link to the notes). A real merge must
+have the reviewed head as second parent. Release generation uses the original
+commits and ignores the merge message. For a rebase during the transition,
+compare the individual messages with the original PR history.
+
+Resolve discrepancies before release. Inspect the actual history and release
+proposal, restore missing migration guidance or notes in a reviewed follow-up
+PR and raise the minimum bump if needed. Recheck the proposal and rendered
+notes without rewriting shared history.
+
 ## Propose a release
 
 Use full history and up-to-date tags. The release proposal reads
