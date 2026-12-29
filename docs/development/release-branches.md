@@ -106,3 +106,5 @@ methods before restoring saved rulesets and repository settings. Remove only
 newly introduced check requirements that cannot run. Keep PR, force-push and
 deletion protections active. Verify effective rules and rerun a topic PR.
 Record the observed settings, checked SHAs and test outcomes in #231.
+
+Temporary passing check for the disposable branch in #231.

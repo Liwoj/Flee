@@ -58,4 +58,3 @@ try {
     if ((Resolve-Path -LiteralPath $sample).Path -cne $sample) { throw 'Unexpected fixture path.' }
     Remove-Item -LiteralPath $sample -Recurse -Force
 }
-throw 'Intentional failure on disposable ruleset probe #231.'
