@@ -20,9 +20,10 @@ git fetch origin master --tags
 ./tools/Get-PullRequestReleasePreview.ps1 -Base origin/master -Head HEAD
 ```
 
-The preview shows only notes from commits introduced by the PR. It combines their
-minimum bump with the base branch's pending changes to estimate the stable version
-after merging. It does not create tags or include uncommitted edits.
+The preview compares pending changes on the base branch with the combined history
+of both tips. A PR can remove a note, restore a previous change, bring in a stable
+tag or lower the proposed version. The estimate assumes commit history is preserved.
+It does not create tags or include uncommitted edits.
 
 ## Propose a release
 
@@ -38,14 +39,40 @@ $release.Notes
 ```
 
 - Defaults are `-Target HEAD -Channel stable -Bump auto`. The result includes
-  `BaseRevision`, `BaseVersion`, `TargetRevision`, `Bump`, `Version` and Markdown `Notes`.
+  `BaseRevision`, `BaseVersion`, `TargetRevision`, `Bump`, `Version`, `NotesBaseRevision`,
+  `NotesBaseTag` and Markdown `Notes`.
   With no releasable commits, the version is null. The command runs offline and creates no tags.
 - `fix`, `perf` and `build(package)` propose patch, `feat` minor, any breaking change major.
   `-Bump patch|minor|major` may raise the minimum. `Release-note:` changes only the wording.
-- Notes start after the highest stable tag reachable from the target, initially
-  the upstream `flee` commit. `-Channel preview` and `-Channel rc` count existing tags
-  separately for each proposed version. Keep any bump override through promotion.
+- The bump and cumulative stable notes use the highest reachable stable tag,
+  initially upstream `flee`. Keep any bump override through promotion.
+- Preview and RC notes start at the latest reachable prerelease of the same target
+  version descended from the stable baseline, or at that baseline if none exists.
+  Incomparable predecessors require review. At the same commit RC takes precedence,
+  then the highest numeric suffix. Use the next RC after an RC on this line.
+  A promotion can reuse the same source. Preview and RC numbers are reserved
+  separately across all branches. Publication also checks for existing drafts.
 - Run `./test/Test-ReleaseProposal.ps1` after changing version rules or [cliff.toml](../../cliff.toml).
+
+### Reverts
+
+Use a Conventional Commit subject such as `revert: withdraw modulo support`
+and keep Git's separate `This reverts commit <full SHA>.` line. The proposal
+checks ancestry and requires the exact inverse paths, modes and file contents.
+It cancels pairs from newest to oldest. A second reversal restores the original
+classification. An intervening edit to the same file can require review.
+
+Withdrawing a preview feature can leave only a patch, even after a minor preview.
+The next prerelease of the same target reports withdrawn user-visible changes.
+If no releasable change remains since stable, there is no version to publish.
+
+For a partial reversal or a change to stable behavior, review the actual API
+and expression impact. Before merging, describe an independent corrective change
+with its own conventional type and reference the original SHA in prose.
+For an already committed exception, review a PR adding the full SHA to
+`$reviewed` in [ReleaseNotes.ps1](../../tools/ReleaseNotes.ps1) and ensure the
+commit is classified by git-cliff. Add a SHA-specific parser if necessary,
+document the reason and test the resulting minimum bump and notes.
 
 ## Choose the version
 

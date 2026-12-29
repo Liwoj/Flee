@@ -9,35 +9,53 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/ReleaseNotes.ps1"
 $Repository = (Resolve-Path -LiteralPath $Repository).Path
-$before = & "$PSScriptRoot/Get-ReleaseProposal.ps1" -Repository $Repository -Target $Base
-$tip = git -C $Repository rev-parse --verify --end-of-options "$Head^{commit}"
-if ($LASTEXITCODE) { throw "Cannot resolve PR head $Head." }
+function Resolve-Tip($Ref) {
+    $id = git -C $Repository rev-parse --verify --end-of-options "$Ref^{commit}"
+    if ($LASTEXITCODE) { throw "Cannot resolve PR revision $Ref." }
+    $id
+}
 
-# Use the base branch's stable tag even when the PR branched before that release.
-$range = "$($before.TargetRevision)..$tip"
-$pr = Get-ReleaseRange $Repository $range
+if ((Invoke-BaselineGit $Repository rev-parse --is-shallow-repository) -ne 'false') {
+    throw 'PR previews require full history and tags.'
+}
+$baseTip = Resolve-Tip $Base
+$tip = Resolve-Tip $Head
+$range = "$baseTip..$tip"
+$baseline = Get-ReleaseBaseline $Repository $baseTip
+$before = Get-ReleaseRange $Repository $baseline.Revision $baseTip
+$beforeVersion = Get-StableVersion $baseline.Version $before.Bump
+
+# A merge can bring in a stable tag, cancel a pending feature or restore it.
+# Resolve the union before pairing reverts, even when the PR started on an older line.
+$heads = @($baseTip, $tip)
+$mergedBase = Get-ReleaseBaseline $Repository $heads
+$combined = Get-ReleaseRange $Repository $mergedBase.Revision $heads
+$after = Get-StableVersion $mergedBase.Version $combined.Bump
+$pr = Get-ReleaseDelta $before $combined
 $lines = @(
     '## Release notes preview'
     ''
-    if (!$pr.Commits.Count) {
+    if (!$pr.Commits.Count -and !$pr.Reversals.Count -and $beforeVersion -eq $after) {
         'This PR adds no release notes and leaves the proposed version unchanged.'
     } else {
         $levels = 'none', 'patch', 'minor', 'major'
-        $raised = $levels.IndexOf($pr.Bump) -gt $levels.IndexOf($before.Bump)
-        $after = if ($raised) { Get-StableVersion $before.BaseVersion $pr.Bump } else { $before.Version }
+        $raised = $levels.IndexOf($combined.Bump) -gt $levels.IndexOf($before.Bump)
         '| Release impact | Value |'
         '| --- | --- |'
         "| Minimum required by this PR | $($pr.Bump) |"
-        "| Proposed version before PR | $($before.Version ?? 'No release') |"
-        "| Proposed version after PR | $after |"
+        "| Proposed version before PR | $($beforeVersion ?? 'No release') |"
+        "| Proposed version after PR | $($after ?? 'No release') |"
         "| Release notes added | $($pr.Commits.Count) |"
+        "| Release notes removed | $($pr.Reversals.Count) |"
         ''
-        if ($raised -and $before.Version) {
-            "> This PR raises the minimum release from $($before.Bump) to $($pr.Bump)."
+        if ($raised -and $beforeVersion) {
+            "> This PR raises the minimum release from $($before.Bump) to $($combined.Bump)."
             ''
         }
-        $notes = Format-ReleaseNotes $pr $after
-        ($notes -replace '^## FleeNext [^\n]+\n', '').Trim()
+        if ($pr.Commits.Count -or $pr.Reversals.Count) {
+            $notes = Format-ReleaseNotes $pr ($after ?? 'Unreleased')
+            ($notes -replace '^## FleeNext [^\n]+\n', '').Trim()
+        }
         ''
         '### Commit classification'
         ''
@@ -50,7 +68,7 @@ $lines = @(
         foreach ($entry in $history) {
             $id, $subject = $entry -split ' ', 2
             $label = [Net.WebUtility]::HtmlEncode($subject).Replace('|', '&#124;').Replace([string][char]96, '&#96;')
-            $row = if ($included.ContainsKey($id)) { "$($included[$id]) | Included" } else { 'Internal | —' }
+            $row = if ($included.ContainsKey($id)) { "$($included[$id]) | Included" } elseif ($id -in $combined.Excluded) { 'Revert pair | —' } else { 'Internal | —' }
             "| <code>$($id.Substring(0,7)) $label</code> | $row |"
         }
     }
