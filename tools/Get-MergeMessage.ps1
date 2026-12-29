@@ -55,7 +55,12 @@ function Get-Preview {
     $notes = @()
     $issues = @()
     foreach ($message in (($log -join "`n") -split "`0")) {
-        $parts = $message.Trim() -split "\n\n"
+        # git-cliff can skip the entire commit when a separator contains spaces.
+        if ($message -match '\n[ \t]+\n') {
+            $subject = ($message.Trim() -split '\n', 2)[0]
+            throw "Remove spaces or tabs from blank lines in '$subject' so git-cliff can classify the commit."
+        }
+        $parts = $message.Trim() -split '\n\n'
         if ($parts.Count -lt 2) { continue }
         if ($parts[0..($parts.Count - 2)] -cmatch '(?m)^(BREAKING[ -]CHANGE:|Release-note:|Fixes |Refs )') {
             return 'Merge required: release metadata outside the final footer block.'
@@ -88,7 +93,7 @@ $preview = Get-Preview
 if ($FinalCommit) {
     $final = Resolve-Commit $FinalCommit
     $parents = Invoke-BaselineGit $Repository show -s --format=%P $final
-    if ($parents -eq "$Base $Head") { return 'Merge required: verified both parents and preserved history.' }
+    if ($parents -eq "$Base $Head") { return 'Verified both merge parents and preserved history.' }
     if ($parents -ne $Base -or $preview.StartsWith('Merge required:')) {
         throw 'Unexpected integration parents or a required merge was squashed.'
     }

@@ -12,7 +12,7 @@ function Invoke-SampleGit {
 function Save-Change($Message) {
     Add-Content -LiteralPath "$sample/changes" -Value $Message
     Invoke-SampleGit add changes
-    Invoke-SampleGit commit -q -m $Message
+    Invoke-SampleGit commit -q --cleanup=verbatim -m $Message
     Invoke-SampleGit rev-parse HEAD
 }
 
@@ -67,6 +67,21 @@ try {
     $internal = Save-Change "ci: run checks`n`nRefs #232"
     Assert-Message (Get-Preview $internal 'ci: verify changes') "ci: verify changes`n`nRefs #232"
 
+    $author = 'Co-authored-by: Tester <tester@example.invalid>'
+    $signoff = 'Signed-off-by: Tester <tester@example.invalid>'
+    Invoke-SampleGit checkout -qb whitespace $internal
+    $spaced = Save-Change "fix: handle whitespace`n `t`n$note`nFixes #12"
+    Assert-Rejected { Get-Preview $spaced 'fix: whitespace' }
+    Invoke-SampleGit checkout -q internal
+    $clean = Save-Change "fix: handle whitespace`n`n$note`nFixes #12`n$author`n$signoff"
+    Assert-Message (Get-Preview $clean 'fix: whitespace') "fix: whitespace`n`n$note`nRefs #232`nFixes #12"
+    $separated = Save-Change "fix: another change`n`nFixes #15`n`n$author"
+    Assert-MergeRequired (Get-Preview $separated 'fix: whitespace')
+
+    Invoke-SampleGit checkout -qb multiline $start
+    $continued = Save-Change "fix: handle zero`n`n$note`n  More details."
+    Assert-MergeRequired (Get-Preview $continued 'fix: handle zero')
+
     Invoke-SampleGit checkout -qb breaking $single
     $migration = 'BREAKING CHANGE: Replace Mod with MODULO.'
     $breaking = Save-Change "refactor: rename the operator`n`n$migration"
@@ -74,6 +89,10 @@ try {
     $major = 'feat!: replace the operator'
     $message = "$major`n`n$migration"
     Assert-Message (Get-Preview $breaking $major) $message
+    $alternate = Save-Change "feat!: rename`n`nBREAKING-CHANGE: Replace Mod with MODULO."
+    Assert-Message (Get-Preview $alternate $major) $message
+    $distinct = Save-Change "feat!: remove legacy syntax`n`nBREAKING CHANGE: Rewrite legacy expressions."
+    Assert-MergeRequired (Get-Preview $distinct $major)
 
     # Recreate alternative squash messages on the same tree without moving a ref.
     $tree = Invoke-SampleGit rev-parse "$breaking^{tree}"
@@ -89,7 +108,9 @@ try {
     Assert-MergeRequired (Get-Preview $multi $sync -Synchronization)
     Invoke-SampleGit merge --no-ff -q $multi -m $sync
     $merged = Invoke-SampleGit rev-parse HEAD
-    Get-Preview $multi $sync -Synchronization -FinalCommit $merged | Out-Null
+    $verified = 'Verified both merge parents and preserved history.'
+    Assert-Message (Get-Preview $multi $sync -Synchronization -FinalCommit $merged) $verified
+    Assert-Message (Get-Preview $multi $title -FinalCommit $merged) $verified
     Assert-Rejected { Get-Preview $multi $sync -Synchronization -FinalCommit $squash }
 
     Write-Host 'Merge message checks passed.'
