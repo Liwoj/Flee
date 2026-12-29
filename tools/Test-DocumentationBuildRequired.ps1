@@ -34,6 +34,9 @@ if ($EventName -eq 'pull_request') {
     }
     $Base = $bases[0]
 }
-$changed = git -C $Repository diff --no-ext-diff --no-textconv --no-renames --name-only -z $Base $Head -- @paths
-if ($LASTEXITCODE) { return $true }
+$changed = git -C $Repository diff --no-ext-diff --no-textconv --no-renames --name-only -z $Base $Head -- @paths 2>$null
+if ($LASTEXITCODE) {
+    Write-Warning 'Cannot compare site inputs. Running both site builds.'
+    return $true
+}
 return [bool]$changed

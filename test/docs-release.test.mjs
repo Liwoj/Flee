@@ -144,6 +144,7 @@ test('PRs always report examples and site, only expensive steps can opt out', ()
   const [checkout, decision, build, tests, rendering] = site.steps;
   assert.equal(checkout.with['fetch-depth'], 0);
   assert.equal(decision.id, 'inputs');
+  assert.equal(decision.if, '${{ !inputs.version }}');
   assert.match(decision.run, /Test-DocumentationBuildRequired\.ps1/);
   assert.equal(build.uses, './.github/actions/build-docs');
   assert.equal(tests.run, 'node --test test/docs-release.test.mjs');

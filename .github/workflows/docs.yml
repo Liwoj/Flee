@@ -41,6 +41,7 @@ jobs:
           persist-credentials: false
       - name: Check site inputs
         id: inputs
+        if: ${{ !inputs.version }}
         shell: pwsh
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

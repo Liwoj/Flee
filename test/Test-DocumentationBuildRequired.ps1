@@ -43,6 +43,7 @@ try {
     Assert-Build $false pull_request $base $unrelated
     Assert-Build $true workflow_dispatch $start $unrelated
     Assert-Build $true push ('0' * 40) $library
+    Assert-Build $true push ('f' * 40) $library
     Assert-Build $true pull_request ('f' * 40) $library
     Assert-Build $true pull_request
 
