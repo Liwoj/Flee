@@ -126,8 +126,16 @@ change impact** from GitHub Actions to the required checks for master.
 Keep the existing checks enabled.
 
 [Check documentation](../../.github/workflows/docs.yml) runs for pull
-requests and pushes to master. The example jobs use the project on Windows
-and Linux. The site job installs with a frozen lockfile, validates the
+requests and pushes to master. Both example jobs (Windows and Linux) and
+the site job report a result on every PR. The site job skips Node setup and
+both builds only when Git confirms that no [site inputs](../../tools/Test-DocumentationBuildRequired.ps1)
+changed since the PR merge base or across the push. Moves and deletions
+count. Missing history triggers full verification.
+
+Manual runs and stable release candidates (including dry runs) always run
+all checks. Stable releases use the proposed version for the second build
+and require successful checks before drafting or recording the release.
+The full site job verifies package signatures, installs with a frozen lockfile, validates the
 schemas and generated HTML, queries the built Pagefind index and runs
 the release selection tests. To reproduce the additional checks locally,
 run `node --test test/docs-release.test.mjs` after installing the site.

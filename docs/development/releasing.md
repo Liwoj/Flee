@@ -87,8 +87,10 @@ document the reason and test the resulting minimum bump and notes.
 
 ## Check the documentation for a stable release
 
-- Before tagging, confirm **Check documentation** passed for the release revision
-  on Linux and Windows. Review the guide and migration notes for changed behavior.
+- **Prepare release** requires both example jobs and both site builds for every
+  stable candidate, including dry runs. Check these results in the release run.
+  A successful PR site check can skip the builds when inputs are unchanged.
+  Review the guide and migration notes for changed behavior.
   For the first release, complete the setup in [#152](https://github.com/Liwoj/Flee/issues/152).
 - After publication, check **Publish documentation** for the selected version,
   revision, exact NuGet package tests and live site checks. Only the highest

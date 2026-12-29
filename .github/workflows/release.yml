@@ -92,9 +92,19 @@ jobs:
     with:
       version: ${{ needs.propose.outputs.version }}
 
+  documentation:
+    if: inputs.channel == 'stable'
+    needs: propose
+    uses: ./.github/workflows/docs.yml
+    with:
+      version: ${{ needs.propose.outputs.version }}
+
   draft:
-    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/master' }}
-    needs: [propose, validate]
+    needs: [propose, validate, documentation]
+    if: >-
+      ${{ !cancelled() && !inputs.dry_run && github.ref == 'refs/heads/master' &&
+          needs.propose.result == 'success' && needs.validate.result == 'success' &&
+          (inputs.channel != 'stable' || needs.documentation.result == 'success') }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -128,9 +138,10 @@ jobs:
           "draft_id=$id" >> $env:GITHUB_OUTPUT
 
   review:
-    needs: [propose, validate, draft]
+    needs: [propose, validate, documentation, draft]
     if: >-
       ${{ !cancelled() && needs.validate.result == 'success' &&
+          (inputs.channel != 'stable' || needs.documentation.result == 'success') &&
           ((inputs.dry_run && needs.draft.result == 'skipped') || needs.draft.result == 'success') }}
     runs-on: ubuntu-latest
     outputs:
