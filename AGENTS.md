@@ -29,6 +29,11 @@ versioning and notes depend on individual commit messages.
 
 # Commits and release notes
 
+Assess each PR against the previous stable release. When the user-visible
+result changes, add, edit or remove a [stable release note](docs/release-notes/README.md)
+under `docs/release-notes/next/` in the same PR. Keep preview-only fixes in
+the incremental commit notes unless they change the stable summary.
+
 Use Conventional Commits. Choose `fix`, `perf`, `feat` or `build(package)` for changes
 that affect consumers. Mark incompatible behavior or API changes with `!` and
 explain the migration in a `BREAKING CHANGE:` footer.

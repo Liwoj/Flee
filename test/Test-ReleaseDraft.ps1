@@ -33,12 +33,13 @@ function Invoke-RestMethod($Method, $Uri, $Headers, $ContentType, $Body, $InFile
     if ($Method -ne 'Post') { throw 'Unexpected HTTP method.' }
     if ($Uri -eq 'https://api.github.com/repos/Liwoj/Flee/releases') {
         $request = $Body | ConvertFrom-Json
-        if (!$request.draft -or !$request.prerelease -or $request.tag_name -cne "v$version" -or
+        if (!$request.draft -or $request.prerelease -ne $version.Contains('-') -or $request.tag_name -cne "v$version" -or
             $request.name -cne "FleeNext $version" -or
-            $request.body -cne 'First preview' -or $request.target_commitish -cne $env:GITHUB_SHA) {
+            $request.body -cne $expectedBody -or $request.target_commitish -cne $env:GITHUB_SHA) {
             throw 'Unexpected release payload.'
         }
-        return @{ id = 42; draft = $true; tag_name = $request.tag_name; target_commitish = $request.target_commitish }
+        return @{ id = 42; draft = $true; tag_name = $request.tag_name; target_commitish = $request.target_commitish
+            body = if ($wrongBody) { 'Altered' } else { $request.body } }
     }
     $name = Split-Path $InFile -Leaf
     if ($Uri -cne "https://uploads.github.com/repos/Liwoj/Flee/releases/42/assets?name=$name") {
@@ -49,10 +50,11 @@ function Invoke-RestMethod($Method, $Uri, $Headers, $ContentType, $Body, $InFile
     return @{ name = $name; digest = "sha256:$digest"; state = 'uploaded' }
 }
 
+$expectedBody = 'First preview'
 $hashes = & "$root/tools/Get-CandidateHashes.ps1" -Directory $directory -Version $version
 function Invoke-SampleDraft {
     & "$root/tools/New-ReleaseDraft.ps1" -Version $version -Directory $directory -Notes $notes `
-        -Hashes ($hashes | ConvertTo-Json -Compress)
+        -Hashes ($hashes | ConvertTo-Json -Compress) -NotesSha256 $notesDigest
 }
 function Assert-Blocked($reason, $count) {
     $requests.Clear()
@@ -77,4 +79,22 @@ $corruptUpload = $false
 Assert-Blocked 'Candidate changed' 0
 $env:GITHUB_REF = 'refs/heads/other'
 Assert-Blocked 'requires a manual run' 0
+$env:GITHUB_REF = 'refs/heads/master'
+$version = '2.0.1'
+$directory = Join-Path $work 'stable'
+$null = New-Item $directory -ItemType Directory
+foreach ($name in "FleeNext.$version.nupkg", "FleeNext.$version.snupkg", 'source.zip') {
+    $name | Set-Content (Join-Path $directory $name)
+}
+$hashes = & "$root/tools/Get-CandidateHashes.ps1" -Directory $directory -Version $version
+$expectedBody = "## FleeNext $version`n`nChanges since RC.2 — fixes.`n"
+$expectedBody | Set-Content $notes -NoNewline -Encoding utf8NoBOM
+Assert-Blocked 'Stable release notes changed' 0
+$notesDigest = (Get-FileHash $notes).Hash.ToLowerInvariant()
+$wrongBody = $true
+Assert-Blocked 'Unexpected draft response' 1
+$wrongBody = $false
+if ((Invoke-SampleDraft) -ne 42) { throw 'Incomplete stable draft.' }
+'Edited' | Set-Content $notes
+Assert-Blocked 'Stable release notes changed' 0
 Write-Host 'Draft release checks passed.'
