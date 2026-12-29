@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][string]$Directory,
     [Parameter(Mandatory)][string]$Notes,
-    [Parameter(Mandatory)][string]$Hashes
+    [Parameter(Mandatory)][string]$Hashes,
+    [string]$NotesSha256
 )
 
 $ErrorActionPreference = 'Stop'
@@ -13,7 +14,11 @@ if ($env:GITHUB_EVENT_NAME -ne 'workflow_dispatch' -or $env:GITHUB_REF -cne 'ref
 }
 $files = & "$PSScriptRoot/Get-CandidateHashes.ps1" -Directory $Directory -Version $Version
 if (($files | ConvertTo-Json -Compress) -cne $Hashes) { throw 'Candidate changed after validation.' }
-$body = Get-Content -LiteralPath $Notes -Raw
+$stable = !$Version.Contains('-')
+if ($stable -and (Get-FileHash -LiteralPath $Notes -Algorithm SHA256).Hash.ToLowerInvariant() -cne $NotesSha256) {
+    throw 'Stable release notes changed after selection.'
+}
+$body = Get-Content -LiteralPath $Notes -Raw -Encoding utf8
 if ([string]::IsNullOrWhiteSpace($body)) { throw 'Missing release notes.' }
 
 $repo = $env:GITHUB_REPOSITORY
@@ -31,7 +36,8 @@ $payload = @{
 $draft = Invoke-RestMethod -Method Post -Uri $api -Headers $headers -ContentType 'application/json; charset=utf-8' `
     -Body ($payload | ConvertTo-Json -Compress)
 if (!$draft.id -or !$draft.draft -or $draft.tag_name -cne $payload.tag_name -or
-    $draft.target_commitish -cne $env:GITHUB_SHA) { throw 'Unexpected draft response.' }
+    $draft.target_commitish -cne $env:GITHUB_SHA -or
+    ($stable -and ![string]::Equals($draft.body, $body, [StringComparison]::Ordinal))) { throw 'Unexpected draft response.' }
 Write-Host "Created draft $($draft.id) for $Version."
 
 # Upload only to the ID just created. Never replace or delete an existing asset.

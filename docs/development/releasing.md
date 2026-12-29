@@ -100,6 +100,25 @@ document the reason and test the resulting minimum bump and notes.
   to that package and run the documentation tests before developing the next release.
   Verify the public site and licensing before linking it from the README.
 
+## Finalize stable notes
+
+Follow the [fragment and consolidation guide](../release-notes/README.md).
+The proposal remains a cumulative audit. A stable dry run or draft requires
+the reviewed `docs/release-notes/X.Y.Z.md` at the pinned revision. Missing or
+invalid notes stop preparation. Preview and RC drafts use generated notes.
+
+To inspect committed text locally, resolve both SHAs and run
+
+```powershell
+$source = git rev-parse HEAD
+$release = ./tools/Get-ReleaseProposal.ps1 -Target $source -Channel stable
+./tools/Get-StableReleaseNotes.ps1 -Version $release.Version -SourceRevision $source -NotesRevision $source
+```
+
+The reader supports a later editorial revision for review. The current workflow
+pins both revisions to the dispatch commit. Until #236 supports separate selection,
+do not dispatch from a later commit expecting the earlier RC to be packaged.
+
 ## Prepare a draft
 
 Run **Actions → Prepare release → Run workflow** on `master`. Keep **Dry run** checked first.
@@ -108,10 +127,12 @@ dispatch SHA and checks for conflicting tags and releases.
 
 For a real draft, dispatch again with the same channel and bump, unchecking the box.
 Each dispatch validates its own build. Check the commit again if `master` moved.
-Edit the draft text while the publication job waits for approval. Keep the target, version
-and files unchanged. No tag or NuGet publication is part of preparation.
+Keep the target, version and files unchanged. Stable notes are fixed by the
+reviewed Git document. Verify its revision and SHA-256 in the release record.
+Correct stable notes in Git and prepare a fresh candidate before publication.
+No tag or NuGet publication is part of preparation.
 
-When editing notes through the GitHub API, send `tag_name`, `target_commitish`,
+Only prerelease notes may be edited in the draft. Through the GitHub API, send `tag_name`, `target_commitish`,
 `draft: true` and the existing `prerelease` flag with the new `body`. A body-only
 update can reset the planned tag to `untagged-…`. Read the draft back by ID and
 verify the planned tag, commit and asset hashes against the run before approval.
