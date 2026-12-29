@@ -69,6 +69,7 @@ jobs:
           ./tools/Restore-Tools.ps1 -Tool git-cliff
           ./test/Test-ReleaseProposal.ps1
           ./test/Test-StableReleaseNotes.ps1
+          ./test/Test-MergeMessage.ps1
           ./test/Test-DocumentationBuildRequired.ps1
       - name: Preview release notes
         if: github.event_name == 'pull_request'
