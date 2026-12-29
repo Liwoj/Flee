@@ -1,8 +1,8 @@
 #Requires -Version 7.4
 param(
     [Parameter(Mandatory)][ValidatePattern('^(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}\z')][string]$Version,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}\z')][string]$SourceRevision,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}\z')][string]$NotesRevision,
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}\z', Options = 'None')][string]$SourceRevision,
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-f]{40}\z', Options = 'None')][string]$NotesRevision,
     [string]$Repository = (Split-Path $PSScriptRoot -Parent)
 )
 
@@ -10,6 +10,10 @@ $ErrorActionPreference = 'Stop'
 $Repository = (Resolve-Path -LiteralPath $Repository).Path
 $shallow = git -C $Repository rev-parse --is-shallow-repository
 if ($LASTEXITCODE -or $shallow -ne 'false') { throw 'Stable release notes require full history.' }
+foreach ($revision in $SourceRevision, $NotesRevision) {
+    $type = git -C $Repository cat-file -t $revision
+    if ($LASTEXITCODE -or $type -cne 'commit') { throw "Expected a commit SHA, got $revision." }
+}
 git -C $Repository merge-base --is-ancestor $SourceRevision $NotesRevision
 if ($LASTEXITCODE) { throw 'Notes revision must contain the selected source revision.' }
 
@@ -37,13 +41,11 @@ try {
     $process.Dispose()
 }
 
-$notes = [Text.UTF8Encoding]::new($false, $true).GetString($bytes)
-if ([string]::IsNullOrWhiteSpace($notes) -or $notes[0] -eq [char]0xfeff -or $notes.Contains([char]0)) {
-    throw "Expected nonempty UTF-8 Markdown without BOM or NUL in $path."
-}
+. "$PSScriptRoot/StableNotesText.ps1"
+$document = Read-StableNotesText $bytes
 [pscustomobject]@{
     Version = $Version
     NotesRevision = $NotesRevision
-    Notes = $notes
-    Sha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    Notes = $document.Notes
+    Sha256 = $document.Sha256
 }

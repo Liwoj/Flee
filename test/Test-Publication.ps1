@@ -2,7 +2,8 @@
 # Run in a separate pwsh process. Use real candidate bytes and local service doubles.
 param(
     [Parameter(Mandatory)][string]$Directory,
-    [Parameter(Mandatory)][string]$Version
+    [Parameter(Mandatory)][string]$Version,
+    [switch]$SingleChannel
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -311,4 +312,26 @@ $fixture.wrongSymbols = $false
 if ((Get-NuGetState $Version $fixturePackage $fixtureSymbols) -ne 'Ready' -or $writes.Count) {
     throw 'Verification must succeed without writes.'
 }
-Write-Host 'Simulated publication, recovery and distribution checks passed.'
+Write-Host "Simulated publication, recovery and distribution checks passed for $Version."
+
+# CI normally packs a preview. Exercise the other channel with the same package
+# bytes and fresh mocks. Only the simulated service paths and filenames change.
+if (!$SingleChannel) {
+    $otherVersion = if ($Version.Contains('-')) { $Version.Split('-')[0] } else { "$Version-rc.1" }
+    $scratch = Join-Path $root '.scratch'
+    $name = "publication-$([guid]::NewGuid())"
+    $copyDir = New-Item -ItemType Directory -Path (Join-Path $scratch $name) -Force
+    try {
+        foreach ($file in $hashes.Keys) {
+            $destination = Join-Path $copyDir.FullName $file.Replace($Version, $otherVersion)
+            Copy-Item -LiteralPath (Join-Path $Directory $file) -Destination $destination
+        }
+        pwsh -NoProfile -File $PSCommandPath -Directory $copyDir.FullName -Version $otherVersion -SingleChannel
+        if ($LASTEXITCODE) { throw "Publication checks failed for $otherVersion." }
+    } finally {
+        if ((Resolve-Path -LiteralPath $copyDir.FullName).Path -cne (Join-Path $scratch $name)) {
+            throw 'Unexpected publication fixture directory.'
+        }
+        Remove-Item -LiteralPath $copyDir.FullName -Recurse -Force
+    }
+}

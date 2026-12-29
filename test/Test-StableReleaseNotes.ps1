@@ -65,6 +65,13 @@ try {
     Assert-Equal $result.NotesRevision $final
     Assert-Equal $result.Notes $document
     Assert-Equal $result.Sha256 $hash
+    Invoke-SampleGit tag -a reviewed -m reviewed $final
+    $tagObject = Invoke-SampleGit rev-parse refs/tags/reviewed
+    Assert-Rejected { Read-SampleNotes $tagObject }
+    Assert-Rejected { Read-SampleNotes ($final.ToUpperInvariant()) }
+    foreach ($invalidSource in $tagObject, $source.ToUpperInvariant()) {
+        Assert-Rejected { & $reader -Repository $sample -Version '2.1.0' -SourceRevision $invalidSource -NotesRevision $final }
+    }
     Assert-Rejected { Read-SampleNotes $source }
     Assert-Rejected { Read-SampleNotes $final '2.1' }
     Assert-Rejected { Read-SampleNotes $final '../2.1.0' }

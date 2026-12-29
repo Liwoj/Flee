@@ -15,10 +15,14 @@ if ($env:GITHUB_EVENT_NAME -ne 'workflow_dispatch' -or $env:GITHUB_REF -cne 'ref
 $files = & "$PSScriptRoot/Get-CandidateHashes.ps1" -Directory $Directory -Version $Version
 if (($files | ConvertTo-Json -Compress) -cne $Hashes) { throw 'Candidate changed after validation.' }
 $stable = !$Version.Contains('-')
-if ($stable -and (Get-FileHash -LiteralPath $Notes -Algorithm SHA256).Hash.ToLowerInvariant() -cne $NotesSha256) {
-    throw 'Stable release notes changed after selection.'
+if ($stable) {
+    . "$PSScriptRoot/StableNotesText.ps1"
+    $document = Read-StableNotesText ([IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Notes).Path))
+    if ($document.Sha256 -cne $NotesSha256) { throw 'Stable release notes changed after selection.' }
+    $body = $document.Notes
+} else {
+    $body = Get-Content -LiteralPath $Notes -Raw -Encoding utf8
 }
-$body = Get-Content -LiteralPath $Notes -Raw -Encoding utf8
 if ([string]::IsNullOrWhiteSpace($body)) { throw 'Missing release notes.' }
 
 $repo = $env:GITHUB_REPOSITORY
