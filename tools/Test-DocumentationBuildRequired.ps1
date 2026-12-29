@@ -21,7 +21,8 @@ $paths = @(
     '.github/workflows/pages.yml', '.github/workflows/release.yml', '.github/workflows/verify-release.yml',
     'tools/docs-release.mjs', 'tools/Test-DocumentationBuildRequired.ps1',
     'test/docs-release.test.mjs', 'test/check-live-docs.mjs', 'test/Test-DocumentationPackage.ps1',
-    'test/Test-DocumentationBuildRequired.ps1', 'test/Test-PublishedRelease.ps1'
+    'test/Test-DocumentationBuildRequired.ps1', 'test/Test-PublishedRelease.ps1',
+    'test/Test-PagesVerification.ps1', 'docs/development/release-records/'
 )
 
 # A PR starts at its merge base. A push compares the exact old and new trees.

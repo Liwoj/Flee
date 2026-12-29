@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { readPolicy, latest, matchesRun, selectSource, requireCurrent } from '../tools/docs-release.mjs';
+import { readPolicy, latest, verifyRecord, selectSource, selectPublication, requireCurrent } from '../tools/docs-release.mjs';
 import { checkPages } from './check-live-docs.mjs';
 
 const tag = 'a'.repeat(40);
@@ -42,27 +45,91 @@ test('malformed corrections must never silently select the release tag', () => {
     assert.throws(() => parse(data));
 });
 
-test('bind automatic builds to a successful publication of the selected release', () => {
-  const record = { draftId: '25', version: '2.0.1', commit: tag, dryRun: false };
-  assert(matchesRun(stable, record, tag));
-  for (const patch of [{ dryRun: true }, { dryRun: undefined }, { version: '2.0.0' },
-    { draftId: '26' }, { commit: revision }]) {
-    assert(!matchesRun(stable, { ...record, ...patch }, tag));
-  }
-  assert(!matchesRun(stable, record, revision));
+const body = 'Reviewed guide release\n';
+const record = {
+  draftId: '25', version: '2.0.1', commit: tag, dryRun: false, runId: '35', candidateId: '8',
+  workflowRevision: 'c'.repeat(40), sourceBranch: 'release/2.0', notesRevision: revision,
+  notesSha256: createHash('sha256').update(body).digest('hex'),
+  sha256: Object.fromEntries(['FleeNext.2.0.1.nupkg', 'FleeNext.2.0.1.snupkg', 'source.zip']
+    .map(name => [name, createHash('sha256').update(name).digest('hex')]))
+};
+
+test('bind automatic builds and manual retries to the successful master run and published bytes', () => {
+  const run = { id: 35, head_sha: record.workflowRevision, head_branch: 'master',
+    head_repository: { full_name: 'Liwoj/Flee' }, path: '.github/workflows/release.yml',
+    event: 'workflow_dispatch', conclusion: 'success' };
+  const published = { ...stable, body, assets: Object.entries(record.sha256)
+    .map(([name, hash]) => ({ name, state: 'uploaded', digest: 'sha256:' + hash })) };
+  verifyRecord(published, record, run);
+  const api = path => ({ 'releases/25': published, 'actions/runs/35': run })[path];
+  const git = command => ({ 'rev-parse': tag, show: body, 'rev-list': '0' })[command];
+  const selection = selectPublication([stable], record, '35', null, git, api);
+  assert.equal(selection.revision, record.notesRevision);
+  requireCurrent(selectPublication([stable], selection, '35', null, git, api), selection);
+  assert.throws(() => selectPublication([stable], record, '36', null, git, api));
+  assert.equal(selectPublication([stable], { ...record, dryRun: true }), undefined);
+  assert.equal(selectPublication([stable], { ...record, version: '2.1.0-rc.2' }), undefined);
+  assert.equal(selectPublication([stable, release('2.1.0')], record), undefined);
+  for (const patch of [{ dryRun: true }, { dryRun: undefined }, { version: '2.0.1-rc.2' },
+    { draftId: '26' }, { commit: revision }, { workflowRevision: tag }, { runId: '5' },
+    { sourceBranch: 'release/2.1' }, { sourceBranch: 'master' }, { sha256: {} }])
+    assert.throws(() => verifyRecord(published, { ...record, ...patch }, run));
+  for (const patch of [{ conclusion: 'failure' }, { head_branch: 'topic' }, { path: 'other' },
+    { event: 'pull_request' }, { head_repository: { full_name: 'fork/Flee' } }])
+    assert.throws(() => verifyRecord(published, record, { ...run, ...patch }));
+  for (const patch of [{ body: 'changed' }, { assets: published.assets.slice(1) },
+    { assets: [...published.assets, { name: 'extra.zip' }] }])
+    assert.throws(() => verifyRecord({ ...published, ...patch }, record, run));
 });
 
-test('only a reviewed docs revision based on the matching tag can override the source', () => {
-  const git = (...args) => args[0] === 'diff' ? 'docs/site/index.mdx\0test/Flee.Documentation.Tests/Guide.cs\0' : '';
-  assert.equal(selectSource(stable, tag, null, git), tag);
-  assert.equal(selectSource(stable, tag, correction, git), revision);
-  assert.equal(selectSource(release('2.1.0'), tag, correction, git), tag);
-  assert.throws(() => selectSource(stable, revision, null, git));
-  assert.throws(() => selectSource(stable, tag, { ...correction, revision: 'master' }, git));
-  assert.throws(() => selectSource(stable, tag, correction, () => { throw Error('not an ancestor'); }));
-  for (const file of ['src/Flee/Flee.csproj', '.github/workflows/pages.yml', 'tools/Publish-Release.ps1']) {
-    assert.throws(() => selectSource(stable, tag, correction, () => file), /only the guide/);
-  }
+test('use approved docs before synchronization, after retirement and for a docs-only retry', t => {
+  const scratch = fileURLToPath(new URL('../.scratch/', import.meta.url));
+  mkdirSync(scratch, { recursive: true });
+  const cwd = mkdtempSync(scratch + 'pages-');
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=Tester', '-c', 'user.email=test@example.invalid',
+    '-c', 'commit.gpgSign=false', '-c', 'tag.gpgSign=false', '-c', 'core.hooksPath=.git/no-hooks',
+    '-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8' });
+  const save = () => {
+    git('add', '-A');
+    git('commit', '--allow-empty', '-qm', 'change');
+    return git('rev-parse', 'HEAD').trim();
+  };
+  git('init', '-q', '-b', 'master');
+  const workflowRevision = save();
+  git('switch', '-qc', 'release/2.0');
+  const commit = save();
+  git('tag', 'v2.0.1');
+  mkdirSync(cwd + '/docs/release-notes', { recursive: true });
+  writeFileSync(cwd + '/docs/release-notes/2.0.1.md', body);
+  const notesRevision = save();
+  writeFileSync(cwd + '/docs/guide.md', 'typo fixed');
+  const corrected = { ...correction, revision: save() };
+  writeFileSync(cwd + '/package.csproj', 'not documentation');
+  const tip = save();
+  git('switch', '-q', 'master');
+  const pin = { ...record, commit, workflowRevision, notesRevision };
+  const api = path => {
+    if (path.startsWith('rules/'))
+      return ['creation', 'pull_request', 'non_fast_forward', 'deletion', 'required_status_checks'].map(type => ({ type }));
+    if (path.startsWith('compare/')) {
+      const base = path.slice(8, 48);
+      assert.equal(path, 'compare/' + base + '...' + tip + '?per_page=1');
+      return { status: 'ahead', merge_base_commit: { sha: git('merge-base', base, tip).trim() } };
+    }
+    return { name: pin.sourceBranch, protected: true, commit: { sha: tip } };
+  };
+  assert.equal(selectSource(pin, null, git, api), notesRevision);
+  assert.equal(selectSource(pin, corrected, git, api), corrected.revision);
+  assert.throws(() => selectSource(pin, null, git, path => ({ ...api(path), protected: false })));
+  assert.throws(() => selectSource(pin, null, git, path => path.startsWith('rules/') ? api(path).slice(1) : api(path)), /creation/);
+  assert.throws(() => selectSource(pin, null, git, path => path.startsWith('compare/') ? { status: 'diverged' } : api(path)));
+  assert.throws(() => selectSource(pin, { ...correction, revision: tip }, git, api), /only the guide/);
+  assert.throws(() => selectSource({ ...pin, commit: tip }, null, git, api), /Tag changed/);
+  git('merge', '--no-ff', '-qm', 'sync', tip);
+  git('branch', '-d', 'release/2.0');
+  assert.equal(selectSource(pin, corrected, git), corrected.revision);
+  assert.equal(selectSource(pin, { ...correction, version: '2.1.0' }, git), notesRevision);
 });
 
 test('live checks reject stale HTML, missing deep links and missing notices', async () => {
@@ -104,12 +171,19 @@ test('publication listens for the actual release workflow and consumes its recor
   assert(build.if.includes("workflow_run.conclusion == 'success'"));
   const review = producer.jobs.review.steps;
   const record = review.find(step => step.id === 'record');
-  for (const field of ['dryRun', 'draftId', 'commit', 'version'])
+  for (const field of ['dryRun', 'draftId', 'commit', 'version', 'runId', 'workflowRevision', 'notesRevision', 'sourceBranch', 'notesSha256', 'sha256', 'candidateId'])
     assert.match(record.run, new RegExp('^ +' + field + ' = ', 'm'));
   const artifact = review.find(step => step.with?.name === 'release-record');
   const download = build.steps.find(step => step.with?.name === 'release-record');
   assert.equal(artifact.with.path, 'candidate.json');
   assert(download.with['run-id'].includes('workflow_run.id'));
+  assert(download.with['run-id'].includes('inputs.release_run_id'));
+  assert(pages.on.workflow_dispatch.inputs.release_run_id.required);
+  const locate = build.steps.find(step => step.id === 'record');
+  assert(locate.run.includes('$GITHUB_EVENT_NAME" == workflow_dispatch && -f "$archived"'));
+  assert(download.if.includes('!steps.record.outputs.archive'));
+  assert(build.steps.find(step => step.id === 'select').env.RECORD.includes('steps.record.outputs.archive ||'));
+  assert.equal(pages.jobs.deploy.permissions.actions, 'read');
   assert(build.steps.find(step => step.id === 'select').env.RECORD.includes(artifact.with.path));
 });
 
@@ -125,6 +199,7 @@ test('publication steps use optional version and revision outputs and skip an em
   const examples = steps.find(step => step.run?.includes('Test-DocumentationPackage.ps1'));
   const site = steps.find(step => step.uses === './.github/actions/build-docs');
   assert.equal(steps.find(step => step.id === 'verify').env.VERSION, version);
+  assert.equal(steps.find(step => step.id === 'verify').env.SELECTION, '${{ steps.select.outputs.selection }}');
   assert.equal(examples.env.VERSION, version);
   assert.equal(examples.env.REVISION, revision);
   assert.equal(site.env.PUBLIC_FLEE_VERSION, version);
