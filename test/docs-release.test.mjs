@@ -27,7 +27,7 @@ test('select the highest stable version even after a maintenance release', () =>
   assert.equal(latest([newest, release('2.9.9'), release('2.0.15')]), newest);
 });
 
-test('validate the checked-in Pages configuration on every PR', () => {
+test('validate the checked-in Pages configuration', () => {
   readPolicy(readFileSync(new URL('../docs/development/pages.json', import.meta.url), 'utf8'));
 });
 
@@ -133,10 +133,45 @@ test('publication steps use optional version and revision outputs and skip an em
   assert.equal(pages.jobs.deploy.if, 'needs.build.outputs.selection');
 });
 
+test('PRs always report examples and site, only expensive steps can opt out', () => {
+  const checks = workflow('docs');
+  assert.equal(checks.on.pull_request, null);
+  assert.equal(checks.on.workflow_dispatch, null);
+  const { examples, site } = checks.jobs;
+  assert.deepEqual(examples.strategy.matrix.os, ['ubuntu-latest', 'windows-latest']);
+  assert(!examples.if && !site.if);
+  assert(examples.steps.some(step => !step.if && step.run?.includes('dotnet test test/Flee.Documentation.Tests')));
+  const [checkout, decision, build, tests, rendering] = site.steps;
+  assert.equal(checkout.with['fetch-depth'], 0);
+  assert.equal(decision.id, 'inputs');
+  assert.equal(decision.if, '${{ !inputs.version }}');
+  assert.match(decision.run, /Test-DocumentationBuildRequired\.ps1/);
+  assert.equal(build.uses, './.github/actions/build-docs');
+  assert.equal(tests.run, 'node --test test/docs-release.test.mjs');
+  assert.equal(rendering.run, 'pnpm --dir docs/site build');
+  for (const step of [build, tests, rendering])
+    assert.equal(step.if, "steps.inputs.outputs.skip != 'true'");
+});
+
+test('stable drafts and dry runs require successful checks for the proposed version', () => {
+  const { documentation, draft, review } = workflow('release').jobs;
+  assert.equal(documentation.if, "inputs.channel == 'stable'");
+  assert.equal(documentation.uses, './.github/workflows/docs.yml');
+  assert.equal(documentation.with.version, '${{ needs.propose.outputs.version }}');
+  const checks = workflow('docs');
+  assert(checks.on.workflow_call.inputs.version.required);
+  const rendering = checks.jobs.site.steps.find(step => step.env?.PUBLIC_FLEE_VERSION);
+  assert.equal(rendering.env.PUBLIC_FLEE_VERSION, "${{ inputs.version || '2.0.1' }}");
+  for (const job of [draft, review]) {
+    assert(job.needs.includes('documentation'));
+    assert(job.if.includes('!cancelled()'));
+    assert(job.if.includes("needs.validate.result == 'success'"));
+    assert(job.if.includes("(inputs.channel != 'stable' || needs.documentation.result == 'success')"));
+  }
+});
+
 test('PRs are read-only and only the protected deployment can write Pages', () => {
   const checks = workflow('docs');
-  const rendering = checks.jobs.site.steps.find(step => step.env?.PUBLIC_FLEE_VERSION);
-  assert.match(rendering.env.PUBLIC_FLEE_VERSION, /^\d+\.\d+\.\d+$/);
   assert.deepEqual(Object.keys(pages.on).sort(), ['workflow_dispatch', 'workflow_run']);
   for (const file of [checks, pages]) {
     assert.deepEqual(file.permissions, { contents: 'read' });

@@ -18,6 +18,11 @@ if ($env:GITHUB_REPOSITORY -cne 'Liwoj/Flee' -or $env:GITHUB_REF -cne 'refs/head
     $version -cnotmatch "^$number\.$number\.$number(?:-(?:preview|rc)\.[1-9][0-9]*)?\z") {
     throw 'Invalid release manifest or dispatch context.'
 }
+$stable = !$version.Contains('-')
+if ($stable -and ($record.notesRevision -isnot [string] -or $record.notesRevision -cne $record.commit -or
+    $record.notesSha256 -isnot [string] -or $record.notesSha256 -cnotmatch '^[a-f0-9]{64}\z')) {
+    throw 'Invalid stable release notes manifest.'
+}
 $hashes = & "$PSScriptRoot/Get-CandidateHashes.ps1" -Directory $Directory -Version $version
 foreach ($name in $hashes.Keys) {
     if ($record.sha256.$name -cne $hashes[$name]) { throw "Candidate hash mismatch for $name." }
@@ -37,12 +42,23 @@ function Get-ReleaseTag {
     return $ref
 }
 
+function Assert-StableNotes($Release) {
+    if (!$stable) { return }
+    if ($Release.body -isnot [string] -or [string]::IsNullOrWhiteSpace($Release.body)) {
+        throw 'Missing stable release notes.'
+    }
+    $bytes = [Text.Encoding]::UTF8.GetBytes($Release.body)
+    $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    if ($hash -cne $record.notesSha256) { throw 'Stable release notes changed.' }
+}
+
 function Assert-ApprovedDraft {
     $draft = Invoke-RestMethod $releaseUrl -Headers $headers
     if (!$draft.draft -or $draft.id -ne $record.draftId -or $draft.tag_name -cne $tag -or
         $draft.target_commitish -cne $record.commit -or $draft.assets.Count -ne $hashes.Count) {
         throw 'Draft ID, version, commit, file count or publication state changed.'
     }
+    Assert-StableNotes $draft
     foreach ($name in $hashes.Keys) {
         $asset = $draft.assets | Where-Object name -CEQ $name
         if (@($asset).Count -ne 1 -or $asset.state -cne 'uploaded' -or $asset.digest -cne "sha256:$($hashes[$name])") {
@@ -75,11 +91,12 @@ if ($Stage -eq 'Finish') {
         !($env:UPLOAD_PLAN -ceq 'Uploaded' -and $env:UPLOAD_RESULT -ceq 'skipped' -and [int]$env:GITHUB_RUN_ATTEMPT -gt 1)) {
         throw 'No confirmed NuGet upload.'
     }
-    # Preserve the maintainer's edited title and notes.
+    # Preserve the title and approved body, including any prerelease edits.
     $patch = @{ draft = $false; prerelease = $version.Contains('-') } | ConvertTo-Json
     $published = Invoke-RestMethod $releaseUrl -Headers $headers -Method Patch -ContentType 'application/json' -Body $patch
     if ($published.id -ne $record.draftId -or $published.draft -or $published.tag_name -cne $tag -or
         $published.prerelease -ne $version.Contains('-')) { throw 'Unexpected publication response.' }
+    Assert-StableNotes $published
     Write-Host "Published $tag on GitHub."
     return
 }
