@@ -5,7 +5,8 @@ $root = Split-Path $PSScriptRoot -Parent
 $env:GITHUB_REPOSITORY = 'Liwoj/Flee'
 $env:GITHUB_REF = 'refs/heads/master'
 $env:GITHUB_EVENT_NAME = 'workflow_dispatch'
-$env:GITHUB_SHA = git -C $root rev-parse HEAD
+$gitExecutable = Get-Command git -CommandType Application | Select-Object -First 1 -ExpandProperty Source
+$env:GITHUB_SHA = & $gitExecutable -C $root rev-parse HEAD
 $pin = $env:GITHUB_SHA
 $live = $pin
 $status = 'ahead'
@@ -18,7 +19,7 @@ $contexts = 'commits', 'package', 'csharp-style (ubuntu-latest)', 'csharp-style 
 
 function git {
     if ($args[2] -eq 'show-ref') { return $pin }
-    & (Get-Command git -CommandType Application).Source @args
+    & $gitExecutable @args
 }
 
 function gh($Command, $Path) {
