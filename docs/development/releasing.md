@@ -39,7 +39,7 @@ It combines the title with commit metadata, including optional `Release-note:`
 and issue references. Leave the PR description and checkboxes out of the message.
 Use **Create a merge commit** to preserve separate changes. **Merge required:**
 flags cases such as conflicting notes or migration details, reverts and
-synchronization from `release/X.Y` into `master`. Synchronization still requires
+synchronization via [`sync/X.Y`](release-branches.md) into `master`. Synchronization still requires
 a conventional title but skips the title impact comparison.
 
 GitHub can require the PR check before merging. It cannot guarantee that the
@@ -57,7 +57,7 @@ Use the original PR revisions even after the target branch advances.
 
 ```powershell
 $pr = @{ Base = $baseSha; Head = $headSha; Title = $reviewedTitle }
-# For release/X.Y into master, also set $pr.Synchronization = $true.
+# For a verified sync/X.Y into master, also set $pr.Synchronization = $true.
 ./tools/Get-MergeMessage.ps1 @pr
 ./tools/Get-MergeMessage.ps1 @pr -FinalCommit $integratedSha
 ```
