@@ -1,22 +1,58 @@
-# Shared by the release proposal and the PR preview. Both use the same
-# git-cliff configuration for classification and rendering.
-function Get-ReleaseRange($Repository, $Range) {
+# Shared by the release proposal and the PR preview.
+. "$PSScriptRoot/ReleaseBaseline.ps1"
+. "$PSScriptRoot/ReleaseReverts.ps1"
+
+function Get-ReleaseRange($Repository, $Base, [string[]]$Heads) {
+    # Use a reviewed, full-SHA commit parser in cliff.toml for exceptions.
+    $reviewed = @()
+    $resolution = Get-ReleaseReverts $Repository $Base $Heads $reviewed
+
     $cliff = & "$PSScriptRoot/Restore-Tools.ps1" -Tool git-cliff -CheckOnly
     $options = @('--offline', '--no-exec', '--config', "$PSScriptRoot/../cliff.toml",
         '--repository', $Repository, '--ignore-tags', '.*')
-    $json = & $cliff @options --context $range
-    if ($LASTEXITCODE) { throw "Cannot parse $range." }
-    $releases = @($json | ConvertFrom-Json)
-    if ($releases.Count -gt 1) { throw "Expected a single release for $range." }
-    $changes = $releases.commits
-
+    # A PR can have two divergent tips. Count shared commits only once.
+    $seen = @{}
+    foreach ($id in $resolution.Excluded) { $seen[$id] = $true }
+    $context = $null
+    $changes = @(foreach ($tip in $Heads) {
+        if ($Base -eq $tip) { continue }
+        $json = & $cliff @options --context "$Base..$tip"
+        if ($LASTEXITCODE) { throw "Cannot parse $Base..$tip." }
+        $releases = @($json | ConvertFrom-Json)
+        if ($releases.Count -gt 1) { throw 'Expected a single release context.' }
+        foreach ($release in $releases) {
+            $context = $release
+            foreach ($commit in $release.commits) {
+                if (!$seen.ContainsKey($commit.id)) {
+                    $seen[$commit.id] = $true
+                    $commit
+                }
+            }
+        }
+    })
+    foreach ($id in $resolution.Reviewed) {
+        if (!$seen.ContainsKey($id)) { throw "Missing git-cliff classification for reviewed revert $id." }
+    }
     [pscustomobject]@{
-        Commits = @($changes | Where-Object { $_ })
+        Commits = $changes
         Bump = Get-MinimumBump $changes
         Cliff = $cliff
         Options = $options
-        Range = $Range
+        Context = $context
+        Reversals = @()
+        Excluded = $resolution.Excluded
     }
+}
+
+# Compare effective sets, so restoring a previously reverted change brings
+# back its original classification, links and release-note footer.
+function Get-ReleaseDelta($Before, $After) {
+    $delta = $After.psobject.Copy()
+    $previousIds = @($Before.Commits.id)
+    $delta.Commits = @($After.Commits | Where-Object { $_.id -notin $previousIds })
+    $delta.Reversals = @($Before.Commits | Where-Object { $_.id -in $After.Excluded })
+    $delta.Bump = Get-MinimumBump $delta.Commits
+    $delta
 }
 
 function Get-MinimumBump($Changes) {
@@ -42,8 +78,23 @@ function Get-StableVersion([version]$Previous, $Bump) {
 function Format-ReleaseNotes($Changes, $Version) {
     $cliff = $Changes.Cliff
     $options = $Changes.Options
-    $range = $Changes.Range
-    $markdown = & $cliff @options --tag "v$version" $range
-    if ($LASTEXITCODE -or !$markdown) { throw "Cannot render release notes for $version." }
-    ($markdown -join "`n").Trim() + "`n"
+    $markdown = "## FleeNext $Version"
+    if ($Changes.Commits.Count) {
+        # Render the same classified, filtered commits used for the calculation.
+        $context = $Changes.Context
+        $context.version = "v$Version"
+        $context.commits = $Changes.Commits
+        $markdown = $context | ConvertTo-Json -AsArray -Depth 30 -Compress |
+            & $cliff @options --from-context -
+        if ($LASTEXITCODE -or !$markdown) { throw "Cannot render release notes for $Version." }
+    }
+    $text = ($markdown -join "`n").Trim() + "`n"
+    if ($Changes.Reversals.Count) {
+        $text += "`n### Reverted changes`n`n"
+        foreach ($item in $Changes.Reversals) {
+            $subject = [Net.WebUtility]::HtmlEncode($item.message)
+            $text += "- Reverted $subject ([original commit](https://github.com/Liwoj/Flee/commit/$($item.Id)))`n"
+        }
+    }
+    $text
 }

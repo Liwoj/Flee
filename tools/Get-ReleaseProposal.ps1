@@ -23,25 +23,16 @@ if ((Invoke-ReleaseGit rev-parse --is-shallow-repository) -ne 'false') {
 }
 $head = Invoke-ReleaseGit rev-parse --verify --end-of-options "$Target^{commit}"
 
-# A preview or RC never cuts off the notes for the eventual stable release.
-$stable = Invoke-ReleaseGit tag --merged $head --sort=-version:refname --list 'v*' |
-    Where-Object { $_ -cmatch '^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$' } |
-    Select-Object -First 1
-if ($stable) {
-    $previous = [version]$stable.Substring(1)
-    $base = Invoke-ReleaseGit rev-parse --verify "refs/tags/$stable^{commit}"
-} else {
-    $previous = [version]'2.0.0'
-    $base = 'f3b4fe20653f8ab13657e136755c1885cf8fde7e'
-    Invoke-ReleaseGit merge-base --is-ancestor $base $head
-}
-
 . "$PSScriptRoot/ReleaseNotes.ps1"
-$changes = Get-ReleaseRange $Repository "$base..$head"
+$baseline = Get-ReleaseBaseline $Repository $head
+$previous = $baseline.Version
+$changes = Get-ReleaseRange $Repository $baseline.Revision $head
 $minimum = $changes.Bump
 
 $proposal = [pscustomobject]@{
-    BaseRevision = $base
+    BaseRevision = $baseline.Revision
+    NotesBaseRevision = $baseline.Revision
+    NotesBaseTag = $baseline.Tag
     BaseVersion = $previous.ToString()
     TargetRevision = $head
     Bump = $minimum
@@ -60,6 +51,7 @@ if ($levels.IndexOf($Bump) -lt $levels.IndexOf($minimum)) {
 }
 $proposal.Bump = $Bump
 $version = Get-StableVersion $previous $Bump
+$notesBase = Get-NotesBaseline $Repository $baseline $head $version $Channel
 
 # Tags reserve versions repository-wide, even when created on another branch.
 if ($Channel -ne 'stable') {
@@ -75,5 +67,23 @@ if ($Channel -ne 'stable') {
 }
 
 $proposal.Version = $version
+
+$proposal.NotesBaseRevision = $notesBase.Revision
+$proposal.NotesBaseTag = $notesBase.Tag
+if ($notesBase.Revision -ne $baseline.Revision) {
+    $prior = Get-ReleaseRange $Repository $baseline.Revision $notesBase.Revision
+    $changes = Get-ReleaseDelta $prior $changes
+}
 $proposal.Notes = Format-ReleaseNotes $changes $version
+if ($Channel -ne 'stable') {
+    if (!$changes.Commits.Count -and !$changes.Reversals.Count) {
+        $message = if ($notesBase.Revision -eq $head) { 'No source changes' } else { 'No additional user-visible changes' }
+        $proposal.Notes += "`n$message since $($notesBase.Tag).`n"
+    }
+    $compare = 'https://github.com/Liwoj/Flee/compare'
+    if ($notesBase.Revision -ne $baseline.Revision) {
+        $proposal.Notes += "`n[Changes since $($notesBase.Tag)]($compare/$($notesBase.Revision)...$head)`n"
+    }
+    $proposal.Notes += "`n[All changes since $previous]($compare/$($baseline.Revision)...$head)`n"
+}
 $proposal
