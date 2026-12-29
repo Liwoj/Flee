@@ -97,4 +97,9 @@ $wrongBody = $false
 if ((Invoke-SampleDraft) -ne 42) { throw 'Incomplete stable draft.' }
 'Edited' | Set-Content $notes
 Assert-Blocked 'Stable release notes changed' 0
+foreach ($bytes in ([byte[]](0xff, 0x41), [byte[]](0xef, 0xbb, 0xbf, 0x41), [byte[]](0x41, 0))) {
+    [IO.File]::WriteAllBytes($notes, $bytes)
+    $notesDigest = (Get-FileHash $notes).Hash.ToLowerInvariant()
+    Assert-Blocked 'GetString|UTF-8 Markdown' 0
+}
 Write-Host 'Draft release checks passed.'
