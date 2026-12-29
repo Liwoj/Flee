@@ -153,6 +153,43 @@ test('PRs always report examples and site, only expensive steps can opt out', ()
     assert.equal(step.if, "steps.inputs.outputs.skip != 'true'");
 });
 
+test('release jobs separate selected source from trusted workflow and bind the same artifact', () => {
+  const release = workflow('release');
+  const inputs = release.on.workflow_dispatch.inputs;
+  assert.equal(inputs.source_branch.default, 'master');
+  assert.equal(inputs.source_revision.default, 'HEAD');
+  assert.equal(inputs.dry_run.default, true);
+  const { propose, validate, documentation, draft, review, publish } = release.jobs;
+  for (const job of [propose, draft, review, publish]) {
+    const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
+    assert.equal(checkout.with.ref, '${{ github.sha }}');
+    assert.equal(checkout.with['fetch-depth'], 0);
+    assert.equal(checkout.with['persist-credentials'], false);
+    assert(job.steps.some(step => step.run?.includes('Test-ReleaseContext.ps1')));
+  }
+  for (const job of [validate, documentation])
+    assert.equal(job.with.source_revision, '${{ needs.propose.outputs.source_revision }}');
+  assert.equal(documentation.with.notes_revision, '${{ needs.propose.outputs.notes_revision }}');
+  const ci = workflow('ci');
+  const docs = workflow('docs');
+  assert.deepEqual(ci.permissions, { contents: 'read' });
+  for (const job of [ci.jobs.package, ci.jobs.test, docs.jobs.examples])
+    assert.equal(job.steps[0].with.ref, '${{ inputs.source_revision }}');
+  assert.equal(docs.jobs.site.steps[0].with.ref, '${{ inputs.notes_revision }}');
+  assert.equal(ci.jobs.provenance.steps[0].with.ref, '${{ github.sha }}');
+  assert.equal(ci.jobs.provenance.steps[1].with.ref, '${{ inputs.source_revision }}');
+  for (const job of [ci.jobs.provenance, ci.jobs.test])
+    assert.equal(job.steps.find(step => step.with?.['artifact-ids']).with['artifact-ids'],
+      '${{ needs.package.outputs.candidate_id }}');
+  assert.equal(ci.on.workflow_call.outputs.hashes.value, '${{ jobs.provenance.outputs.hashes }}');
+  for (const job of [draft, review, publish])
+    assert.equal(job.steps.find(step => step.with?.path === 'artifacts/package').with['artifact-ids'],
+      '${{ needs.validate.outputs.candidate_id }}');
+  assert.equal(publish.environment, 'nuget');
+  assert.equal(publish.permissions['id-token'], 'write');
+  assert.equal(publish.steps.filter(step => step.run?.includes('Test-ReleaseContext.ps1')).length, 3);
+});
+
 test('stable drafts and dry runs require successful checks for the proposed version', () => {
   const { documentation, draft, review } = workflow('release').jobs;
   assert.equal(documentation.if, "inputs.channel == 'stable'");

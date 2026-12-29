@@ -7,6 +7,12 @@ on:
   workflow_dispatch:
   workflow_call:
     inputs:
+      source_revision:
+        required: true
+        type: string
+      notes_revision:
+        required: true
+        type: string
       version:
         required: true
         type: string
@@ -26,6 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.source_revision }}
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -37,6 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.notes_revision }}
           fetch-depth: 0
           persist-credentials: false
       - name: Check site inputs
@@ -62,5 +70,5 @@ jobs:
         if: steps.inputs.outputs.skip != 'true'
         env:
           PUBLIC_FLEE_VERSION: ${{ inputs.version || '2.0.1' }}
-          PUBLIC_DOCS_REVISION: ${{ github.sha }}
+          PUBLIC_DOCS_REVISION: ${{ inputs.notes_revision || github.sha }}
         run: pnpm --dir docs/site build

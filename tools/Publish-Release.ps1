@@ -13,19 +13,26 @@ $version = $record.version
 $dry = $Stage -eq 'Check'
 $number = '(?:0|[1-9][0-9]*)'
 if ($env:GITHUB_REPOSITORY -cne 'Liwoj/Flee' -or $env:GITHUB_REF -cne 'refs/heads/master' -or
-    $env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or $env:GITHUB_SHA -cnotmatch '^[a-f0-9]{40}$' -or
-    $record.commit -cne $env:GITHUB_SHA -or $record.dryRun -isnot [bool] -or $record.dryRun -ne $dry -or
-    $version -cnotmatch "^$number\.$number\.$number(?:-(?:preview|rc)\.[1-9][0-9]*)?\z") {
+    $env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or $env:GITHUB_SHA -cnotmatch '^[a-f0-9]{40}\z' -or
+    $record.workflowRevision -isnot [string] -or $record.workflowRevision -cne $env:GITHUB_SHA -or
+    $record.runId -isnot [string] -or $record.runId -cnotmatch '^[1-9][0-9]*\z' -or $record.runId -cne $env:GITHUB_RUN_ID -or
+    $record.commit -isnot [string] -or $record.commit -cnotmatch '^[a-f0-9]{40}\z' -or
+    $record.sourceBranch -isnot [string] -or $record.sourceBranch -cnotmatch '^(master|release/[0-9]+\.[0-9]+)\z' -or
+    $record.notesRevision -isnot [string] -or $record.notesRevision -cnotmatch '^[a-f0-9]{40}\z' -or
+    $record.notesSha256 -isnot [string] -or $record.notesSha256 -cnotmatch '^[a-f0-9]{64}\z' -or
+    $record.candidateId -isnot [string] -or $record.candidateId -notmatch '^[1-9][0-9]*\z' -or
+    $record.draftId -isnot [string] -or $record.dryRun -isnot [bool] -or $record.dryRun -ne $dry -or
+    $version -isnot [string] -or $version -cnotmatch "^$number\.$number\.$number(?:-(?:preview|rc)\.[1-9][0-9]*)?\z") {
     throw 'Invalid release manifest or dispatch context.'
 }
-$stable = !$version.Contains('-')
-if ($stable -and ($record.notesRevision -isnot [string] -or $record.notesRevision -cne $record.commit -or
-    $record.notesSha256 -isnot [string] -or $record.notesSha256 -cnotmatch '^[a-f0-9]{64}\z')) {
-    throw 'Invalid stable release notes manifest.'
-}
 $hashes = & "$PSScriptRoot/Get-CandidateHashes.ps1" -Directory $Directory -Version $version
+if ($record.sha256 -isnot [pscustomobject] -or (Compare-Object $hashes.Keys $record.sha256.PSObject.Properties.Name -CaseSensitive)) {
+    throw 'Unexpected candidate hash keys.'
+}
 foreach ($name in $hashes.Keys) {
-    if ($record.sha256.$name -cne $hashes[$name]) { throw "Candidate hash mismatch for $name." }
+    if ($record.sha256.$name -isnot [string] -or $record.sha256.$name -cne $hashes[$name]) {
+        throw "Candidate hash mismatch for $name."
+    }
 }
 $package = Join-Path $Directory "FleeNext.$version.nupkg"
 $symbols = Join-Path $Directory "FleeNext.$version.snupkg"
@@ -42,23 +49,25 @@ function Get-ReleaseTag {
     return $ref
 }
 
-function Assert-StableNotes($Release) {
-    if (!$stable) { return }
+function Assert-ReleaseMetadata($Release, [bool]$Draft) {
+    if ($Release.draft -isnot [bool] -or $Release.draft -ne $Draft -or $Release.id -ne $record.draftId -or
+        $Release.tag_name -cne $tag -or $Release.target_commitish -cne $record.commit -or
+        $Release.name -cne "FleeNext $version" -or $Release.prerelease -isnot [bool] -or
+        $Release.prerelease -ne $version.Contains('-')) {
+        throw 'Draft ID, version, commit, title or publication state changed.'
+    }
     if ($Release.body -isnot [string] -or [string]::IsNullOrWhiteSpace($Release.body)) {
-        throw 'Missing stable release notes.'
+        throw 'Missing release notes.'
     }
     $bytes = [Text.Encoding]::UTF8.GetBytes($Release.body)
     $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
-    if ($hash -cne $record.notesSha256) { throw 'Stable release notes changed.' }
+    if ($hash -cne $record.notesSha256) { throw 'Release notes changed.' }
 }
 
 function Assert-ApprovedDraft {
     $draft = Invoke-RestMethod $releaseUrl -Headers $headers
-    if (!$draft.draft -or $draft.id -ne $record.draftId -or $draft.tag_name -cne $tag -or
-        $draft.target_commitish -cne $record.commit -or $draft.assets.Count -ne $hashes.Count) {
-        throw 'Draft ID, version, commit, file count or publication state changed.'
-    }
-    Assert-StableNotes $draft
+    Assert-ReleaseMetadata $draft $true
+    if ($draft.assets.Count -ne $hashes.Count) { throw 'Draft asset count changed.' }
     foreach ($name in $hashes.Keys) {
         $asset = $draft.assets | Where-Object name -CEQ $name
         if (@($asset).Count -ne 1 -or $asset.state -cne 'uploaded' -or $asset.digest -cne "sha256:$($hashes[$name])") {
@@ -75,11 +84,11 @@ if ($dry) {
     return
 }
 
-if ($record.draftId -notmatch '^[1-9][0-9]*$') { throw 'Expected an approved draft ID.' }
+if ($record.draftId -notmatch '^[1-9][0-9]*\z') { throw 'Expected an approved draft ID.' }
 $releaseUrl = "$api/releases/$($record.draftId)"
 $reviews = Invoke-RestMethod "$api/actions/runs/$env:GITHUB_RUN_ID/approvals" -Headers $headers
 $approved = $reviews | Where-Object {
-    $_.state -eq 'approved' -and $_.user.login -eq 'Liwoj' -and $_.environments.name -ccontains 'nuget'
+    $_.state -ceq 'approved' -and $_.user.login -eq 'Liwoj' -and $_.environments.name -ccontains 'nuget'
 }
 if (!$approved) { throw 'Liwoj must approve the nuget deployment.' }
 
@@ -91,12 +100,10 @@ if ($Stage -eq 'Finish') {
         !($env:UPLOAD_PLAN -ceq 'Uploaded' -and $env:UPLOAD_RESULT -ceq 'skipped' -and [int]$env:GITHUB_RUN_ATTEMPT -gt 1)) {
         throw 'No confirmed NuGet upload.'
     }
-    # Preserve the title and approved body, including any prerelease edits.
+    # Publish only the already verified draft, without replacing the approved body.
     $patch = @{ draft = $false; prerelease = $version.Contains('-') } | ConvertTo-Json
     $published = Invoke-RestMethod $releaseUrl -Headers $headers -Method Patch -ContentType 'application/json' -Body $patch
-    if ($published.id -ne $record.draftId -or $published.draft -or $published.tag_name -cne $tag -or
-        $published.prerelease -ne $version.Contains('-')) { throw 'Unexpected publication response.' }
-    Assert-StableNotes $published
+    Assert-ReleaseMetadata $published $false
     Write-Host "Published $tag on GitHub."
     return
 }

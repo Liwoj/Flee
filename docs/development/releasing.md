@@ -166,34 +166,59 @@ $release = ./tools/Get-ReleaseProposal.ps1 -Target $source -Channel stable
 ./tools/Get-StableReleaseNotes.ps1 -Version $release.Version -SourceRevision $source -NotesRevision $source
 ```
 
-The reader supports a later editorial revision for review. The current workflow
-pins both revisions to the dispatch commit. Until #236 supports separate selection,
-do not dispatch from a later commit expecting the earlier RC to be packaged.
+The workflow reads stable notes at the pinned branch tip. A later notes
+revision may contain release fragments, the final document, guide Markdown,
+process guidance and the specific CI paths in [ReleaseSource.ps1](../../tools/ReleaseSource.ps1).
+Changes to package inputs, build scripts and unrecognized workflows stop
+preparation. The exact bootstrap commit from #247 is allowed for the original
+2.0.1 RC.2 source on `release/2.0` only. If a fix changes the package, select
+the new source and test another candidate.
 
 ## Prepare a draft
 
 Run **Actions → Prepare release → Run workflow** on `master`. Keep **Dry run** checked first.
-Review the proposed version, changes and validation summary. The run pins the
-dispatch SHA and checks for conflicting tags and releases.
+Leave **Use workflow from** on `master` for every line. The selected workflow
+revision owns the release scripts and the approval request.
+
+| Input | Selection |
+| --- | --- |
+| `source_branch` | `master` by default, or a protected `release/X.Y` matching the proposed version |
+| `source_revision` | `HEAD` by default, a reachable tag such as `v2.0.1-rc.2`, or a full lowercase commit SHA reachable from that branch |
+| `channel`, `bump` | Choose preview, rc or stable and normally leave the minimum bump on auto |
+
+For the first rehearsal use `release/2.0`, `0c492ea411b56fd330bf3ebcb2383f0ef942b93c`,
+`rc`, `auto` and dry run. Verify the proposed version and the comparison with
+`v2.0.1-rc.1`. A later branch-only fix can use `HEAD`. To promote an unchanged
+RC, select its tag and use stable after finalizing the document on that branch.
+Complete the Pages integration in #237 before a cross-branch stable publication.
+
+Master is pinned at dispatch. For another branch GitHub supplies its tip at
+the first checkout during preparation. Use an explicit SHA to avoid selecting
+a newer source while queued. Serialized runs never retarget an approved
+candidate. A later fast-forward generates a warning. Lost ancestry, missing
+branch protection or changed artifacts stop the run. Review bypass actors
+separately during [branch setup](release-branches.md). The effective rules API
+does not list them.
+
+Read-only jobs build and test the selected commit. A separate runner checks
+the archive against Git and validates the package, symbols and Source Link with
+the trusted workflow scripts. Stable examples use the package source and the
+site uses the notes revision. Review the proposed version and validation summary.
 
 For a real draft, dispatch again with the same channel and bump, unchecking the box.
-Each dispatch validates its own build. Check the commit again if `master` moved.
-Keep the target, version and files unchanged. Stable notes are fixed by the
-reviewed Git document. Verify its revision and SHA-256 in the release record.
-Correct stable notes in Git and prepare a fresh candidate before publication.
+Use the full tested SHA and compare all revisions. Each dispatch validates its
+own build. Keep the target, version, title, notes and files unchanged. The notes
+digest covers all channels. Correct errors at the source and prepare a fresh
+candidate before publication.
 No tag or NuGet publication is part of preparation.
 
-Only prerelease notes may be edited in the draft. Through the GitHub API, send `tag_name`, `target_commitish`,
-`draft: true` and the existing `prerelease` flag with the new `body`. A body-only
-update can reset the planned tag to `untagged-…`. Read the draft back by ID and
-verify the planned tag, commit and asset hashes against the run before approval.
-
 - Keep the successful run and its `release-record/candidate.json` for approval.
-  It records the commit, draft ID, candidate artifact ID and SHA-256 of the package,
+  It records the workflow SHA, source branch, source and notes SHAs, notes digest,
+  run ID, draft ID, candidate artifact ID and SHA-256 of the package,
   symbols and source archive. A dry run has no draft ID.
 - If preparation fails before approval, inspect Releases before a fresh dispatch. An upload
   failure may leave a partial draft. Delete only the confirmed unpublished draft
-  for that run, after saving any edited notes. Never reuse a published version,
+  for that run. Never reuse a published version,
   replace individual assets or delete a tag. If a tag exists, investigate before retrying.
 - If the record expires before approval, cancel the run and replace the unpublished draft.
   Use `pwsh -NoProfile -File ./test/Test-ReleaseDraft.ps1` to test the draft API locally with doubles.
@@ -217,9 +242,12 @@ verify the planned tag, commit and asset hashes against the run before approval.
 ## Approve and recover
 
 A dry run checks the candidate without requesting NuGet credentials or creating a tag.
-For a real run, review the draft, edited notes, commit and hashes in the Actions summary.
+For a real run, compare the draft with the pinned revisions and hashes in the Actions summary.
 **Review deployments → nuget → Approve and deploy** authorizes public distribution,
 including for previews. Reject or cancel to stop. Never use GitHub's manual Publish button.
+After rejection, confirm that no tag or upload exists before removing the
+unpublished draft and dispatching again. Do not rerun preparation within an
+existing run. Only retry failed publication jobs against the original record.
 
 The approved job checks the reviewed files, tags the commit and uploads the package
 and symbols separately. After both uploads succeed it rechecks the draft and tag,

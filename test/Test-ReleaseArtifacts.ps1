@@ -3,11 +3,12 @@
 param(
     [Parameter(Mandatory)][string]$Package,
     [Parameter(Mandatory)][string]$SourceArchive,
-    [Parameter(Mandatory)][string]$ExpectedVersion
+    [Parameter(Mandatory)][string]$ExpectedVersion,
+    [string]$Repository = (Split-Path $PSScriptRoot -Parent)
 )
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot -Parent
+$root = (Resolve-Path -LiteralPath $Repository).Path
 
 function Read-ArchiveText([IO.Compression.ZipArchive]$Archive, [string]$Name) {
     $entry = $Archive.GetEntry($Name)
