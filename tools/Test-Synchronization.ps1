@@ -24,7 +24,7 @@ foreach ($sha in $base.sha, $head.sha) {
     if ($sha -cnotmatch '^[a-f0-9]{40}\z') { throw 'Expected full PR commit IDs.' }
 }
 # The PR head must join the two tips, without updating the maintenance branch.
-$release = git -C $Repository rev-parse --verify "refs/remotes/origin/release/$line^{commit}"
+$release = git -C $Repository rev-parse --verify --quiet "refs/remotes/origin/release/$line^{commit}"
 if ($LASTEXITCODE) { throw "Cannot resolve origin/release/$line." }
 $parents = git -C $Repository show -s --format=%P $head.sha
 if ($LASTEXITCODE -or $parents -cne "$($base.sha) $release") {

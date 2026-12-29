@@ -28,6 +28,8 @@ See [GitHub branch rules](https://docs.github.com/en/repositories/configuring-br
 3. Create the ref at the reviewed full SHA or peeled tag. Verify the SHA and
    effective rules. Test rejected direct updates, deletion and a failing PR on
    a disposable branch with equivalent rules before using the protected line.
+   Pick an unused numeric name such as `release/999.999` so the push filters
+   and PR target check also accept it. Verify a passing topic PR there too.
    Never probe by pushing to master or a live maintenance branch.
 4. Bootstrap through a reviewed PR. Verify push CI and documentation after
    integration. Run a topic PR on **each** target and record the check URLs
@@ -70,8 +72,8 @@ git show "${reviewed}:docs/development/release-2.0-bootstrap.txt" |
     git --literal-pathspecs restore --source=$reviewed --staged --worktree --pathspec-from-file=-
 if ($LASTEXITCODE) { throw 'Cannot restore the reviewed paths.' }
 git diff --cached --stat
-git diff --cached --exit-code -- src
-if ($LASTEXITCODE) { throw 'Unexpected source changes.' }
+git diff --cached --exit-code -- src test/Flee.Test
+if ($LASTEXITCODE) { throw 'Unexpected library or test changes.' }
 ```
 
 Commit as `ci: bootstrap release branch infrastructure` with the reviewed SHA
