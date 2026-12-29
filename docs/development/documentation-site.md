@@ -159,10 +159,21 @@ NuGet release intact.
 One CI build uses a synthetic stable version to exercise the publication
 template and live checks locally. This artifact stays on the runner.
 
-Select the highest stable version by numeric version order, even after
-a maintenance release on an older line. The tag must point at the reviewed
-release commit on master. The workflow summary identifies the version,
-the selected commit and whether a documentation correction applies.
+The selector chooses the highest published stable version by numeric order,
+even after a maintenance release on an older line. It checks the original
+successful master run and the three revisions in its release record.
+
+- `workflowRevision` identifies the trusted release workflow on master.
+- `commit` identifies the package source and must match the release and tag.
+- `notesRevision` contains the approved guide and stable notes. It must include
+  the package source and be reachable from master or the protected release
+  branch for that version. This permits deployment before synchronization.
+  Once synchronized, the release branch can be retired.
+
+The workflow summary links the selected guide revision. The selector checks
+the release description against the committed notes and compares asset digests
+with the record. The verifier also hashes the downloaded package, symbols
+and source archive before testing the published package.
 
 The read-only build verifies the GitHub release, package listing, symbols
 and signed NuGet contents using the same checks as **Verify release**.
@@ -176,22 +187,26 @@ OIDC write permissions.
 ### Retry or correct the guide
 
 - Once a release is public and the package and symbols have propagated,
-  run **Publish documentation → Run workflow** on `master` to retry.
-  The workflow selects the current release again. Do not republish a
-  package to retry the site.
-- For a correction, branch from the matching release tag. Change only
+  run **Publish documentation → Run workflow** on `master` to retry. Enter
+  the numeric run ID from the successful **Prepare release** URL for the
+  highest stable release. Keep the original run available. The selector
+  repeats the release and provenance checks. Do not republish the package.
+- Before artifact expiry, archive the original `release-record/candidate.json`
+  unchanged in a reviewed master PR at `docs/development/release-records/<run-id>.json`.
+  Manual runs prefer this copy when present. Compare it with the original
+  artifact during review. Never recreate the record from the current branch.
+- For a correction, branch from the recorded `notesRevision`. Change only
   `docs/` and the documentation test or sample projects allowed by
   [the selector](../../tools/docs-release.mjs). Verify against the exact
-  package. Merge the reviewed correction into master preserving its commit
-  in history. If master has moved on, use a merge commit that preserves
-  the original correction as an ancestor.
+  package. Preserve the reviewed correction commit in the history of the
+  protected release line or master. Use a merge commit when necessary.
 - In a separate reviewed change on master, set `correction` in
   [pages.json](pages.json) to an object containing `version` without
   the leading v and `revision` with that correction's full lowercase commit SHA.
   CI rejects unknown keys, malformed versions and abbreviated hashes.
-  Keep `correction` set to `null` when publishing directly from a tag.
-  Dispatch the workflow on master. The selector checks ancestry from the
-  release tag, inclusion in master and the complete diff from the release.
+  Keep `correction` set to `null` to use the recorded guide revision.
+  Dispatch the workflow on master with the original release run ID. The
+  selector checks ancestry and the complete diff from `notesRevision`.
   It ignores overrides for other versions. Remove the override after the
   next release includes the fix. Never move a release tag.
 - Wait for the live checks on the root, deep links, version, revision,

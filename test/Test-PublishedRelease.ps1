@@ -1,7 +1,8 @@
 #Requires -Version 7.4
 param(
     [Parameter(Mandatory)][string]$Version,
-    [Parameter(Mandatory)][string]$Output
+    [Parameter(Mandatory)][string]$Output,
+    [string]$Selection
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,14 +23,45 @@ $revision = $ref.object.sha
 if ($LASTEXITCODE -or $ref.object.type -cne 'commit' -or $revision -cnotmatch '^[a-f0-9]{40}$' -or
     $revision -cne $release.target_commitish) { throw "Release and tag disagree for $tag." }
 
+$names = "FleeNext.$Version.nupkg", "FleeNext.$Version.snupkg", 'source.zip'
+$pages = $PSBoundParameters.ContainsKey('Selection')
+if ($pages) {
+    $record = ConvertFrom-Json -InputObject $Selection -NoEnumerate
+    if ($record -isnot [pscustomobject] -or $Version.Contains('-') -or
+        $record.version -isnot [string] -or $record.version -cne $Version -or
+        $record.releaseId -isnot [string] -or $record.releaseId -cnotmatch '^[1-9][0-9]*\z' -or
+        $record.releaseId -cne [string]$release.id -or
+        $record.commit -isnot [string] -or $record.commit -cne $revision) {
+        throw 'Published release differs from the Pages selection.'
+    }
+    if ($release.body -isnot [string] -or [string]::IsNullOrWhiteSpace($release.body)) {
+        throw 'Missing published release notes.'
+    }
+    $bytes = [Text.Encoding]::UTF8.GetBytes($release.body)
+    $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
+    if ($record.notesSha256 -isnot [string] -or $record.notesSha256 -cne $digest) {
+        throw 'Published release notes differ from the Pages selection.'
+    }
+    if ($record.sha256 -isnot [pscustomobject] -or
+        @($record.sha256.PSObject.Properties).Count -ne $names.Count -or
+        (Compare-Object $names $record.sha256.PSObject.Properties.Name -CaseSensitive)) {
+        throw 'Expected exactly three release hashes in the Pages selection.'
+    }
+    if ($release.assets.Count -ne $names.Count) { throw 'Expected exactly three release assets.' }
+}
+
 $directory = (New-Item -ItemType Directory -Path "$Output/release").FullName
-foreach ($name in "FleeNext.$Version.nupkg", "FleeNext.$Version.snupkg", 'source.zip') {
+foreach ($name in $names) {
     $asset = @($release.assets | Where-Object name -CEQ $name)
     if ($asset.Count -ne 1 -or $asset[0].state -cne 'uploaded') { throw "Missing release asset $name." }
     $url = "https://github.com/Liwoj/Flee/releases/download/$tag/$name"
     Invoke-WebRequest $url -OutFile "$directory/$name" -TimeoutSec 60
-    if ("sha256:$((Get-FileHash "$directory/$name").Hash)" -ne $asset[0].digest) {
+    $hash = (Get-FileHash "$directory/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ("sha256:$hash" -cne $asset[0].digest) {
         throw "Release asset digest mismatch for $name."
+    }
+    if ($pages -and ($record.sha256.$name -isnot [string] -or $record.sha256.$name -cne $hash)) {
+        throw "Release asset differs from the Pages selection: $name."
     }
 }
 

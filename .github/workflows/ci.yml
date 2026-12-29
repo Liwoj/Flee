@@ -74,6 +74,8 @@ jobs:
           ./test/Test-StableReleaseNotes.ps1
           ./test/Test-MergeMessage.ps1
           ./test/Test-Synchronization.ps1
+          pwsh -NoProfile -File ./test/Test-PagesVerification.ps1
+          if ($LASTEXITCODE) { throw 'Pages verification tests failed.' }
           ./test/Test-ReleaseSource.ps1
           pwsh -NoProfile -File ./test/Test-ReleaseContext.ps1
           if ($LASTEXITCODE) { throw 'Release context tests failed.' }

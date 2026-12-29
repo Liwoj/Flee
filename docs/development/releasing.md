@@ -190,7 +190,8 @@ For the first rehearsal use `release/2.0`, `0c492ea411b56fd330bf3ebcb2383f0ef942
 `rc`, `auto` and dry run. Verify the proposed version and the comparison with
 `v2.0.1-rc.1`. A later branch-only fix can use `HEAD`. To promote an unchanged
 RC, select its tag and use stable after finalizing the document on that branch.
-Complete the Pages integration in #237 before a cross-branch stable publication.
+For stable releases retain the original run ID and archive the release record
+for [Pages retries and guide corrections](documentation-site.md#retry-or-correct-the-guide).
 
 Master is pinned at dispatch. For another branch GitHub supplies its tip at
 the first checkout during preparation. Use an explicit SHA to avoid selecting
