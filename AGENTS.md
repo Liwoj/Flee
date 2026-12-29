@@ -34,6 +34,13 @@ result changes, add, edit or remove a [stable release note](docs/release-notes/R
 under `docs/release-notes/next/` in the same PR. Keep preview-only fixes in
 the incremental commit notes unless they change the stable summary.
 
+For changes under `src/Flee/`, independently assess stable notes and user
+documentation. Update affected guide pages, migration guidance and executable
+examples in the same PR. Run `dotnet test test/Flee.Documentation.Tests -c Release`
+against the branch. Review XML documentation manually for public API changes.
+In the PR description, check only the [impact exemptions](.github/PULL_REQUEST_TEMPLATE.md)
+for areas requiring no update. No extra explanation or commit footer is needed.
+
 Use Conventional Commits. Choose `fix`, `perf`, `feat` or `build(package)` for changes
 that affect consumers. Mark incompatible behavior or API changes with `!` and
 explain the migration in a `BREAKING CHANGE:` footer.
