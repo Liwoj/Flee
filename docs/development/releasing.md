@@ -51,7 +51,8 @@ $release.Notes
   Incomparable predecessors require review. At the same commit RC takes precedence,
   then the highest numeric suffix. Use the next RC after an RC on this line.
   A promotion can reuse the same source. Preview and RC numbers are reserved
-  separately across all branches. Publication also checks for existing drafts.
+  separately across all branches. An existing stable tag closes that version
+  to further previews and RCs on every branch. Publication also checks for existing drafts.
 - Run `./test/Test-ReleaseProposal.ps1` after changing version rules or [cliff.toml](../../cliff.toml).
 
 ### Reverts

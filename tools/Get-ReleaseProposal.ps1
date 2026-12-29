@@ -51,6 +51,9 @@ if ($levels.IndexOf($Bump) -lt $levels.IndexOf($minimum)) {
 }
 $proposal.Bump = $Bump
 $version = Get-StableVersion $previous $Bump
+if (Invoke-ReleaseGit tag --list "v$version") {
+    throw "Tag v$version already exists outside the selected history."
+}
 $notesBase = Get-NotesBaseline $Repository $baseline $head $version $Channel
 
 # Tags reserve versions repository-wide, even when created on another branch.
@@ -62,8 +65,6 @@ if ($Channel -ne 'stable') {
         if ($number -cmatch '^[1-9][0-9]*$') { $last = [Math]::Max($last, [long]$number) }
     }
     $version = "$version-$Channel.$($last + 1)"
-} elseif (Invoke-ReleaseGit tag --list "v$version") {
-    throw "Tag v$version already exists outside the selected history."
 }
 
 $proposal.Version = $version
@@ -81,7 +82,7 @@ if ($Channel -ne 'stable') {
         $proposal.Notes += "`n$message since $($notesBase.Tag).`n"
     }
     $compare = 'https://github.com/Liwoj/Flee/compare'
-    if ($notesBase.Revision -ne $baseline.Revision) {
+    if ($notesBase.Revision -ne $baseline.Revision -and $notesBase.Revision -ne $head) {
         $proposal.Notes += "`n[Changes since $($notesBase.Tag)]($compare/$($notesBase.Revision)...$head)`n"
     }
     $proposal.Notes += "`n[All changes since $previous]($compare/$($baseline.Revision)...$head)`n"
