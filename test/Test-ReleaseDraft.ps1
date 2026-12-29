@@ -15,6 +15,7 @@ $env:GITHUB_REPOSITORY = 'Liwoj/Flee'
 $env:GITHUB_EVENT_NAME = 'workflow_dispatch'
 $env:GITHUB_REF = 'refs/heads/master'
 $env:GITHUB_SHA = 'a' * 40
+$source = 'b' * 40
 Write-Host 'Using a simulated GitHub API.'
 $env:GH_TOKEN = 'fake'
 $LASTEXITCODE = 0
@@ -35,10 +36,11 @@ function Invoke-RestMethod($Method, $Uri, $Headers, $ContentType, $Body, $InFile
         $request = $Body | ConvertFrom-Json
         if (!$request.draft -or $request.prerelease -ne $version.Contains('-') -or $request.tag_name -cne "v$version" -or
             $request.name -cne "FleeNext $version" -or
-            $request.body -cne $expectedBody -or $request.target_commitish -cne $env:GITHUB_SHA) {
+            $request.body -cne $expectedBody -or $request.target_commitish -cne $source) {
             throw 'Unexpected release payload.'
         }
         return @{ id = 42; draft = $true; tag_name = $request.tag_name; target_commitish = $request.target_commitish
+            name = $request.name; prerelease = $request.prerelease
             body = if ($wrongBody) { 'Altered' } else { $request.body } }
     }
     $name = Split-Path $InFile -Leaf
@@ -51,10 +53,11 @@ function Invoke-RestMethod($Method, $Uri, $Headers, $ContentType, $Body, $InFile
 }
 
 $expectedBody = 'First preview'
+$notesDigest = (Get-FileHash $notes).Hash.ToLowerInvariant()
 $hashes = & "$root/tools/Get-CandidateHashes.ps1" -Directory $directory -Version $version
 function Invoke-SampleDraft {
     & "$root/tools/New-ReleaseDraft.ps1" -Version $version -Directory $directory -Notes $notes `
-        -Hashes ($hashes | ConvertTo-Json -Compress) -NotesSha256 $notesDigest
+        -Hashes ($hashes | ConvertTo-Json -Compress) -SourceRevision $source -NotesSha256 $notesDigest
 }
 function Assert-Blocked($reason, $count) {
     $requests.Clear()
@@ -67,6 +70,12 @@ function Assert-Blocked($reason, $count) {
 }
 
 if ((Invoke-SampleDraft) -ne 42 -or $requests.Count -ne 4) { throw 'Incomplete draft.' }
+$wrongBody = $true
+Assert-Blocked 'Unexpected draft response' 1
+$wrongBody = $false
+'Edited prerelease' | Set-Content $notes
+Assert-Blocked 'Release notes changed' 0
+$expectedBody | Set-Content $notes -NoNewline
 $collision = 'tag'
 Assert-Blocked 'Tag .* already exists' 0
 $collision = 'draft'
@@ -89,14 +98,14 @@ foreach ($name in "FleeNext.$version.nupkg", "FleeNext.$version.snupkg", 'source
 $hashes = & "$root/tools/Get-CandidateHashes.ps1" -Directory $directory -Version $version
 $expectedBody = "## FleeNext $version`n`nChanges since RC.2 — fixes.`n"
 $expectedBody | Set-Content $notes -NoNewline -Encoding utf8NoBOM
-Assert-Blocked 'Stable release notes changed' 0
+Assert-Blocked 'Release notes changed' 0
 $notesDigest = (Get-FileHash $notes).Hash.ToLowerInvariant()
 $wrongBody = $true
 Assert-Blocked 'Unexpected draft response' 1
 $wrongBody = $false
 if ((Invoke-SampleDraft) -ne 42) { throw 'Incomplete stable draft.' }
 'Edited' | Set-Content $notes
-Assert-Blocked 'Stable release notes changed' 0
+Assert-Blocked 'Release notes changed' 0
 foreach ($bytes in ([byte[]](0xff, 0x41), [byte[]](0xef, 0xbb, 0xbf, 0x41), [byte[]](0x41, 0))) {
     [IO.File]::WriteAllBytes($notes, $bytes)
     $notesDigest = (Get-FileHash $notes).Hash.ToLowerInvariant()

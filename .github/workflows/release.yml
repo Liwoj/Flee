@@ -4,6 +4,15 @@ run-name: ${{ inputs.dry_run && 'Dry run' || 'Draft' }} · ${{ inputs.channel }}
 on:
   workflow_dispatch:
     inputs:
+      source_branch:
+        description: Protected source branch (master or release/X.Y)
+        type: string
+        required: true
+        default: master
+      source_revision:
+        description: HEAD, release tag including v, or full lowercase commit SHA
+        type: string
+        default: HEAD
       channel:
         description: Release channel
         required: true
@@ -35,13 +44,14 @@ jobs:
   propose:
     runs-on: ubuntu-latest
     outputs:
+      source_revision: ${{ steps.proposal.outputs.source_revision }}
       version: ${{ steps.proposal.outputs.version }}
       notes_revision: ${{ steps.proposal.outputs.notes_revision }}
       notes_sha256: ${{ steps.proposal.outputs.notes_sha256 }}
       notes_id: ${{ steps.notes.outputs.artifact-id }}
     steps:
-      - name: Require master
-        if: github.ref != 'refs/heads/master' || github.repository != 'Liwoj/Flee'
+      - name: Require a fresh dispatch from master
+        if: github.ref != 'refs/heads/master' || github.repository != 'Liwoj/Flee' || github.run_attempt != '1'
         run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,22 +68,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}
           BUMP: ${{ inputs.bump }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          SOURCE_REVISION: ${{ inputs.source_revision || 'HEAD' }}
         run: |
-          $release = ./tools/Get-ReleaseProposal.ps1 -Target $env:GITHUB_SHA -Channel $env:CHANNEL -Bump $env:BUMP
+          . ./tools/ReleaseSource.ps1
+          $pin = Resolve-ReleaseSource -Repository $PWD -Branch $env:SOURCE_BRANCH -Revision $env:SOURCE_REVISION -WorkflowRevision $env:GITHUB_SHA
+          ./tools/Test-ReleaseContext.ps1 -Branch $pin.SourceBranch -Commit $pin.Commit -NotesRevision $pin.NotesRevision
+          $release = ./tools/Get-ReleaseProposal.ps1 -Target $pin.Commit -Channel $env:CHANNEL -Bump $env:BUMP
           if (!$release.Version) { throw 'No releasable changes.' }
+          if ($pin.SourceBranch -cne 'master' -and !$release.Version.StartsWith($pin.SourceBranch.Substring(8) + '.')) {
+            throw 'Proposed version is outside the selected release line.'
+          }
           ./tools/Test-ReleaseVersion.ps1 -Version $release.Version
+          "source_revision=$($pin.Commit)" >> $env:GITHUB_OUTPUT
+          "notes_revision=$($pin.NotesRevision)" >> $env:GITHUB_OUTPUT
+          "Workflow $env:GITHUB_SHA · $($pin.SourceBranch) · source $($pin.Commit) · branch head $($pin.NotesRevision)" >> $env:GITHUB_STEP_SUMMARY
           "version=$($release.Version)" >> $env:GITHUB_OUTPUT
           "$($release.Bump) from $($release.BaseVersion) · $($release.BaseRevision)..$($release.TargetRevision)" >> $env:GITHUB_STEP_SUMMARY
           $body = $release.Notes
           if ($env:CHANNEL -eq 'stable') {
-            $document = ./tools/Get-StableReleaseNotes.ps1 -Version $release.Version -SourceRevision $release.TargetRevision -NotesRevision $env:GITHUB_SHA
-            "notes_revision=$($document.NotesRevision)" >> $env:GITHUB_OUTPUT
-            "notes_sha256=$($document.Sha256)" >> $env:GITHUB_OUTPUT
+            $document = ./tools/Get-StableReleaseNotes.ps1 -Version $release.Version -SourceRevision $release.TargetRevision -NotesRevision $pin.NotesRevision
             "docs/release-notes/$($release.Version).md @ $($document.NotesRevision) · SHA-256 $($document.Sha256)" >> $env:GITHUB_STEP_SUMMARY
             $body = $document.Notes
           }
           $body >> $env:GITHUB_STEP_SUMMARY
           $body | Set-Content notes.md -NoNewline -Encoding utf8NoBOM
+          $digest = (Get-FileHash notes.md -Algorithm SHA256).Hash.ToLowerInvariant()
+          "notes_sha256=$digest" >> $env:GITHUB_OUTPUT
           if ($env:CHANNEL -eq 'stable') {
             "`n<details><summary>Commit audit since $($release.BaseVersion)</summary>`n" >> $env:GITHUB_STEP_SUMMARY
             $release.Notes >> $env:GITHUB_STEP_SUMMARY
@@ -90,6 +111,7 @@ jobs:
     needs: propose
     uses: ./.github/workflows/ci.yml
     with:
+      source_revision: ${{ needs.propose.outputs.source_revision }}
       version: ${{ needs.propose.outputs.version }}
 
   documentation:
@@ -97,6 +119,8 @@ jobs:
     needs: propose
     uses: ./.github/workflows/docs.yml
     with:
+      source_revision: ${{ needs.propose.outputs.source_revision }}
+      notes_revision: ${{ needs.propose.outputs.notes_revision }}
       version: ${{ needs.propose.outputs.version }}
 
   draft:
@@ -114,6 +138,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -132,9 +157,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.propose.outputs.version }}
           HASHES: ${{ needs.validate.outputs.hashes }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          SOURCE_REVISION: ${{ needs.propose.outputs.source_revision }}
+          NOTES_REVISION: ${{ needs.propose.outputs.notes_revision }}
           NOTES_SHA256: ${{ needs.propose.outputs.notes_sha256 }}
         run: |
-          $id = ./tools/New-ReleaseDraft.ps1 -Version $env:VERSION -Hashes $env:HASHES -Directory artifacts/package -Notes artifacts/notes/notes.md -NotesSha256 $env:NOTES_SHA256
+          ./tools/Test-ReleaseContext.ps1 -Branch $env:SOURCE_BRANCH -Commit $env:SOURCE_REVISION -NotesRevision $env:NOTES_REVISION
+          $id = ./tools/New-ReleaseDraft.ps1 -Version $env:VERSION -SourceRevision $env:SOURCE_REVISION -Hashes $env:HASHES -Directory artifacts/package -Notes artifacts/notes/notes.md -NotesSha256 $env:NOTES_SHA256
           "draft_id=$id" >> $env:GITHUB_OUTPUT
 
   review:
@@ -148,9 +177,9 @@ jobs:
       manifest: ${{ steps.record.outputs.manifest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: inputs.dry_run
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.dry_run
@@ -158,10 +187,19 @@ jobs:
           artifact-ids: ${{ needs.validate.outputs.candidate_id }}
           merge-multiple: true
           path: artifacts/package
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.dry_run
+        with:
+          artifact-ids: ${{ needs.propose.outputs.notes_id }}
+          merge-multiple: true
+          path: artifacts/notes
       - name: Record validated candidate
         id: record
         shell: pwsh
         env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_BRANCH: ${{ inputs.source_branch }}
+          SOURCE_REVISION: ${{ needs.propose.outputs.source_revision }}
           VERSION: ${{ needs.propose.outputs.version }}
           CANDIDATE_ID: ${{ needs.validate.outputs.candidate_id }}
           HASHES: ${{ needs.validate.outputs.hashes }}
@@ -170,19 +208,24 @@ jobs:
           NOTES_SHA256: ${{ needs.propose.outputs.notes_sha256 }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          ./tools/Test-ReleaseContext.ps1 -Branch $env:SOURCE_BRANCH -Commit $env:SOURCE_REVISION -NotesRevision $env:NOTES_REVISION
           $dry = [bool]::Parse($env:DRY_RUN)
+          if ($dry -and (Get-FileHash artifacts/notes/notes.md -Algorithm SHA256).Hash -ne $env:NOTES_SHA256) {
+            throw 'Unexpected release notes digest.'
+          }
           if (!$env:CANDIDATE_ID -or !$env:HASHES -or (!$dry -and !$env:DRAFT_ID)) { throw 'Incomplete candidate.' }
           $record = [ordered]@{
             version = $env:VERSION
-            commit = $env:GITHUB_SHA
+            workflowRevision = $env:GITHUB_SHA
+            sourceBranch = $env:SOURCE_BRANCH
+            commit = $env:SOURCE_REVISION
+            notesRevision = $env:NOTES_REVISION
+            notesSha256 = $env:NOTES_SHA256
+            runId = $env:GITHUB_RUN_ID
             candidateId = $env:CANDIDATE_ID
-            draftId = $env:DRAFT_ID
+            draftId = [string]$env:DRAFT_ID
             dryRun = $dry
             sha256 = $env:HASHES | ConvertFrom-Json
-          }
-          if (!$env:VERSION.Contains('-')) {
-            $record.notesRevision = $env:NOTES_REVISION
-            $record.notesSha256 = $env:NOTES_SHA256
           }
           "manifest=$($record | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
           $record | ConvertTo-Json | Set-Content candidate.json
@@ -221,6 +264,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -237,6 +281,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NUGET_USER: ${{ vars.NUGET_USER }}
         run: |
+          $pin = $env:RELEASE_MANIFEST | ConvertFrom-Json
+          ./tools/Test-ReleaseContext.ps1 -Branch $pin.sourceBranch -Commit $pin.commit -NotesRevision $pin.notesRevision
           $plan = ./tools/Publish-Release.ps1 -Stage Plan -Directory artifacts/package
           "state=$plan" >> $env:GITHUB_OUTPUT
       - name: Exchange GitHub OIDC token for a short-lived NuGet API key
@@ -254,11 +300,17 @@ jobs:
           UPLOAD_PLAN: ${{ steps.plan.outputs.state }}
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
           NUGET_SYMBOL_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-        run: ./tools/Publish-Release.ps1 -Stage Upload -Directory artifacts/package
+        run: |
+          $pin = $env:RELEASE_MANIFEST | ConvertFrom-Json
+          ./tools/Test-ReleaseContext.ps1 -Branch $pin.sourceBranch -Commit $pin.commit -NotesRevision $pin.notesRevision
+          ./tools/Publish-Release.ps1 -Stage Upload -Directory artifacts/package
       - name: Recheck the draft and tag and publish the reviewed release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           UPLOAD_PLAN: ${{ steps.plan.outputs.state }}
           UPLOAD_RESULT: ${{ steps.upload.outcome }}
-        run: ./tools/Publish-Release.ps1 -Stage Finish -Directory artifacts/package
+        run: |
+          $pin = $env:RELEASE_MANIFEST | ConvertFrom-Json
+          ./tools/Test-ReleaseContext.ps1 -Branch $pin.sourceBranch -Commit $pin.commit -NotesRevision $pin.notesRevision
+          ./tools/Publish-Release.ps1 -Stage Finish -Directory artifacts/package

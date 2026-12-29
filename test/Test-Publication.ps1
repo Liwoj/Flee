@@ -23,29 +23,34 @@ $env:RUNNER_TEMP = $Directory
 $LASTEXITCODE = 0
 
 $fixtureRecord = @{
-    commit = $env:GITHUB_SHA; version = $Version; dryRun = $false
-    draftId = '42'; sha256 = $hashes
+    workflowRevision = $env:GITHUB_SHA; commit = 'd' * 40; version = $Version; dryRun = $false
+    sourceBranch = 'release/2.0'; notesRevision = 'e' * 40
+    runId = $env:GITHUB_RUN_ID; candidateId = '12'; draftId = '42'; sha256 = $hashes
 }
 $fixtureDraft = [pscustomobject]@{
-    id = 42; tag_name = "v$Version"; target_commitish = $env:GITHUB_SHA; draft = $true
+    id = 42; tag_name = "v$Version"; target_commitish = $fixtureRecord.commit; draft = $true
+    name = "FleeNext $Version"; prerelease = $Version.Contains('-')
     body = "## FleeNext $Version`n`nPříklady`n"
     assets = @(foreach ($name in $hashes.Keys) {
         [pscustomobject]@{ name = $name; digest = "sha256:$($hashes[$name])"; state = 'uploaded' }
     })
 }
-if (!$Version.Contains('-')) {
-    $fixtureRecord.notesRevision = $env:GITHUB_SHA
-    $notesBytes = [Text.Encoding]::UTF8.GetBytes($fixtureDraft.body)
-    $fixtureRecord.notesSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($notesBytes)).ToLowerInvariant()
+$notesBytes = [Text.Encoding]::UTF8.GetBytes($fixtureDraft.body)
+$fixtureRecord.notesSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($notesBytes)).ToLowerInvariant()
+$fixture = @{
+    approved = $false; reviewer = 'Liwoj'; environment = 'nuget'
+    tag = ''; package = $false; symbols = $false; delay = 0
 }
-$fixture = @{ approved = $false; tag = ''; package = $false; symbols = $false; delay = 0 }
 $writes = [Collections.Generic.List[string]]::new()
 
 function Invoke-RestMethod($Uri, $Headers, $Method = 'Get', $Body, $ContentType) {
     switch ("$Method $Uri".Replace('https://api.github.com/repos/Liwoj/Flee/', '')) {
         'Get actions/runs/123/approvals' {
             if ($fixture.approved) {
-                [pscustomobject]@{ state = 'approved'; comment = $fixture.comment; user = @{ login = 'Liwoj' }; environments = @([pscustomobject]@{ name = 'nuget' }) }
+                [pscustomobject]@{
+                    state = 'approved'; comment = $fixture.comment; user = @{ login = $fixture.reviewer }
+                    environments = @([pscustomobject]@{ name = $fixture.environment })
+                }
             }
         }
         'Get releases/42' { $fixtureDraft }
@@ -57,7 +62,9 @@ function Invoke-RestMethod($Uri, $Headers, $Method = 'Get', $Body, $ContentType)
         'Post git/refs' {
             $writes.Add('tag')
             $ref = $Body | ConvertFrom-Json
-            if ($fixture.tag -or $ref.ref -cne "refs/tags/v$Version") { throw 'Unexpected tag write.' }
+            if ($fixture.tag -or $ref.ref -cne "refs/tags/v$Version" -or $ref.sha -cne $fixtureDraft.target_commitish) {
+                throw 'Unexpected tag write.'
+            }
             $fixture.tag = $ref.sha
         }
         'Patch releases/42' {
@@ -67,6 +74,7 @@ function Invoke-RestMethod($Uri, $Headers, $Method = 'Get', $Body, $ContentType)
             if ($patch.draft -ne $false -or $patch.prerelease -ne $Version.Contains('-') -or
                 $patch.PSObject.Properties.Name -contains 'body') { throw 'Invalid release edit.' }
             @{ id = 42; tag_name = "v$Version"; draft = $false; prerelease = $patch.prerelease
+                name = $fixtureDraft.name; target_commitish = $fixtureDraft.target_commitish
                 body = if ($fixture.mutateResponse) { 'Different notes' } else { $fixtureDraft.body } }
         }
         default { throw "Unexpected GitHub request $Method $Uri" }
@@ -172,30 +180,45 @@ Invoke-Stage Check
 Assert-Failure Plan 'Invalid release manifest'
 $fixtureRecord.dryRun = $false
 $fixtureRecord.draftId = '42'
-$fixtureRecord.commit = 'b' * 40
-Assert-Failure Plan 'Invalid release manifest'
-$fixtureRecord.commit = $env:GITHUB_SHA
+$invalid = @{
+    workflowRevision = 'b' * 40; commit = 'master'; sourceBranch = 'topic'; notesRevision = 'HEAD'
+    notesSha256 = 'A' * 64; runId = '456'; candidateId = '0'; draftId = 42
+}
+foreach ($key in $invalid.Keys) {
+    $previous = $fixtureRecord[$key]
+    $fixtureRecord[$key] = $invalid[$key]
+    Assert-Failure Plan 'Invalid release manifest'
+    $fixtureRecord[$key] = $previous
+}
+$fixtureRecord.sha256 = @{} + $hashes
+$fixtureRecord.sha256.'source.zip' = 'f' * 64
+Assert-Failure Plan 'Candidate hash mismatch'
+$fixtureRecord.sha256 = $hashes
 Assert-Failure Plan 'must approve'
 $fixture.approved = $true
-if (!$Version.Contains('-')) {
-    $fixtureRecord.notesRevision = 'b' * 40
-    Assert-Failure Plan 'Invalid stable release notes manifest'
-    $fixtureRecord.notesRevision = $env:GITHUB_SHA
-    $expectedDigest = $fixtureRecord.notesSha256
-    $fixtureRecord.notesSha256 = 'A' * 64
-    Assert-Failure Plan 'Invalid stable release notes manifest'
-    $fixtureRecord.notesSha256 = $expectedDigest
-    $reviewedBody = $fixtureDraft.body
-    $fixtureDraft.body = ''
-    Assert-Failure Plan 'Missing stable release notes'
-    $fixtureDraft.body = $reviewedBody.TrimEnd()
-    foreach ($stage in 'Plan', 'Upload', 'Finish') {
-        Assert-Failure $stage 'Stable release notes changed'
-    }
-    $fixtureDraft.body = $reviewedBody
-} else {
-    $fixtureDraft.body = 'Edited prerelease notes'
+$fixture.reviewer = 'other'
+Assert-Failure Plan 'must approve'
+$fixture.reviewer = 'Liwoj'
+$fixture.environment = 'github-pages'
+Assert-Failure Plan 'must approve'
+$fixture.environment = 'nuget'
+$reviewedBody = $fixtureDraft.body
+$fixtureDraft.body = ''
+Assert-Failure Plan 'Missing release notes'
+$fixtureDraft.body = $reviewedBody.TrimEnd()
+foreach ($stage in 'Plan', 'Upload', 'Finish') {
+    Assert-Failure $stage 'Release notes changed'
 }
+$fixtureDraft.body = $reviewedBody
+$fixtureDraft.target_commitish = $env:GITHUB_SHA
+Assert-Failure Plan 'Draft ID'
+$fixtureDraft.target_commitish = $fixtureRecord.commit
+$fixtureDraft.name = 'Edited release'
+Assert-Failure Plan 'Draft ID'
+$fixtureDraft.name = "FleeNext $Version"
+$fixtureDraft.prerelease = !$Version.Contains('-')
+Assert-Failure Plan 'Draft ID'
+$fixtureDraft.prerelease = $Version.Contains('-')
 $fixtureDraft.tag_name = 'v9.9.9'
 Assert-Failure Plan 'Draft ID'
 $fixtureDraft.tag_name = "v$Version"
@@ -207,7 +230,7 @@ Assert-Failure Plan 'asset mismatch'
 $fixtureDraft.assets[0].digest = "sha256:$($hashes[$fixtureDraft.assets[0].name])"
 $fixture.tag = 'b' * 40
 Assert-Failure Plan 'Conflicting tag'
-$fixture.tag = $env:GITHUB_SHA
+$fixture.tag = $fixtureRecord.commit
 Assert-Failure Plan 'existed before'
 $fixture.tag = ''
 $env:UPLOAD_PLAN = Invoke-Stage Plan
@@ -286,16 +309,14 @@ Assert-Failure Finish 'Draft ID'
 $fixtureDraft.id = 42
 $fixture.tag = 'c' * 40
 Assert-Failure Finish 'Conflicting tag'
-$fixture.tag = $env:GITHUB_SHA
+$fixture.tag = $fixtureRecord.commit
 Invoke-Stage Finish
 if (($writes -join ',') -cne "tag,FleeNext.$Version.nupkg,FleeNext.$Version.snupkg,publish") {
     throw "Unexpected first attempt $writes"
 }
-if (!$Version.Contains('-')) {
-    $fixture.mutateResponse = $true
-    Assert-Failure Finish 'Stable release notes changed'
-    $fixture.mutateResponse = $false
-}
+$fixture.mutateResponse = $true
+Assert-Failure Finish 'Release notes changed'
+$fixture.mutateResponse = $false
 $fixture.offline = $false
 
 # Test the independent, repeatable distribution checks.
