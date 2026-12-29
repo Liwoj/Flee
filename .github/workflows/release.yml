@@ -36,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.proposal.outputs.version }}
+      notes_revision: ${{ steps.proposal.outputs.notes_revision }}
+      notes_sha256: ${{ steps.proposal.outputs.notes_sha256 }}
       notes_id: ${{ steps.notes.outputs.artifact-id }}
     steps:
       - name: Require master
@@ -62,8 +64,21 @@ jobs:
           ./tools/Test-ReleaseVersion.ps1 -Version $release.Version
           "version=$($release.Version)" >> $env:GITHUB_OUTPUT
           "$($release.Bump) from $($release.BaseVersion) · $($release.BaseRevision)..$($release.TargetRevision)" >> $env:GITHUB_STEP_SUMMARY
-          $release.Notes >> $env:GITHUB_STEP_SUMMARY
-          $release.Notes | Set-Content notes.md -NoNewline
+          $body = $release.Notes
+          if ($env:CHANNEL -eq 'stable') {
+            $document = ./tools/Get-StableReleaseNotes.ps1 -Version $release.Version -SourceRevision $release.TargetRevision -NotesRevision $env:GITHUB_SHA
+            "notes_revision=$($document.NotesRevision)" >> $env:GITHUB_OUTPUT
+            "notes_sha256=$($document.Sha256)" >> $env:GITHUB_OUTPUT
+            "docs/release-notes/$($release.Version).md @ $($document.NotesRevision) · SHA-256 $($document.Sha256)" >> $env:GITHUB_STEP_SUMMARY
+            $body = $document.Notes
+          }
+          $body >> $env:GITHUB_STEP_SUMMARY
+          $body | Set-Content notes.md -NoNewline -Encoding utf8NoBOM
+          if ($env:CHANNEL -eq 'stable') {
+            "`n<details><summary>Commit audit since $($release.BaseVersion)</summary>`n" >> $env:GITHUB_STEP_SUMMARY
+            $release.Notes >> $env:GITHUB_STEP_SUMMARY
+            '</details>' >> $env:GITHUB_STEP_SUMMARY
+          }
       - id: notes
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -77,9 +92,19 @@ jobs:
     with:
       version: ${{ needs.propose.outputs.version }}
 
+  documentation:
+    if: inputs.channel == 'stable'
+    needs: propose
+    uses: ./.github/workflows/docs.yml
+    with:
+      version: ${{ needs.propose.outputs.version }}
+
   draft:
-    if: ${{ !inputs.dry_run && github.ref == 'refs/heads/master' }}
-    needs: [propose, validate]
+    needs: [propose, validate, documentation]
+    if: >-
+      ${{ !cancelled() && !inputs.dry_run && github.ref == 'refs/heads/master' &&
+          needs.propose.result == 'success' && needs.validate.result == 'success' &&
+          (inputs.channel != 'stable' || needs.documentation.result == 'success') }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -107,14 +132,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.propose.outputs.version }}
           HASHES: ${{ needs.validate.outputs.hashes }}
+          NOTES_SHA256: ${{ needs.propose.outputs.notes_sha256 }}
         run: |
-          $id = ./tools/New-ReleaseDraft.ps1 -Version $env:VERSION -Hashes $env:HASHES -Directory artifacts/package -Notes artifacts/notes/notes.md
+          $id = ./tools/New-ReleaseDraft.ps1 -Version $env:VERSION -Hashes $env:HASHES -Directory artifacts/package -Notes artifacts/notes/notes.md -NotesSha256 $env:NOTES_SHA256
           "draft_id=$id" >> $env:GITHUB_OUTPUT
 
   review:
-    needs: [propose, validate, draft]
+    needs: [propose, validate, documentation, draft]
     if: >-
       ${{ !cancelled() && needs.validate.result == 'success' &&
+          (inputs.channel != 'stable' || needs.documentation.result == 'success') &&
           ((inputs.dry_run && needs.draft.result == 'skipped') || needs.draft.result == 'success') }}
     runs-on: ubuntu-latest
     outputs:
@@ -139,6 +166,8 @@ jobs:
           CANDIDATE_ID: ${{ needs.validate.outputs.candidate_id }}
           HASHES: ${{ needs.validate.outputs.hashes }}
           DRAFT_ID: ${{ needs.draft.outputs.draft_id }}
+          NOTES_REVISION: ${{ needs.propose.outputs.notes_revision }}
+          NOTES_SHA256: ${{ needs.propose.outputs.notes_sha256 }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           $dry = [bool]::Parse($env:DRY_RUN)
@@ -150,6 +179,10 @@ jobs:
             draftId = $env:DRAFT_ID
             dryRun = $dry
             sha256 = $env:HASHES | ConvertFrom-Json
+          }
+          if (!$env:VERSION.Contains('-')) {
+            $record.notesRevision = $env:NOTES_REVISION
+            $record.notesSha256 = $env:NOTES_SHA256
           }
           "manifest=$($record | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
           $record | ConvertTo-Json | Set-Content candidate.json

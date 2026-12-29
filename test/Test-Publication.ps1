@@ -2,7 +2,8 @@
 # Run in a separate pwsh process. Use real candidate bytes and local service doubles.
 param(
     [Parameter(Mandatory)][string]$Directory,
-    [Parameter(Mandatory)][string]$Version
+    [Parameter(Mandatory)][string]$Version,
+    [switch]$SingleChannel
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -27,9 +28,15 @@ $fixtureRecord = @{
 }
 $fixtureDraft = [pscustomobject]@{
     id = 42; tag_name = "v$Version"; target_commitish = $env:GITHUB_SHA; draft = $true
+    body = "## FleeNext $Version`n`nPříklady`n"
     assets = @(foreach ($name in $hashes.Keys) {
         [pscustomobject]@{ name = $name; digest = "sha256:$($hashes[$name])"; state = 'uploaded' }
     })
+}
+if (!$Version.Contains('-')) {
+    $fixtureRecord.notesRevision = $env:GITHUB_SHA
+    $notesBytes = [Text.Encoding]::UTF8.GetBytes($fixtureDraft.body)
+    $fixtureRecord.notesSha256 = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($notesBytes)).ToLowerInvariant()
 }
 $fixture = @{ approved = $false; tag = ''; package = $false; symbols = $false; delay = 0 }
 $writes = [Collections.Generic.List[string]]::new()
@@ -59,7 +66,8 @@ function Invoke-RestMethod($Uri, $Headers, $Method = 'Get', $Body, $ContentType)
             if ($fixture.reject) { throw 'Publication failed.' }
             if ($patch.draft -ne $false -or $patch.prerelease -ne $Version.Contains('-') -or
                 $patch.PSObject.Properties.Name -contains 'body') { throw 'Invalid release edit.' }
-            @{ id = 42; tag_name = "v$Version"; draft = $false; prerelease = $patch.prerelease }
+            @{ id = 42; tag_name = "v$Version"; draft = $false; prerelease = $patch.prerelease
+                body = if ($fixture.mutateResponse) { 'Different notes' } else { $fixtureDraft.body } }
         }
         default { throw "Unexpected GitHub request $Method $Uri" }
     }
@@ -169,6 +177,25 @@ Assert-Failure Plan 'Invalid release manifest'
 $fixtureRecord.commit = $env:GITHUB_SHA
 Assert-Failure Plan 'must approve'
 $fixture.approved = $true
+if (!$Version.Contains('-')) {
+    $fixtureRecord.notesRevision = 'b' * 40
+    Assert-Failure Plan 'Invalid stable release notes manifest'
+    $fixtureRecord.notesRevision = $env:GITHUB_SHA
+    $expectedDigest = $fixtureRecord.notesSha256
+    $fixtureRecord.notesSha256 = 'A' * 64
+    Assert-Failure Plan 'Invalid stable release notes manifest'
+    $fixtureRecord.notesSha256 = $expectedDigest
+    $reviewedBody = $fixtureDraft.body
+    $fixtureDraft.body = ''
+    Assert-Failure Plan 'Missing stable release notes'
+    $fixtureDraft.body = $reviewedBody.TrimEnd()
+    foreach ($stage in 'Plan', 'Upload', 'Finish') {
+        Assert-Failure $stage 'Stable release notes changed'
+    }
+    $fixtureDraft.body = $reviewedBody
+} else {
+    $fixtureDraft.body = 'Edited prerelease notes'
+}
 $fixtureDraft.tag_name = 'v9.9.9'
 Assert-Failure Plan 'Draft ID'
 $fixtureDraft.tag_name = "v$Version"
@@ -264,6 +291,11 @@ Invoke-Stage Finish
 if (($writes -join ',') -cne "tag,FleeNext.$Version.nupkg,FleeNext.$Version.snupkg,publish") {
     throw "Unexpected first attempt $writes"
 }
+if (!$Version.Contains('-')) {
+    $fixture.mutateResponse = $true
+    Assert-Failure Finish 'Stable release notes changed'
+    $fixture.mutateResponse = $false
+}
 $fixture.offline = $false
 
 # Test the independent, repeatable distribution checks.
@@ -280,4 +312,26 @@ $fixture.wrongSymbols = $false
 if ((Get-NuGetState $Version $fixturePackage $fixtureSymbols) -ne 'Ready' -or $writes.Count) {
     throw 'Verification must succeed without writes.'
 }
-Write-Host 'Simulated publication, recovery and distribution checks passed.'
+Write-Host "Simulated publication, recovery and distribution checks passed for $Version."
+
+# CI normally packs a preview. Exercise the other channel with the same package
+# bytes and fresh mocks. Only the simulated service paths and filenames change.
+if (!$SingleChannel) {
+    $otherVersion = if ($Version.Contains('-')) { $Version.Split('-')[0] } else { "$Version-rc.1" }
+    $scratch = Join-Path $root '.scratch'
+    $name = "publication-$([guid]::NewGuid())"
+    $copyDir = New-Item -ItemType Directory -Path (Join-Path $scratch $name) -Force
+    try {
+        foreach ($file in $hashes.Keys) {
+            $destination = Join-Path $copyDir.FullName $file.Replace($Version, $otherVersion)
+            Copy-Item -LiteralPath (Join-Path $Directory $file) -Destination $destination
+        }
+        pwsh -NoProfile -File $PSCommandPath -Directory $copyDir.FullName -Version $otherVersion -SingleChannel
+        if ($LASTEXITCODE) { throw "Publication checks failed for $otherVersion." }
+    } finally {
+        if ((Resolve-Path -LiteralPath $copyDir.FullName).Path -cne (Join-Path $scratch $name)) {
+            throw 'Unexpected publication fixture directory.'
+        }
+        Remove-Item -LiteralPath $copyDir.FullName -Recurse -Force
+    }
+}

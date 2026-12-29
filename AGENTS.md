@@ -9,11 +9,16 @@ contracts and functional regions in documentation examples.
 
 # Pull requests
 
-Start a short-lived branch from the latest `origin/master`. Open pull requests
-against `Liwoj/Flee:master` (this repository is a fork). Never push directly
-to `master`. Summarize the change and how you verified it in the PR.
+Start a short-lived branch from the latest tip of the intended target in
+`Liwoj/Flee` (this repository is a fork). Default to `origin/master`.
+Use an active `release/X.Y` only for compatible fixes, associated tests,
+documentation and necessary infrastructure. Never push directly to either
+target. Summarize the change and verification in the PR.
 
-- For routine, low-risk fixes with no public API or compatibility changes,
+- For release targets, open a draft and obtain explicit maintainer consent
+  for the specific change before marking ready, enabling auto-merge or
+  merging. Supply-chain approval requirements apply on both targets.
+- On master, for routine low-risk fixes with no public API or compatibility changes,
   you may enable auto-merge after local verification. If all requirements
   already pass, you may merge directly through the PR.
 - For larger changes, public API changes, breaking changes or uncertain scope,
@@ -21,13 +26,26 @@ to `master`. Summarize the change and how you verified it in the PR.
   decision before marking it ready or merging. If a routine fix grows beyond
   that scope, disable auto-merge and return the PR to draft before pushing.
 
-Keep the branch up to date with `master`, resolve review conversations and
-let all required CI checks pass. Prefer **Rebase and merge** for routine fixes.
-Use **Create a merge commit** to preserve the original commit IDs or mark
-the PR boundary in history. Squash merging is disabled because release
-versioning and notes depend on individual commit messages.
+Keep the branch up to date with its target, resolve review conversations and
+let all required CI checks pass. Follow the [branch rollout](docs/development/release-branches.md).
+Until squash is enabled, prefer rebase for routine fixes. After activation,
+prefer squash with the reviewed message. Use **Create a merge commit** when
+preserving history, whenever the preview requires it and for all synchronization
+PRs. Never merge master into a release branch.
 
 # Commits and release notes
+
+Assess each PR against the previous stable release. When the user-visible
+result changes, add, edit or remove a [stable release note](docs/release-notes/README.md)
+under `docs/release-notes/next/` in the same PR. Keep preview-only fixes in
+the incremental commit notes unless they change the stable summary.
+
+For changes under `src/Flee/`, independently assess stable notes and user
+documentation. Update affected guide pages, migration guidance and executable
+examples in the same PR. Run `dotnet test test/Flee.Documentation.Tests -c Release`
+against the branch. Review XML documentation manually for public API changes.
+In the PR description, check only the [impact exemptions](.github/PULL_REQUEST_TEMPLATE.md)
+for areas requiring no update. No extra explanation or commit footer is needed.
 
 Use Conventional Commits. Choose `fix`, `perf`, `feat` or `build(package)` for changes
 that affect consumers. Mark incompatible behavior or API changes with `!` and

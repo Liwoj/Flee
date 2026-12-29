@@ -107,9 +107,35 @@ try {
 
 ## Continuous verification
 
+[Check change impact](../../.github/workflows/change-impact.yml) checks the
+full PR diff when `src/Flee/` changes. For each area, either update matching
+files or check the corresponding exemption in the PR description.
+
+| Exemption | Matching changes, including removals |
+| --- | --- |
+| No stable release notes impact | Markdown fragments under `docs/release-notes/next/` |
+| No documentation impact | Markdown or MDX in `docs/site/src/content/docs/`, or executable examples and their data under `docs/examples/` |
+
+Use the two lines from the [template](../../.github/PULL_REQUEST_TEMPLATE.md).
+An absent box counts as unchecked. Editing the description reruns the assessment
+without rebuilding the site. Reviewers check relevance, completeness and XML
+comments separately. Run `node --test test/change-impact.test.mjs` locally.
+
+After the workflow has run successfully on the target branch, add **Check
+change impact** from GitHub Actions to the required checks for that target.
+Keep the existing checks enabled.
+
 [Check documentation](../../.github/workflows/docs.yml) runs for pull
-requests and pushes to master. The example jobs use the project on Windows
-and Linux. The site job installs with a frozen lockfile, validates the
+requests and pushes to master and `release/X.Y`. Both example jobs (Windows and Linux) and
+the site job report a result on every PR. The site job skips Node setup and
+both builds only when Git confirms that no [site inputs](../../tools/Test-DocumentationBuildRequired.ps1)
+changed since the PR merge base or across the push. Moves and deletions
+count. Missing history triggers full verification.
+
+Manual runs and stable release candidates (including dry runs) always run
+all checks. Stable releases use the proposed version for the second build
+and require successful checks before drafting or recording the release.
+The full site job verifies package signatures, installs with a frozen lockfile, validates the
 schemas and generated HTML, queries the built Pagefind index and runs
 the release selection tests. To reproduce the additional checks locally,
 run `node --test test/docs-release.test.mjs` after installing the site.

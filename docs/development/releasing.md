@@ -20,9 +20,59 @@ git fetch origin master --tags
 ./tools/Get-PullRequestReleasePreview.ps1 -Base origin/master -Head HEAD
 ```
 
-The preview shows only notes from commits introduced by the PR. It combines their
-minimum bump with the base branch's pending changes to estimate the stable version
-after merging. It does not create tags or include uncommitted edits.
+The preview compares pending changes on the base branch with the combined history
+of both tips. A PR can remove a note, restore a previous change, bring in a stable
+tag or lower the proposed version. The estimate assumes commit history is preserved.
+It does not create tags or include uncommitted edits.
+
+### Review the merge message
+
+**Check PR title** runs when a PR opens, reopens, changes its title or receives
+new commits. Edit the title to rerun the check without a dummy commit. Use a
+Conventional Commit subject covering the highest impact in the PR, including
+`!` for a breaking change. Keep migration details in `BREAKING CHANGE:` on the
+relevant commit. Split unrelated changes into separate PRs.
+
+Keep the current merge settings until [#231](https://github.com/Liwoj/Flee/issues/231).
+Once squash is enabled, review the intended message in the check summary.
+It combines the title with commit metadata, including optional `Release-note:`
+and issue references. Leave the PR description and checkboxes out of the message.
+Use **Create a merge commit** to preserve separate changes. **Merge required:**
+flags cases such as conflicting notes or migration details, reverts and
+synchronization via [`sync/X.Y`](release-branches.md) into `master`. Synchronization still requires
+a conventional title but skips the title impact comparison.
+
+GitHub can require the PR check before merging. It cannot guarantee that the
+final message matches the preview. For manual squash or auto-merge, verify the
+subject and body before confirming. If the title, commits or target tip change,
+refresh the preview and recheck any queued message. Use a real merge if the
+integration method cannot preserve the reviewed metadata. **Merge required**
+is advisory. Disable queued squash auto-merge when it appears. A single
+`Release-note:` replaces the whole squash subject in incremental notes,
+so check that it covers all relevant changes.
+
+Record the reviewed base SHA, head SHA and title. With Convco and git-cliff
+restored, reproduce the preview and audit the integrated commit after fetching it.
+Use the original PR revisions even after the target branch advances.
+
+```powershell
+$pr = @{ Base = $baseSha; Head = $headSha; Title = $reviewedTitle }
+# For a verified sync/X.Y into master, also set $pr.Synchronization = $true.
+./tools/Get-MergeMessage.ps1 @pr
+./tools/Get-MergeMessage.ps1 @pr -FinalCommit $integratedSha
+```
+
+The audit expects the reviewed base as first parent. A squash must match the
+subject and body, allowing trailing `Co-authored-by:` lines and a ` (#N)`
+subject suffix (which can add a PR link to the notes). A real merge must
+have the reviewed head as second parent. Release generation uses the original
+commits and ignores the merge message. For a rebase during the transition,
+compare the individual messages with the original PR history.
+
+Resolve discrepancies before release. Inspect the actual history and release
+proposal, restore missing migration guidance or notes in a reviewed follow-up
+PR and raise the minimum bump if needed. Recheck the proposal and rendered
+notes without rewriting shared history.
 
 ## Propose a release
 
@@ -38,14 +88,41 @@ $release.Notes
 ```
 
 - Defaults are `-Target HEAD -Channel stable -Bump auto`. The result includes
-  `BaseRevision`, `BaseVersion`, `TargetRevision`, `Bump`, `Version` and Markdown `Notes`.
+  `BaseRevision`, `BaseVersion`, `TargetRevision`, `Bump`, `Version`, `NotesBaseRevision`,
+  `NotesBaseTag` and Markdown `Notes`.
   With no releasable commits, the version is null. The command runs offline and creates no tags.
 - `fix`, `perf` and `build(package)` propose patch, `feat` minor, any breaking change major.
   `-Bump patch|minor|major` may raise the minimum. `Release-note:` changes only the wording.
-- Notes start after the highest stable tag reachable from the target, initially
-  the upstream `flee` commit. `-Channel preview` and `-Channel rc` count existing tags
-  separately for each proposed version. Keep any bump override through promotion.
+- The bump and cumulative stable notes use the highest reachable stable tag,
+  initially upstream `flee`. Keep any bump override through promotion.
+- Preview and RC notes start at the latest reachable prerelease of the same target
+  version descended from the stable baseline, or at that baseline if none exists.
+  Incomparable predecessors require review. At the same commit RC takes precedence,
+  then the highest numeric suffix. Use the next RC after an RC on this line.
+  A promotion can reuse the same source. Preview and RC numbers are reserved
+  separately across all branches. An existing stable tag closes that version
+  to further previews and RCs on every branch. Publication also checks for existing drafts.
 - Run `./test/Test-ReleaseProposal.ps1` after changing version rules or [cliff.toml](../../cliff.toml).
+
+### Reverts
+
+Use a Conventional Commit subject such as `revert: withdraw modulo support`
+and keep Git's separate `This reverts commit <full SHA>.` line. The proposal
+checks ancestry and requires the exact inverse paths, modes and file contents.
+It cancels pairs from newest to oldest. A second reversal restores the original
+classification. An intervening edit to the same file can require review.
+
+Withdrawing a preview feature can leave only a patch, even after a minor preview.
+The next prerelease of the same target reports withdrawn user-visible changes.
+If no releasable change remains since stable, there is no version to publish.
+
+For a partial reversal or a change to stable behavior, review the actual API
+and expression impact. Before merging, describe an independent corrective change
+with its own conventional type and reference the original SHA in prose.
+For an already committed exception, review a PR adding the full SHA to
+`$reviewed` in [ReleaseNotes.ps1](../../tools/ReleaseNotes.ps1) and ensure the
+commit is classified by git-cliff. Add a SHA-specific parser if necessary,
+document the reason and test the resulting minimum bump and notes.
 
 ## Choose the version
 
@@ -59,8 +136,10 @@ $release.Notes
 
 ## Check the documentation for a stable release
 
-- Before tagging, confirm **Check documentation** passed for the release revision
-  on Linux and Windows. Review the guide and migration notes for changed behavior.
+- **Prepare release** requires both example jobs and both site builds for every
+  stable candidate, including dry runs. Check these results in the release run.
+  A successful PR site check can skip the builds when inputs are unchanged.
+  Review the guide and migration notes for changed behavior.
   For the first release, complete the setup in [#152](https://github.com/Liwoj/Flee/issues/152).
 - After publication, check **Publish documentation** for the selected version,
   revision, exact NuGet package tests and live site checks. Only the highest
@@ -72,6 +151,25 @@ $release.Notes
   to that package and run the documentation tests before developing the next release.
   Verify the public site and licensing before linking it from the README.
 
+## Finalize stable notes
+
+Follow the [fragment and consolidation guide](../release-notes/README.md).
+The proposal remains a cumulative audit. A stable dry run or draft requires
+the reviewed `docs/release-notes/X.Y.Z.md` at the pinned revision. Missing or
+invalid notes stop preparation. Preview and RC drafts use generated notes.
+
+To inspect committed text locally, resolve both SHAs and run
+
+```powershell
+$source = git rev-parse HEAD
+$release = ./tools/Get-ReleaseProposal.ps1 -Target $source -Channel stable
+./tools/Get-StableReleaseNotes.ps1 -Version $release.Version -SourceRevision $source -NotesRevision $source
+```
+
+The reader supports a later editorial revision for review. The current workflow
+pins both revisions to the dispatch commit. Until #236 supports separate selection,
+do not dispatch from a later commit expecting the earlier RC to be packaged.
+
 ## Prepare a draft
 
 Run **Actions → Prepare release → Run workflow** on `master`. Keep **Dry run** checked first.
@@ -80,10 +178,12 @@ dispatch SHA and checks for conflicting tags and releases.
 
 For a real draft, dispatch again with the same channel and bump, unchecking the box.
 Each dispatch validates its own build. Check the commit again if `master` moved.
-Edit the draft text while the publication job waits for approval. Keep the target, version
-and files unchanged. No tag or NuGet publication is part of preparation.
+Keep the target, version and files unchanged. Stable notes are fixed by the
+reviewed Git document. Verify its revision and SHA-256 in the release record.
+Correct stable notes in Git and prepare a fresh candidate before publication.
+No tag or NuGet publication is part of preparation.
 
-When editing notes through the GitHub API, send `tag_name`, `target_commitish`,
+Only prerelease notes may be edited in the draft. Through the GitHub API, send `tag_name`, `target_commitish`,
 `draft: true` and the existing `prerelease` flag with the new `body`. A body-only
 update can reset the planned tag to `untagged-…`. Read the draft back by ID and
 verify the planned tag, commit and asset hashes against the run before approval.
