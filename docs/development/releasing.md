@@ -146,9 +146,9 @@ document the reason and test the resulting minimum bump and notes.
   stable version updates the site. Preview and RC releases skip deployment.
 - If Pages fails, resolve the reported problem and rerun **Publish documentation**
   on master. Keep the NuGet release and tag intact. For a guide correction,
-  start from the published tag and follow [the correction procedure](documentation-site.md#retry-or-correct-the-guide).
+  start from the recorded `notesRevision` and follow [the correction procedure](documentation-site.md#retry-or-correct-the-guide).
 - Once 2.0.1 is available, [pin the migration runner](documentation-site.md#migration-guides)
-  to that package and run the documentation tests before developing the next release.
+  to that package and run the documentation tests before preparing the next release.
   Verify the public site and licensing before linking it from the README.
 
 ## Finalize stable notes
@@ -280,6 +280,51 @@ Run **Actions → Verify release** on `master` with the exact version, e.g.
 signed NuGet contents, listing, symbols and Source Link, then runs five clean
 NuGet.org consumers. Retry pending checks after indexing. Investigate mismatches
 before promoting a release. Verification never uploads files.
+
+## Close out a stable release
+
+After **Verify release** succeeds, track the following in the release issue
+([#131](https://github.com/Liwoj/Flee/issues/131) for 2.0.1). Link the verification
+run, reviewed PRs, resulting SHAs and check results. Keep ordinary development
+open. Finish this checklist before preparing the next release from master.
+
+- [ ] Update the [API baseline](../../src/Flee/PackageValidation.targets) in a
+  reviewed PR on the published line. For 2.0.1 change
+  `PackageValidationBaselineName` from `Flee` to `FleeNext` and
+  `PackageValidationBaselineVersion` from `2.0.0` to `2.0.1`. Use a literal
+  verified stable version. Preserve strict patch validation and check the
+  package job's `API baseline` line. The release tag still points to the
+  source built against the previous baseline.
+- [ ] For 2.0.1, change the [After runner](../../test/Flee.Migration/After/Flee.Migration.After.csproj)
+  to use its existing `FleeNext` reference at `[2.0.1]` by default. Keep the
+  Before runner on `Flee` at `[2.0.0]`. Run
+  `dotnet test test/Flee.Documentation.Tests -c Release --filter FullyQualifiedName~MigrationMatchesDocumentedResults`
+  without property overrides. Require both cases to pass and retain these
+  pins when later API baselines advance.
+- [ ] [Synchronize the stabilization line](release-branches.md#synchronize-and-retire)
+  including the post-release changes. Skip the merge if the entire tip is
+  already integrated or publication was from master. For a later maintenance
+  patch follow the [backport procedure](release-branches.md#backport-a-fix).
+- [ ] Fetch full history and tags. For the new highest stable release, check
+  its tag and the next proposal from an updated master checkout. For example,
+  after 2.0.1 run
+
+  ```powershell
+  git fetch origin --tags
+  git merge-base --is-ancestor v2.0.1 origin/master
+  if ($LASTEXITCODE) { throw 'Stable tag missing from master.' }
+  $tip = git rev-parse origin/master
+  ./tools/Test-ReleaseBaseline.ps1 -Branch master -Commit $tip
+  $next = ./tools/Get-ReleaseProposal.ps1 -Target $tip
+  $next.BaseVersion
+  $next.Notes
+  ```
+
+  Expect `2.0.1` and only changes since the tag. A null proposed version is
+  valid if there are no releasable changes. **Prepare release** checks the
+  selected source's explicit baseline against stable history. Record the
+  migration and synchronization evidence separately, even if the tag was
+  reachable before synchronization.
 
 ## Verify the candidate
 
