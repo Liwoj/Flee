@@ -203,13 +203,17 @@ $fixture.environment = 'github-pages'
 Assert-Failure Plan 'must approve'
 $fixture.environment = 'nuget'
 $reviewedBody = $fixtureDraft.body
-$fixtureDraft.body = ''
-Assert-Failure Plan 'Missing release notes'
-$fixtureDraft.body = $reviewedBody.TrimEnd()
 foreach ($stage in 'Plan', 'Upload', 'Finish') {
-    Assert-Failure $stage 'Release notes changed'
+    foreach ($empty in $null, '', " `n`t") {
+        $fixtureDraft.body = $empty
+        Assert-Failure $stage 'Missing release notes'
+    }
+    if (!$Version.Contains('-')) {
+        $fixtureDraft.body = $reviewedBody.TrimEnd()
+        Assert-Failure $stage 'Release notes changed'
+    }
 }
-$fixtureDraft.body = $reviewedBody
+$fixtureDraft.body = if ($Version.Contains('-')) { 'Corrected before approval.' } else { $reviewedBody }
 $fixtureDraft.target_commitish = $env:GITHUB_SHA
 Assert-Failure Plan 'Draft ID'
 $fixtureDraft.target_commitish = $fixtureRecord.commit
@@ -301,6 +305,7 @@ $fixture.failSymbols = $fixture.package = $false
 $fixture.tag = ''
 $writes.Clear()
 $env:UPLOAD_PLAN = Invoke-Stage Plan
+if ($Version.Contains('-')) { $fixtureDraft.body = 'Corrected after approval.' }
 Invoke-Stage Upload
 $env:UPLOAD_RESULT = 'success'
 $fixture.offline = $true
@@ -310,12 +315,14 @@ $fixtureDraft.id = 42
 $fixture.tag = 'c' * 40
 Assert-Failure Finish 'Conflicting tag'
 $fixture.tag = $fixtureRecord.commit
+if ($Version.Contains('-')) { $fixtureDraft.body = 'Corrected before publication.' }
 Invoke-Stage Finish
 if (($writes -join ',') -cne "tag,FleeNext.$Version.nupkg,FleeNext.$Version.snupkg,publish") {
     throw "Unexpected first attempt $writes"
 }
 $fixture.mutateResponse = $true
-Assert-Failure Finish 'Release notes changed'
+if ($Version.Contains('-')) { Invoke-Stage Finish }
+else { Assert-Failure Finish 'Release notes changed' }
 $fixture.mutateResponse = $false
 $fixture.offline = $false
 
