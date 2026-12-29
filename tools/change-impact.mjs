@@ -27,20 +27,25 @@ function checkedBoxes(body) {
       if (fence.test(line)) fence = undefined;
       continue;
     }
-    const marker = !comment && /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    const marker = !comment && /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})/.exec(line)?.[1];
     if (marker) {
       fence = new RegExp('^ {0,3}' + marker[0] + '{' + marker.length + ',}\\s*$');
       continue;
     }
-    // Comment delimiters in code and fence markers in comments are literal.
+    // Only paired backtick runs of the same length shield a comment opener.
+    const lastTick = new Map();
+    for (const tick of line.matchAll(/`+/g)) lastTick.set(tick[0].length, tick.index);
+    let span = 0;
     let visible = '';
     let offset = 0;
-    for (;;) {
-      const delimiter = comment ? '-->' : '<!--';
-      const index = line.indexOf(delimiter, offset);
-      if (index < 0) break;
+    for (const { 0: token, index } of line.matchAll(/`+|<!--|-->/g)) {
+      if (!comment && token[0] === '`') {
+        if (span === token.length) span = 0;
+        else if (!span && lastTick.get(token.length) > index) span = token.length;
+      }
+      if (span || token !== (comment ? '-->' : '<!--')) continue;
       if (!comment) visible += line.slice(offset, index);
-      offset = index + delimiter.length;
+      offset = index + token.length;
       comment = !comment;
     }
     if (!comment) visible += line.slice(offset);

@@ -68,6 +68,15 @@ test('comments and fences do not interfere with each other or the real template'
   assert.deepEqual(assessImpact([source], '~~~\n<!--\n~~~\n<!--\n```\n-->\n' + body), []);
 });
 
+test('inline code in the summary cannot hide later checkboxes', () => {
+  for (const summary of ['```foo```', 'Use `<!--` to open a comment.', 'Try ``a ` <!--`` here.']) {
+    assert.deepEqual(assessImpact([source], summary + '\n\n' + both), [], summary);
+  }
+  const hidden = '<!-- `\n' + both + '\n` -->';
+  assert.equal(assessImpact([source], hidden).length, 2);
+  assert.equal(assessImpact([source], '`unmatched <!--\n' + both + '\n-->').length, 2);
+});
+
 test('the event check uses both sides of renames and excludes base-only changes', t => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const scratch = resolve(root, '.scratch');
