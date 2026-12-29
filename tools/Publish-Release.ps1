@@ -59,6 +59,8 @@ function Assert-ReleaseMetadata($Release, [bool]$Draft) {
     if ($Release.body -isnot [string] -or [string]::IsNullOrWhiteSpace($Release.body)) {
         throw 'Missing release notes.'
     }
+    # For previews and RCs the recorded digest identifies only the generated text.
+    if ($version.Contains('-')) { return }
     $bytes = [Text.Encoding]::UTF8.GetBytes($Release.body)
     $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
     if ($hash -cne $record.notesSha256) { throw 'Release notes changed.' }
@@ -100,7 +102,7 @@ if ($Stage -eq 'Finish') {
         !($env:UPLOAD_PLAN -ceq 'Uploaded' -and $env:UPLOAD_RESULT -ceq 'skipped' -and [int]$env:GITHUB_RUN_ATTEMPT -gt 1)) {
         throw 'No confirmed NuGet upload.'
     }
-    # Publish only the already verified draft, without replacing the approved body.
+    # Publish the verified draft without replacing its current description.
     $patch = @{ draft = $false; prerelease = $version.Contains('-') } | ConvertTo-Json
     $published = Invoke-RestMethod $releaseUrl -Headers $headers -Method Patch -ContentType 'application/json' -Body $patch
     Assert-ReleaseMetadata $published $false

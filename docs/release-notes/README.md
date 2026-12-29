@@ -3,6 +3,8 @@
 Write for users upgrading from the previous stable version on this line.
 Preview and RC notes come from commits since the preceding eligible prerelease
 or the previous stable release if this is the first preview or RC.
+Maintainers can [edit the generated description in the GitHub draft](../development/releasing.md#prepare-a-draft).
+Those edits apply only to that prerelease. Keep the stable summary in Git.
 
 ## In a change PR
 

@@ -207,15 +207,21 @@ site uses the notes revision. Review the proposed version and validation summary
 
 For a real draft, dispatch again with the same channel and bump, unchecking the box.
 Use the full tested SHA and compare all revisions. Each dispatch validates its
-own build. Keep the target, version, title, notes and files unchanged. The notes
-digest covers all channels. Correct errors at the source and prepare a fresh
-candidate before publication.
+own build. Keep the target, version, title, prerelease flag and files unchanged.
 No tag or NuGet publication is part of preparation.
 
+- **Preview and RC** — Edit the description directly in the GitHub release
+  draft to fix typos or clarify wording. Save it as a draft. You can edit it
+  even after approval while it remains a draft. Publication requires nonblank
+  text and preserves your edits. No commit change or rebuild is needed.
+- **Stable** — The description must match the reviewed Markdown file exactly.
+  Correct the file through a PR and prepare a fresh candidate.
 - Keep the successful run and its `release-record/candidate.json` for approval.
   It records the workflow SHA, source branch, source and notes SHAs, notes digest,
   run ID, draft ID, candidate artifact ID and SHA-256 of the package,
-  symbols and source archive. A dry run has no draft ID.
+  symbols and source archive. For previews and RCs, `notesSha256` identifies
+  the generated notes delivered to the draft, which can differ from the
+  published description. A dry run has no draft ID.
 - If preparation fails before approval, inspect Releases before a fresh dispatch. An upload
   failure may leave a partial draft. Delete only the confirmed unpublished draft
   for that run. Never reuse a published version,
