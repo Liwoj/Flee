@@ -4,12 +4,16 @@ function Invoke-BaselineGit($Repository) {
     if ($LASTEXITCODE) { throw "Git failed while resolving the release baseline ($args)." }
 }
 
-function Get-ReleaseBaseline($Repository, [string[]]$Heads) {
+function Get-LatestStableTag($Repository, [string[]]$Heads, $Pattern = 'v*') {
     # Multiple --merged filters include the union of both sides of a proposed merge.
     $filters = foreach ($tip in $Heads) { '--merged'; $tip }
-    $tags = Invoke-BaselineGit $Repository tag --list @filters --sort=-version:refname 'v*'
-    $tag = $tags | Where-Object { $_ -cmatch '^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$' } |
+    $tags = Invoke-BaselineGit $Repository tag --list @filters --sort=-version:refname $Pattern
+    $tags | Where-Object { $_ -cmatch '^v(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*)){2}$' } |
         Select-Object -First 1
+}
+
+function Get-ReleaseBaseline($Repository, [string[]]$Heads) {
+    $tag = Get-LatestStableTag $Repository $Heads
     if ($tag) {
         return [pscustomobject]@{
             Tag = $tag

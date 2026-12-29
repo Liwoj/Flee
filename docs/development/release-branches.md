@@ -84,7 +84,12 @@ source and `v2.0.1-rc.1` before the rehearsal in #239.
 
 ## Synchronize and retire
 
-After verifying publication, fetch both tips. Start `sync/X.Y` in this repository
+After verifying stable publication and merging the
+[post-release PRs](releasing.md#close-out-a-stable-release), fetch both tips
+and tags. Check the release tip even when master already contains the tag.
+A branch-only RC fix, final notes or a baseline update may still be missing.
+If the tip is already an ancestor of master, record that result and skip
+the redundant merge. Otherwise start `sync/X.Y` in this repository
 from `origin/master` and run `git merge --no-ff origin/release/X.Y`. Resolve
 conflicts on the temporary branch. Open its PR into master. **Check PR title**
 checks that the head has exactly those two parents in that order. Rebuild the
@@ -93,13 +98,39 @@ net diff under the same change impact rules as any PR. For changes under
 `src/Flee/` assess both exemptions. Use **Create a merge commit** manually.
 Fetch and verify `git merge-base --is-ancestor <release-tip> origin/master`. Auto-deletion
 can now remove the temporary head safely. Never use a protected branch as
-the PR head. Coordinate API baseline updates with #238.
+the PR head.
+
+Resolve conflicts **in the merge commit**. Preserve master-only development
+and newer API baselines. Keep the reviewed stable document intact and remove
+only the fragment content it consumed. If master also edited a consumed
+fragment, retain the remaining change under `docs/release-notes/next/` relative
+to the new stable document. Review clean merges for the same issues. Verify
+the resulting tree and release preview before integration.
 
 Retire only after synchronization, closure of dependent PRs and confirmation
 that a verified release tag is available. Record the final SHA. Authorize
 deletion for that exact branch only, retain protection against updates, then
 restore the deletion rule. To resume maintenance, repeat staging from the
 latest verified stable tag of that line and backport individually.
+
+## Backport a fix
+
+Support the latest stable by default. Agree on older fixes individually.
+Fix master first when affected. Start a separate topic from the protected
+maintenance tip and use `git cherry-pick -x <fix-sha>` or adapt the fix and
+cite the original commit. Include a regression test and assess the stable
+fragment and documentation against that line. Check both lines independently,
+including package validation and the release proposal. Open a draft PR for
+the maintenance line and obtain specific maintainer consent before integration.
+
+For example, after 2.1.0, verify that `release/2.0` includes the post-2.0.1
+baseline update. If recreated from `v2.0.1`, restore that update through a
+reviewed PR first. Expect a compatible fix to propose 2.0.2 against FleeNext
+2.0.1. After verification pin 2.0.2 on that line only. Keep the 2.1.0
+baseline and guide current. Carry any missing fixes forward individually.
+Avoid routine whole-branch merges for older maintenance releases.
+
+## Roll back protection changes
 
 For rollback, pause integrations and queued auto-merges. Re-enable the previous
 methods before restoring saved rulesets and repository settings. Remove only

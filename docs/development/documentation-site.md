@@ -74,7 +74,7 @@ named `Flee.dll`. Before publication the target uses this branch by default.
 A package verification run selects exactly FleeNext 2.0.1 for this guide,
 independently of the site's version. **When 2.0.1 ships**, change the
 default in [the target project](../../test/Flee.Migration/After/Flee.Migration.After.csproj)
-to the pinned package before developing a later release. To exercise that
+to the pinned package before preparing the next release from master. To exercise that
 path explicitly, use `-p:UseFlee201Source=false` once the package is available.
 
 ## Verify examples

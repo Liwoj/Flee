@@ -74,6 +74,7 @@ jobs:
           . ./tools/ReleaseSource.ps1
           $pin = Resolve-ReleaseSource -Repository $PWD -Branch $env:SOURCE_BRANCH -Revision $env:SOURCE_REVISION -WorkflowRevision $env:GITHUB_SHA
           ./tools/Test-ReleaseContext.ps1 -Branch $pin.SourceBranch -Commit $pin.Commit -NotesRevision $pin.NotesRevision
+          ./tools/Test-ReleaseBaseline.ps1 -Branch $pin.SourceBranch -Commit $pin.Commit
           $release = ./tools/Get-ReleaseProposal.ps1 -Target $pin.Commit -Channel $env:CHANNEL -Bump $env:BUMP
           if (!$release.Version) { throw 'No releasable changes.' }
           if ($pin.SourceBranch -cne 'master' -and !$release.Version.StartsWith($pin.SourceBranch.Substring(8) + '.')) {

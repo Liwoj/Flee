@@ -235,6 +235,8 @@ test('release jobs separate selected source from trusted workflow and bind the s
   assert.equal(inputs.source_revision.default, 'HEAD');
   assert.equal(inputs.dry_run.default, true);
   const { propose, validate, documentation, draft, review, publish } = release.jobs;
+  const proposal = propose.steps.find(step => step.id === 'proposal').run;
+  assert.match(proposal, /Test-ReleaseBaseline\.ps1 -Branch \$pin\.SourceBranch -Commit \$pin\.Commit\s+\$release = .*Get-ReleaseProposal/);
   for (const job of [propose, draft, review, publish]) {
     const checkout = job.steps.find(step => step.uses?.startsWith('actions/checkout@'));
     assert.equal(checkout.with.ref, '${{ github.sha }}');
