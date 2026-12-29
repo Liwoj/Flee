@@ -1,0 +1,101 @@
+# Release branches
+
+Develop on `master`. Open a protected `release/X.Y` only when a release needs
+stabilization alongside new development or a supported version needs a backport.
+Start topic branches at the latest tip of their target. Limit maintenance PRs
+to compatible fixes, associated tests, documentation and necessary infrastructure.
+Review the diff for compatibility and require explicit maintainer consent for
+each release PR before integration, including auto-merge. The repository's
+supply-chain approval rules still apply. Keep publication on master.
+
+## Stage protection
+
+These are maintainer operations requiring separate approval. Record the
+repository merge settings, active rulesets (including bypass actors) and
+effective branch rules before each change. Save the original JSON for rollback.
+See [GitHub branch rules](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets).
+
+1. Keep the master ruleset intact. Before creating a maintenance ref, protect
+   `refs/heads/release/*` against deletion, force pushes and updates without a
+   PR. Require resolved conversations and strict up-to-date checks. Allow no
+   update bypass. Use a separate creation restriction with a maintainer-only
+   exception. Exempt creation alone from status checks so the reviewed initial
+   SHA can be installed. Keep retirement privileges separate from updates.
+2. Initially mirror the nine existing GitHub Actions checks on the historical
+   line. Confirm the workflows at the reviewed source provide all nine on PRs.
+   For older tags stage only checks present there. Do not require checks on
+   creation or rely on a push run at an old revision.
+3. Create the ref at the reviewed full SHA or peeled tag. Verify the SHA and
+   effective rules. Test rejected direct updates, deletion and a failing PR on
+   a disposable branch with equivalent rules before using the protected line.
+   Never probe by pushing to master or a live maintenance branch.
+4. Bootstrap through a reviewed PR. Verify push CI and documentation after
+   integration. Run a topic PR on **each** target and record the check URLs
+   and results. Exercise title edits and both impact exemptions. Only then add
+   the five new checks to each verified target. Use independent rulesets when
+   targets are at different stages. Require checks from GitHub Actions.
+
+| Stage | Required check names |
+| --- | --- |
+| Existing | `commits`, `package`, `csharp-style (ubuntu-latest)`, `csharp-style (windows-latest)` |
+| Existing | `test (ubuntu-latest, net10.0)`, `test (ubuntu-latest, net11.0)`, `test (windows-latest, net10.0)`, `test (windows-latest, net11.0)`, `test (windows-latest, net48)` |
+| Additional | `Check PR title`, `Check change impact`, `examples (ubuntu-latest)`, `examples (windows-latest)`, `site` |
+
+After both targets pass, review queued auto-merges. Enable squash with the PR
+title as default and an empty body. Allow merge and squash in repository
+settings and both PR rulesets, then disable rebase. Keep merge commits enabled.
+Prefer squash for ordinary work and supply the [reviewed message](releasing.md#review-the-merge-message).
+The check cannot select a merge method. Use a real merge whenever it requests
+one. During transition keep merge and rebase enabled until squash is available.
+
+## Bootstrap 2.0
+
+Create `release/2.0` at `0c492ea411b56fd330bf3ebcb2383f0ef942b93c`, the parent
+of `0241eb1`. Record this immutable RC.2 source separately from the branch tip.
+Use the reviewed master commit that introduced the [bootstrap list](release-2.0-bootstrap.txt).
+Inspect the list and the diff before committing. Run from a clean clone root.
+
+```powershell
+git fetch origin --tags
+$source = '0c492ea411b56fd330bf3ebcb2383f0ef942b93c'
+if ((git rev-parse origin/release/2.0) -ne $source) { throw 'Review the changed branch tip.' }
+$reviewed = git rev-parse --verify "$reviewedMasterSha^{commit}"
+if ($LASTEXITCODE) { throw 'Supply the reviewed master SHA.' }
+git switch -c ci/bootstrap-2.0 origin/release/2.0
+if ($LASTEXITCODE) { throw 'Cannot start bootstrap.' }
+git show "${reviewed}:docs/development/release-2.0-bootstrap.txt" |
+    git --literal-pathspecs restore --source=$reviewed --staged --worktree --pathspec-from-file=-
+if ($LASTEXITCODE) { throw 'Cannot restore the reviewed paths.' }
+git diff --cached --stat
+git diff --cached --exit-code -- src
+if ($LASTEXITCODE) { throw 'Unexpected source changes.' }
+```
+
+Submit only the listed files to `release/2.0`. Include the release workflow and
+its test fixtures together because the site tests inspect the stable gate.
+Do not merge master into this branch. Recheck the proposal against the pinned
+source and `v2.0.1-rc.1` before the rehearsal in #239.
+
+## Synchronize and retire
+
+After verifying publication, fetch both tips. Start `sync/X.Y` in this repository
+from `origin/master` and run `git merge --no-ff origin/release/X.Y`. Resolve
+conflicts on the temporary branch. Open its PR into master. **Check PR title**
+checks that the head has exactly those two parents in that order. Rebuild the
+merge if either tip moves. Check both tips again before merging. Assess the
+net diff under the same change impact rules as any PR. Use **Create a merge
+commit** and confirm the release tip is an ancestor of master. Auto-deletion
+can now remove the temporary head safely. Never use a protected branch as
+the PR head. Coordinate API baseline updates with #238.
+
+Retire only after synchronization, closure of dependent PRs and confirmation
+that a verified release tag is available. Record the final SHA. Authorize
+deletion for that exact branch only, retain protection against updates, then
+restore the deletion rule. To resume maintenance, repeat staging from the
+latest verified stable tag of that line and backport individually.
+
+For rollback, pause integrations and queued auto-merges. Re-enable the previous
+methods before restoring saved rulesets and repository settings. Remove only
+newly introduced check requirements that cannot run. Keep PR, force-push and
+deletion protections active. Verify effective rules and rerun a topic PR.
+Record the observed settings, checked SHAs and test outcomes in #231.

@@ -122,11 +122,11 @@ without rebuilding the site. Reviewers check relevance, completeness and XML
 comments separately. Run `node --test test/change-impact.test.mjs` locally.
 
 After the workflow has run successfully on the target branch, add **Check
-change impact** from GitHub Actions to the required checks for master.
+change impact** from GitHub Actions to the required checks for that target.
 Keep the existing checks enabled.
 
 [Check documentation](../../.github/workflows/docs.yml) runs for pull
-requests and pushes to master. Both example jobs (Windows and Linux) and
+requests and pushes to master and `release/X.Y`. Both example jobs (Windows and Linux) and
 the site job report a result on every PR. The site job skips Node setup and
 both builds only when Git confirms that no [site inputs](../../tools/Test-DocumentationBuildRequired.ps1)
 changed since the PR merge base or across the push. Moves and deletions

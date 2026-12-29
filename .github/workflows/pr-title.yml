@@ -28,8 +28,7 @@ jobs:
           ./tools/Restore-Tools.ps1 -Tool convco
           ./tools/Restore-Tools.ps1 -Tool git-cliff
           $pr = (Get-Content -Raw -LiteralPath $env:GITHUB_EVENT_PATH | ConvertFrom-Json).pull_request
-          $sync = $pr.base.ref -ceq 'master' -and $pr.head.repo.full_name -eq $pr.base.repo.full_name -and
-              $pr.head.ref -cmatch '^release/[0-9]+\.[0-9]+$'
+          $sync = ./tools/Test-Synchronization.ps1 -PullRequest $pr
           $preview = ./tools/Get-MergeMessage.ps1 -Title $pr.title -Base $pr.base.sha -Head $pr.head.sha -Synchronization:$sync 3>&1
           @(
               '## Merge message preview'
