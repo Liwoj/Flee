@@ -39,6 +39,10 @@ try {
     Assert-Decision reject release/2.0 sync/2.0 $sync
     Assert-Decision reject release/latest topic $release
     Assert-Decision reject master sync/latest $sync
+    Assert-Decision reject master sync/2.0 $sync ''
+    $redundant = Invoke-SampleGit commit-tree $tree -p $master -p $start -m 'chore: redundant merge'
+    Invoke-SampleGit update-ref refs/remotes/origin/release/2.0 $start
+    Assert-Decision reject master sync/2.0 $redundant
     $newTip = Invoke-SampleGit commit-tree $tree -p $release -m 'fix: additional backport'
     Invoke-SampleGit update-ref refs/remotes/origin/release/2.0 $newTip
     Assert-Decision reject master sync/2.0 $sync
