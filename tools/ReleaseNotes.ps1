@@ -92,7 +92,8 @@ function Format-ReleaseNotes($Changes, $Version) {
     if ($Changes.Reversals.Count) {
         $text += "`n### Reverted changes`n`n"
         foreach ($item in $Changes.Reversals) {
-            $subject = [Net.WebUtility]::HtmlEncode($item.message)
+            $note = $item.footers | Where-Object token -CEQ 'Release-note' | Select-Object -First 1
+            $subject = [Net.WebUtility]::HtmlEncode(($note.value ?? $item.message))
             $text += "- Reverted $subject ([original commit](https://github.com/Liwoj/Flee/commit/$($item.Id)))`n"
         }
     }

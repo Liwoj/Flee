@@ -126,6 +126,8 @@ $promotion = Get-SampleProposal -Channel rc
 Assert-Equal $promotion.Version '2.0.3-rc.1'
 Assert-Equal $promotion.NotesBaseTag 'v2.0.3-preview.2'
 Assert-Equal $promotion.Notes.Contains('No source changes') $true
+Assert-Equal $promotion.Notes.Contains('[Changes since') $false
+Assert-Equal $promotion.Notes.Contains('[All changes since 2.0.2]') $true
 Invoke-SampleGit tag v2.0.3-rc.1
 Invoke-SampleGit tag v2.0.3-rc.10
 Invoke-SampleGit tag v2.0.3-rc.9
@@ -164,7 +166,9 @@ Invoke-SampleGit tag v3.0.0
 Invoke-SampleGit commit -q --allow-empty -m 'fix!: remove legacy syntax' -m "Release-note: Remove legacy syntax.`nFixes #55"
 Assert-Equal (Get-SampleProposal).Version '4.0.0'
 Assert-Equal (Get-SampleProposal -Target $feature).Version '2.1.0'
-Assert-Rejected { Get-SampleProposal -Target $feature -Bump major } 'already exists'
+foreach ($channel in 'stable', 'preview', 'rc') {
+    Assert-Rejected { Get-SampleProposal -Target $feature -Bump major -Channel $channel } 'already exists'
+}
 Invoke-SampleGit tag v4.0.0
 Invoke-SampleGit commit -q --allow-empty -m 'perf: reduce memory use'
 Assert-Equal (Get-SampleProposal).Version '4.0.1'
@@ -197,7 +201,7 @@ function Undo-SampleChange($Id) {
 Invoke-SampleGit checkout -q --detach v4.0.0
 $operator = Add-SampleChange 'new operator.txt' 'feat: add modulo'
 Invoke-SampleGit tag v4.1.0-preview.1
-$fix = Add-SampleChange 'spaces.txt' 'fix: preserve spaces'
+$fix = Add-SampleChange 'spaces.txt' "fix: adjust whitespace scanner`n`nRelease-note: Preserve spaces"
 $minor = Get-SampleProposal -Channel preview
 Assert-Equal $minor.Version '4.1.0-preview.2'
 Assert-Equal $minor.Notes.Contains('Add modulo') $false
@@ -217,6 +221,8 @@ $delta = Get-SampleProposal -Channel preview
 Assert-Equal $delta.Version '4.0.1-preview.2'
 Assert-Equal $delta.NotesBaseTag 'v4.0.1-preview.1'
 Assert-Equal $delta.Notes.Contains('Reverted changes') $true
+Assert-Equal $delta.Notes.Contains('Reverted Preserve spaces') $true
+Assert-Equal $delta.Notes.Contains('whitespace scanner') $false
 Assert-Equal $delta.Notes.Contains('Resolve nested calls') $true
 Assert-Equal (Get-SampleProposal).Notes.Contains('Reverted changes') $false
 
