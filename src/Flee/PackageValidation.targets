@@ -37,4 +37,5 @@
         <Error Condition="'@(_BaselineAssembly)' == ''" Text="No Flee.dll assets found in $(_BaselineDir)." />
         <Error Condition="'@(_MissingAssembly)' != ''" Text="Missing target for baseline assembly: @(_MissingAssembly)" />
     </Target>
+    <!-- Temporary PR metadata check for #231 (master). Do not merge. -->
 </Project>
