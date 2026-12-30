@@ -168,12 +168,27 @@ Instance calls on a value type now use the value as the receiver.
 
 - Recheck literals with time-zone specifiers. The emitted date now retains
   the parsed `DateTimeKind`. [#109](https://github.com/Liwoj/Flee/issues/109)
+- Imported `DateTime` constants now compile. Compare their ticks and
+  `Kind` with the value returned by reflection. Constant metadata may
+  preserve only the ticks. [#180](https://github.com/Liwoj/Flee/issues/180)
 - For `IDictionary<TKey, TValue>`, `in` searches keys with `ContainsKey`.
   Check rules that rely on collection membership. [b161d62](https://github.com/Liwoj/Flee/commit/b161d62916d1b72a24477117eb4aa9aaa273719f)
 - Mutating methods called on readonly struct fields operate on a defensive
   copy. Make state changes explicitly in application code. [#82](https://github.com/Liwoj/Flee/issues/82)
 - Keyword and identifier handling uses invariant casing. Try stored
   formulas under cultures such as `tr-TR` if casing matters. [#11](https://github.com/Liwoj/Flee/issues/11)
+- If you customize `ParseCulture`, recheck decimal and argument separators.
+  Assigning a culture with the same LCID now applies its custom settings.
+  [#94](https://github.com/Liwoj/Flee/issues/94)
+
+### Formulas compiled inside callbacks
+
+If a [type or function resolver](../../developer-guide/callbacks/) compiles
+another expression on the same context or a clone, recheck the **entire**
+outer result. Earlier versions could silently skip the rest of the formula.
+For example, with `v` set to `7`, `v + 1` now returns `8` even when
+`ResolveVariableType` compiles `1 + 2` while resolving `v`.
+[#144](https://github.com/Liwoj/Flee/issues/144)
 
 ## Changed result types
 
@@ -225,7 +240,27 @@ An incompatible extension receiver with explicit arguments can now
 produce `UndefinedName` in place of `TypeMismatch`.
 [#3](https://github.com/Liwoj/Flee/issues/3) · [#60](https://github.com/Liwoj/Flee/issues/60) · [#105](https://github.com/Liwoj/Flee/issues/105)
 
+Recheck calls that used to be ambiguous. An applicable instance method
+takes precedence over an extension method. When a derived field or property
+hides a base member with `new`, lookup prefers the derived member.
+[#75](https://github.com/Liwoj/Flee/issues/75) · [#106](https://github.com/Liwoj/Flee/issues/106)
+
+For generated methods, apply `ParamArrayAttribute` only to a vector such
+as `int[]`. A scalar or rectangular array still accepts a matching direct
+argument. If expansion is required and no overload matches, compilation
+now reports `UndefinedName`. [#200](https://github.com/Liwoj/Flee/issues/200)
+
 ## Changed exception types and timing
+
+### Host integrations
+
+| Operation | What to check |
+| --- | --- |
+| Import a method | Supply a public static method with a `ReflectedType`. Invalid imports throw `ArgumentException` during registration. [#90](https://github.com/Liwoj/Flee/issues/90) |
+| Resolve a function | Supply a return type other than `void`. Otherwise compilation reports `FunctionHasNoReturnValue`. [#91](https://github.com/Liwoj/Flee/issues/91) |
+| Read a write-only member or indexer | Expose a getter. Handle `ExpressionCompileException` when compiling the formula. [#52](https://github.com/Liwoj/Flee/issues/52) |
+| Evaluate a virtual property | Match the casing selected at compilation. A missing property descriptor now raises `ArgumentException`. [#97](https://github.com/Liwoj/Flee/issues/97) |
+| Implement operator lookup on a custom `Type` | Select overloads by type. Calling the supplied binder's `BindToMethod` now throws `NotSupportedException`. [#181](https://github.com/Liwoj/Flee/issues/181) |
 
 ### Checked arithmetic
 
