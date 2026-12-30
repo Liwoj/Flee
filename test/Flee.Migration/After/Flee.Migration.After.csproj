@@ -5,8 +5,6 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <!-- Switch the default to the exact package once 2.0.1 ships. -->
-    <UseFlee201Source Condition="'$(UseFlee201Source)' == '' and '$(FleeDocumentationVersion)' == ''">true</UseFlee201Source>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Program.cs" />

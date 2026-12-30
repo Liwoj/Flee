@@ -1,8 +1,8 @@
 <Project>
     <PropertyGroup>
         <EnablePackageValidation>true</EnablePackageValidation>
-        <PackageValidationBaselineName>Flee</PackageValidationBaselineName>
-        <PackageValidationBaselineVersion>2.0.0</PackageValidationBaselineVersion>
+        <PackageValidationBaselineName>FleeNext</PackageValidationBaselineName>
+        <PackageValidationBaselineVersion>2.0.1</PackageValidationBaselineVersion>
         <ApiCompatEnableRuleCannotChangeParameterName>true</ApiCompatEnableRuleCannotChangeParameterName>
 
         <!-- A patch must preserve the whole public API, including during previews. -->
