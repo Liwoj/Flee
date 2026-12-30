@@ -51,24 +51,26 @@ try {
     Invoke-RemoteGit tag -d stale >$null
     Invoke-RemoteGit update-ref refs/pull/42/head $historical
 
-    # Stale local refs and a live PR ref cannot substitute for a branch or tag.
+    # Stale local refs and a live PR ref cannot substitute for a live branch.
     Test-Target $tip
     Test-Target $same
     Test-Target $noWorkflow
     Test-Target $added -Blocked
     Test-Target $historical -Blocked
+    Invoke-RemoteGit tag v2.0.1-rc.2 $historical
+    Test-Target $historical -Blocked
     Invoke-RemoteGit branch temporary $historical
     Test-Target $historical
     Invoke-RemoteGit branch -D temporary >$null
-    Invoke-RemoteGit tag lightweight $historical
-    Test-Target $historical
-    Invoke-RemoteGit tag -d lightweight >$null
+    Test-Target $historical -Blocked
+    Invoke-RemoteGit tag -d v2.0.1-rc.2 >$null
     Invoke-RemoteGit tag -a annotated -m 'reviewed source' $historical
-    Test-Target $historical
+    Test-Target $historical -Blocked
     Invoke-RemoteGit tag -d annotated >$null
     Test-Target $historical -Blocked
 
-    # The source loses its direct ref while the run waits for approval.
+    # The branch advances during approval while the source tag stays in place.
+    Invoke-RemoteGit tag candidate $tip
     Set-Content "$workflows/ci.yml" 'new default'
     $null = Save-Change 'ci: advance default after checkout'
     Test-Target $tip -Blocked
