@@ -33,8 +33,8 @@ Conventional Commit subject covering the highest impact in the PR, including
 `!` for a breaking change. Keep migration details in `BREAKING CHANGE:` on the
 relevant commit. Split unrelated changes into separate PRs.
 
-Keep the current merge settings until [#231](https://github.com/Liwoj/Flee/issues/231).
-Once squash is enabled, review the intended message in the check summary.
+Prefer squash for ordinary PRs. GitHub starts with the PR title and an empty
+body. Review the intended message in the **Check PR title** summary.
 It combines the title with commit metadata, including optional `Release-note:`
 and issue references. Leave the PR description and checkboxes out of the message.
 Use **Create a merge commit** to preserve separate changes. **Merge required:**
@@ -66,8 +66,7 @@ The audit expects the reviewed base as first parent. A squash must match the
 subject and body, allowing trailing `Co-authored-by:` lines and a ` (#N)`
 subject suffix (which can add a PR link to the notes). A real merge must
 have the reviewed head as second parent. Release generation uses the original
-commits and ignores the merge message. For a rebase during the transition,
-compare the individual messages with the original PR history.
+commits and ignores the merge message. Rebase merging is disabled.
 
 Resolve discrepancies before release. Inspect the actual history and release
 proposal, restore missing migration guidance or notes in a reviewed follow-up

@@ -8,6 +8,14 @@ Review the diff for compatibility and require explicit maintainer consent for
 each release PR before integration, including auto-merge. The repository's
 supply-chain approval rules still apply. Keep publication on master.
 
+## Active policy
+
+Both `master` and `release/*` require all 14 checks listed below, an up-to-date
+branch and resolved conversations. The `site` check always reports a result
+and may skip expensive builds when the inputs are unchanged. Keep squash and
+merge commits enabled and rebase merging disabled. Use a real merge for
+synchronization and whenever the preview requires one.
+
 ## Stage protection
 
 These are maintainer operations requiring separate approval. Record the
@@ -21,7 +29,7 @@ See [GitHub branch rules](https://docs.github.com/en/repositories/configuring-br
    update bypass. Use a separate creation restriction with a maintainer-only
    exception. Exempt creation alone from status checks so the reviewed initial
    SHA can be installed. Keep retirement privileges separate from updates.
-2. Initially mirror the nine existing GitHub Actions checks on the historical
+2. For the original 2.0 bootstrap, initially mirror the nine GitHub Actions checks on the historical
    line. Confirm the workflows at the reviewed source provide all nine on PRs.
    For older tags stage only checks present there. Do not require checks on
    creation or rely on a push run at an old revision.
@@ -43,12 +51,14 @@ See [GitHub branch rules](https://docs.github.com/en/repositories/configuring-br
 | Existing | `test (ubuntu-latest, net10.0)`, `test (ubuntu-latest, net11.0)`, `test (windows-latest, net10.0)`, `test (windows-latest, net11.0)`, `test (windows-latest, net48)` |
 | Additional | `Check PR title`, `Check change impact`, `examples (ubuntu-latest)`, `examples (windows-latest)`, `site` |
 
+### Initial merge policy rollout
+
 After both targets pass, review queued auto-merges. Enable squash with the PR
 title as default and an empty body. Allow merge and squash in repository
 settings and both PR rulesets, then disable rebase. Keep merge commits enabled.
 Prefer squash for ordinary work and supply the [reviewed message](releasing.md#review-the-merge-message).
 The check cannot select a merge method. Use a real merge whenever it requests
-one. During transition keep merge and rebase enabled until squash is available.
+one.
 
 ## Bootstrap 2.0
 
