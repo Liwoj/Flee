@@ -1,0 +1,17 @@
+{
+  "version": "2.0.1",
+  "workflowRevision": "9c9f9cf03ae258cb3aa460dd3c2ccb750b1fe0b8",
+  "sourceBranch": "release/2.0",
+  "commit": "0c492ea411b56fd330bf3ebcb2383f0ef942b93c",
+  "notesRevision": "757c65e1ae2f208940196b6c3052fe8946034eaf",
+  "notesSha256": "ea009100b20f872ae984e287c8ba4fb6023b57f0bf90d22a9701f870cc79872c",
+  "runId": "52728921152",
+  "candidateId": "18230599330",
+  "draftId": "503754612",
+  "dryRun": false,
+  "sha256": {
+    "FleeNext.2.0.1.nupkg": "924fbf740452a007d5e7b63d92e1ab2f6273e3482d0793cb7413e73c07f07bfd",
+    "FleeNext.2.0.1.snupkg": "e03007a60f6ac884a9d91a5a962f68451d0f545f3a46402943b98f12e6161536",
+    "source.zip": "505a40cc306bfc5b161d507dd829daa2d1e746753fbb3c7da81c0abc7f08b792"
+  }
+}

@@ -1,10 +1,13 @@
 # FleeNext
 
-[![FleeNext on NuGet](https://img.shields.io/nuget/vpre/FleeNext.svg?label=NuGet)](https://www.nuget.org/packages/FleeNext)
+[![FleeNext on NuGet](https://img.shields.io/nuget/v/FleeNext.svg?label=NuGet)](https://www.nuget.org/packages/FleeNext)
 
 FleeNext (Fast Lightweight Expression Evaluator) compiles expressions written
 as strings into .NET intermediate language (IL). Compile a formula once, then
 evaluate it again as the values of its variables change.
+
+See the [FleeNext documentation](https://liwoj.github.io/Flee/) for expression
+syntax, examples and the calculation engine guide.
 
 This project continues the [C# port of Flee](https://github.com/mparlak/Flee)
 based on Eugene Ciloci's original Visual Basic library.
@@ -12,10 +15,10 @@ based on Eugene Ciloci's original Visual Basic library.
 ## Installation
 
 From the directory containing your application's `.csproj`, install the
-latest FleeNext package from NuGet, including prerelease versions.
+latest stable version of FleeNext from NuGet.
 
 ```sh
-dotnet add package FleeNext --prerelease
+dotnet add package FleeNext
 ```
 
 To build from source instead, clone [Liwoj/Flee](https://github.com/Liwoj/Flee)
@@ -73,11 +76,7 @@ dynamic code generation.
 
 ## Migrating from Flee 2.0.0
 
-To migrate with NuGet, replace the `Flee` package reference with `FleeNext`.
-To build from source, replace it with the project reference above.
-In either case, keep your `Flee.*` imports.
-Both packages supply `Flee.dll`. Installing both can cause assembly conflicts,
-so check transitive dependencies for a second copy as well.
+[Migration guide from Flee 2.0.0 to FleeNext 2.0.1](https://liwoj.github.io/Flee/migration/flee-2-0-0-to-fleenext-2-0-1/)
 
 ## Security
 

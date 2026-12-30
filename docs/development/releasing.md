@@ -135,6 +135,12 @@ document the reason and test the resulting minimum bump and notes.
 
 ## Check the documentation for a stable release
 
+- Before selecting the RC source, check the installation command, badge and
+  guide links in the [package README](../../README.md). NuGet displays the
+  README from the package source. Promoting an existing RC keeps that copy,
+  even if the notes revision contains a newer README. Correcting a published
+  [NuGet README](https://learn.microsoft.com/nuget/nuget-org/package-readme-on-nuget-org)
+  requires a new package version.
 - **Prepare release** requires both example jobs and both site builds for every
   stable candidate, including dry runs. Check these results in the release run.
   A successful PR site check can skip the builds when inputs are unchanged.
