@@ -77,6 +77,7 @@ jobs:
           pwsh -NoProfile -File ./test/Test-PagesVerification.ps1
           if ($LASTEXITCODE) { throw 'Pages verification tests failed.' }
           ./test/Test-ReleaseSource.ps1
+          ./test/Test-ReleaseTarget.ps1
           ./test/Test-ReleaseBaseline.ps1
           pwsh -NoProfile -File ./test/Test-ReleaseContext.ps1
           if ($LASTEXITCODE) { throw 'Release context tests failed.' }

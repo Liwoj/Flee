@@ -230,6 +230,49 @@ No tag or NuGet publication is part of preparation.
 - If the record expires before approval, cancel the run and replace the unpublished draft.
   Use `pwsh -NoProfile -File ./test/Test-ReleaseDraft.ps1` to test the draft API locally with doubles.
 
+### Historical source without a direct reference
+
+[Test-ReleaseContext.ps1](../../tools/Test-ReleaseContext.ps1) checks the source
+at proposal time (including dry runs), draft creation, review and publication.
+If the source adds or modifies files under `.github/workflows/` relative to the
+live default branch, [GitHub requires a direct branch head or tag](https://github.blog/changelog/2023-11-02-github-actions-enforcing-workflow-scope-when-creating-a-release/)
+for the workflow token. A protected branch can contain the commit but advance
+past it while approval is pending. An existing RC tag on that exact commit is
+sufficient for stable promotion.
+
+If the check reports a missing reference, verify the pinned source and its
+workflow files before pushing. Confirm that `origin` points to `Liwoj/Flee`.
+As a maintainer, create a temporary branch with a create-only lease and
+record its full ref and SHA for cleanup.
+
+```powershell
+$sha = Read-Host 'Reviewed 40-character source SHA'
+if ($sha -cnotmatch '^[a-f0-9]{40}\z') { throw 'Expected a full lowercase SHA.' }
+$ref = "refs/heads/release-source-$([guid]::NewGuid())"
+git push "--force-with-lease=${ref}:" origin "${sha}:$ref"
+if ($LASTEXITCODE) { throw 'Could not create temporary branch.' }
+```
+
+Keep the original protected `source_branch` and use the exact SHA as
+`source_revision`. The temporary branch only supplies the reference.
+Never create or move a release tag manually.
+
+- If preparation failed, check for a partial draft as described above before
+  starting a fresh dispatch.
+- If publication failed after approval, preserve the draft and artifacts and
+  follow [publication recovery](#approve-and-recover) on the same run.
+
+Keep the branch until you verify the published tag points to `$sha`, or until
+the release is abandoned with no pending runs, draft, tag or upload. Delete
+only the temporary branch you created. If the lease fails, inspect the remote
+branch before proceeding.
+
+```powershell
+if ($ref -cnotmatch '^refs/heads/release-source-[0-9a-f-]{36}\z' -or
+    $sha -cnotmatch '^[a-f0-9]{40}\z') { throw 'Check the recorded ref and SHA.' }
+git push "--force-with-lease=${ref}:$sha" origin ":$ref"
+```
+
 ## Set up publishing once
 
 1. [Register on NuGet.org](https://learn.microsoft.com/nuget/nuget-org/individual-accounts)
