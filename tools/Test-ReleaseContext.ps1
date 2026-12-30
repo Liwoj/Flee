@@ -8,6 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 . "$PSScriptRoot/ReleaseSource.ps1"
+. "$PSScriptRoot/ReleaseTarget.ps1"
 if ($env:GITHUB_REPOSITORY -cne 'Liwoj/Flee' -or $env:GITHUB_REF -cne 'refs/heads/master' -or
     $env:GITHUB_EVENT_NAME -cne 'workflow_dispatch' -or $env:GITHUB_SHA -cnotmatch '^[a-f0-9]{40}\z' -or
     (git -C $root rev-parse HEAD) -cne $env:GITHUB_SHA) {
@@ -54,3 +55,5 @@ function Assert-ProtectedTip($Name, $Pinned) {
 Assert-ProtectedTip master $env:GITHUB_SHA
 if ($Branch -cne 'master') { Assert-ProtectedTip $Branch $NotesRevision }
 elseif ($NotesRevision -cne $env:GITHUB_SHA) { throw 'Master notes must match the dispatch revision.' }
+
+Assert-ReleaseTarget -Repository $root -Remote 'https://github.com/Liwoj/Flee.git' -Commit $Commit

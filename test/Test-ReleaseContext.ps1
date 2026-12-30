@@ -9,6 +9,7 @@ $gitExecutable = Get-Command git -CommandType Application | Select-Object -First
 $env:GITHUB_SHA = & $gitExecutable -C $root rev-parse HEAD
 $pin = $env:GITHUB_SHA
 $live = $pin
+$missingDefault = $false
 $status = 'ahead'
 $protected = $true
 $strict = $true
@@ -19,6 +20,11 @@ $contexts = 'commits', 'package', 'csharp-style (ubuntu-latest)', 'csharp-style 
 
 function git {
     if ($args[2] -eq 'show-ref') { return $pin }
+    if ($args[2] -eq 'ls-remote') {
+        if ($args[3] -cne 'https://github.com/Liwoj/Flee.git') { throw 'Unexpected release remote.' }
+        if ($missingDefault) { return "$pin`trefs/heads/master" }
+        return "$pin`tHEAD", "$pin`trefs/heads/master"
+    }
     & $gitExecutable @args
 }
 
@@ -51,6 +57,9 @@ function Test-Context([bool]$Valid) {
     if (!$Valid) { throw "Expected rejection at $($MyInvocation.Line)" }
 }
 Test-Context $true
+$missingDefault = $true
+Test-Context $false
+$missingDefault = $false
 $protected = $false
 Test-Context $false
 $protected = $true
