@@ -28,8 +28,8 @@ target. Summarize the change and verification in the PR.
 
 Keep the branch up to date with its target, resolve review conversations and
 let all required CI checks pass. Follow the [branch rollout](docs/development/release-branches.md).
-Until squash is enabled, prefer rebase for routine fixes. After activation,
-prefer squash with the reviewed message. Use **Create a merge commit** when
+Prefer squash with the reviewed message for ordinary PRs. Verify the body
+before confirming, including for auto-merge. Use **Create a merge commit** when
 preserving history, whenever the preview requires it and for all synchronization
 PRs. Never merge master into a release branch.
 
