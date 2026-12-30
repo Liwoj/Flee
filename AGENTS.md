@@ -33,6 +33,17 @@ before confirming, including for auto-merge. Use **Create a merge commit** when
 preserving history, whenever the preview requires it and for all synchronization
 PRs. Never merge master into a release branch.
 
+After GitHub confirms the PR was merged, fetch with pruning and delete its
+local topic branch only if the remote branch is gone and the local name and
+tip match the PR's head branch and head SHA at merge time in this repository.
+Never delete `master` or `release/*`. If still on the topic branch, switch
+to the target only in a clean worktree you control. If the target is checked
+out elsewhere, detach at `origin/<target>` instead. Leave other worktrees
+untouched. Prefer `git branch -d`. If only its ancestry check fails, use
+`-D` only after rechecking the safeguards above and confirming either a
+squash or rebase merge or that the tip is an ancestor of `origin/<target>`.
+If unsure, keep the branch and report why.
+
 # Commits and release notes
 
 Assess each PR against the previous stable release. When the user-visible
