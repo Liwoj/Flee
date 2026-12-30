@@ -240,10 +240,11 @@ No tag or NuGet publication is part of preparation.
 [Test-ReleaseContext.ps1](../../tools/Test-ReleaseContext.ps1) checks the source
 at proposal time (including dry runs), draft creation, review and publication.
 If the source adds or modifies files under `.github/workflows/` relative to the
-live default branch, [GitHub requires a direct branch head or tag](https://github.blog/changelog/2023-11-02-github-actions-enforcing-workflow-scope-when-creating-a-release/)
-for the workflow token. A protected branch can contain the commit but advance
-past it while approval is pending. An existing RC tag on that exact commit is
-sufficient for stable promotion.
+live default branch, we require a live branch tip at the exact source SHA.
+An RC tag can select the source, but GitHub [rejected the 2.0.1 draft](https://github.com/Liwoj/Flee/actions/runs/52727986172)
+with only the RC tag present. Check the branch tip again if the branch
+advances while approval is pending. The source must still be reachable
+from the selected protected branch.
 
 If the check reports a missing reference, verify the pinned source and its
 workflow files before pushing. Confirm that `origin` points to `Liwoj/Flee`.
