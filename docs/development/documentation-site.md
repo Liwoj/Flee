@@ -70,12 +70,11 @@ rendered links offline. Use an `action` for operations beyond dynamic
 compilation and add its implementation to the shared runner.
 
 The documentation tests launch separate processes for the two assemblies
-named `Flee.dll`. Before publication the target uses this branch by default.
-A package verification run selects exactly FleeNext 2.0.1 for this guide,
-independently of the site's version. **When 2.0.1 ships**, change the
-default in [the target project](../../test/Flee.Migration/After/Flee.Migration.After.csproj)
-to the pinned package before developing a later release. To exercise that
-path explicitly, use `-p:UseFlee201Source=false` once the package is available.
+named `Flee.dll`. The [Before runner](../../test/Flee.Migration/Before/Flee.Migration.Before.csproj)
+uses Flee 2.0.0 and the [After runner](../../test/Flee.Migration/After/Flee.Migration.After.csproj)
+uses FleeNext 2.0.1 by default. Keep both package versions pinned as the
+site and API baseline advance. For a local comparison against the current
+source, pass `-p:UseFlee201Source=true` to `dotnet test`.
 
 ## Verify examples
 

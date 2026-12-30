@@ -147,8 +147,8 @@ document the reason and test the resulting minimum bump and notes.
 - If Pages fails, resolve the reported problem and rerun **Publish documentation**
   on master. Keep the NuGet release and tag intact. For a guide correction,
   start from the published tag and follow [the correction procedure](documentation-site.md#retry-or-correct-the-guide).
-- Once 2.0.1 is available, [pin the migration runner](documentation-site.md#migration-guides)
-  to that package and run the documentation tests before developing the next release.
+- Run the documentation tests with the [migration runners](documentation-site.md#migration-guides)
+  pinned to Flee 2.0.0 and FleeNext 2.0.1.
   Verify the public site and licensing before linking it from the README.
 
 ## Finalize stable notes
