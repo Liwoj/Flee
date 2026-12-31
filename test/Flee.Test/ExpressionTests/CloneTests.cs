@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Flee.CalcEngine.PublicTypes;
 using Flee.PublicTypes;
@@ -176,11 +178,55 @@ public class CloneTests
     }
 
     [Test]
-    public void CompilingFromCalculationEngineOrClonedContextDoesNotCorruptEngineOrOptions()
+    [NonParallelizable]
+    public void EmittedAssemblyIsCollectibleAfterTheLastCloneIsReleased()
+    {
+        WeakReference assembly = CheckCloneLifetime();
+        for (int i = 0; i < 5 && assembly.IsAlive; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.That(assembly.IsAlive, Is.False);
+    }
+
+    // Separate stack frames prevent the JIT from extending the original or clone lifetime across collections.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CheckCloneLifetime()
+    {
+        IGenericExpression<int> clone = CreateClone(out WeakReference assembly);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.That(assembly.IsAlive, Is.True);
+        Assert.That(clone.Evaluate(), Is.EqualTo(5));
+        GC.KeepAlive(clone);
+        return assembly;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static IGenericExpression<int> CreateClone(out WeakReference assembly)
+    {
+        var context = new ExpressionContext();
+        context.Options.EmitToAssembly = true;
+        Assembly[] previous = AppDomain.CurrentDomain.GetAssemblies();
+        IGenericExpression<int> original = context.CompileGeneric<int>("2 + 3");
+        GC.Collect();
+        Assembly emitted = AppDomain.CurrentDomain.GetAssemblies().Except(previous)
+            .Single(a => a.IsDynamic && a.GetName().Name == "FleeExpression");
+        assembly = new WeakReference(emitted);
+        return (IGenericExpression<int>)original.Clone();
+    }
+
+    [Test]
+    public void CompilingFromCalculationEngineOrClonedContextDoesNotCorruptEngineOrOptions([Values] bool emitToAssembly)
     {
         var engine = new CalculationEngine();
-        engine.Add("entry", "42", new ExpressionContext());
-        engine.Add("dependent", "entry + 1", new ExpressionContext());
+        var context = new ExpressionContext();
+        context.Options.EmitToAssembly = emitToAssembly;
+        engine.Add("entry", "42", context);
+        engine.Add("dependent", "entry + 1", context);
 
         IExpression entryExpr = engine.GetExpression("entry");
         IExpression dependentExpr = engine.GetExpression("dependent");
@@ -208,7 +254,10 @@ public class CloneTests
 
         // SimpleCalcEngine expressions also reset NoClone after compilation.
         var simpleEngine = new SimpleCalcEngine();
+        simpleEngine.Context.Options.EmitToAssembly = emitToAssembly;
         simpleEngine.AddGeneric<int>("a", "10");
+        simpleEngine.AddDynamic("b", "a + 1");
+        Assert.That(((IDynamicExpression)simpleEngine["b"]).Evaluate(), Is.EqualTo(11));
         IExpression simpleExpr = simpleEngine["a"];
         IGenericExpression<string> compiledFromSimple = simpleExpr.Context.CompileGeneric<string>("\"text\"");
 

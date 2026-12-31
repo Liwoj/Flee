@@ -3,16 +3,26 @@
 Run from the repository root in Release mode, outside the debugger.
 
 ```sh
-dotnet run -c Release -f net10.0 --project benchmarks/Flee.Benchmarks -- --filter "*EvaluationBenchmarks.*" --job Short
+dotnet run -c Release -f net10.0 --project benchmarks/Flee.Benchmarks -- --filter "*.EvaluationBenchmarks.*" --job Short
 ```
 
-Use `--list flat` to discover cases or `--filter "*"` to run all five groups.
-Compilation, evaluation, context cloning and variable access are measured separately.
-`ScenarioBenchmarks` compares a margin calculation with fresh, cloned and cached state.
+Use `--list flat` to discover cases or `--filter "*"` to run all groups.
 Benchmarks are opt-in and run outside NUnit and release validation.
 
 Use `net48` on Windows for .NET Framework. With SDK 11, `net11.0` runs in-process
 because BenchmarkDotNet 0.15.8 cannot launch isolated .NET 11 jobs.
+
+## Benchmark groups
+
+| Class | Measures |
+| --- | --- |
+| [CompilationBenchmarks](Flee.Benchmarks/CompilationBenchmarks.cs) | Compilation of simple and complex formulas |
+| [FirstEvaluationBenchmarks](Flee.Benchmarks/FirstEvaluationBenchmarks.cs) | Compilation, first use and cached evaluation of the same formulas |
+| [EvaluationBenchmarks](Flee.Benchmarks/EvaluationBenchmarks.cs) | Typed and dynamic evaluation with stored or on-demand variables |
+| [CalculationEngineBenchmarks](Flee.Benchmarks/CalculationEngineBenchmarks.cs) | Loading and recalculating a chain of dependent expressions |
+| [ContextBenchmarks](Flee.Benchmarks/ContextBenchmarks.cs) | Creating contexts and cloning contexts or expressions |
+| [VariableBenchmarks](Flee.Benchmarks/VariableBenchmarks.cs) | Variable reads, updates and evaluation after updates |
+| [ScenarioBenchmarks](Flee.Benchmarks/ScenarioBenchmarks.cs) | Margin calculation with fresh, cloned or cached state |
 
 ## Compare revisions
 

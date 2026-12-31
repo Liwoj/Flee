@@ -85,9 +85,12 @@ even with checks disabled. See [arithmetic overflow](../../language/arithmetic/#
 context.Options.EmitToAssembly = true;
 ```
 
-Compilation also emits the expression into a run-only dynamic assembly
-in memory. Leave this off for normal evaluation. It writes no DLL to
-disk. [Native AOT](../runtime/#native-aot) remains unsupported
+Compilation also emits the expression into a collectible in-memory assembly
+for IL inspection. The expression and its clones keep the assembly alive.
+The runtime can unload it once you release them and any references to the
+assembly or its members. Leave this option off for normal evaluation.
+
+FleeNext writes no DLL to disk. [Native AOT](../runtime/#native-aot) remains unsupported
 because FleeNext generates IL when it compiles a formula.
 To reuse formulas across restarts, [store their text and configuration](../../developer-guide/configuration/#store-expressions-with-their-configuration).
 
