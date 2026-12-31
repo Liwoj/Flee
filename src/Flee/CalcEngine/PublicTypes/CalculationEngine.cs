@@ -21,6 +21,7 @@
 
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using Flee.CalcEngine.InternalTypes;
 using Flee.InternalTypes;
 using Flee.PublicTypes;
@@ -333,11 +334,13 @@ public class CalculationEngine
         }
     }
 
+    // Each generated atom reference calls this method. Inlining the lookup increases engine load time.
     /// <summary>Reads the cached result of a named expression without reevaluating it.</summary>
     /// <typeparam name="T">The exact result type. For a null literal, use a reference type or nullable value type.</typeparam>
     /// <param name="name">The expression name.</param>
     /// <returns>The most recently computed result.</returns>
     /// <exception cref="ArgumentException">The name is unknown or the requested type does not match.</exception>
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public T GetResult<T>(string name)
     {
         ExpressionResultPair tail = GetTailWithValidate(name);
