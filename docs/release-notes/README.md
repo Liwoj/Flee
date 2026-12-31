@@ -7,9 +7,13 @@ or the previous stable release if this is the first preview or RC.
 ## In a change PR
 
 Add a short English Markdown fragment under `docs/release-notes/next/` on the
-target branch. Choose a descriptive filename such as `reflected-value-type.md`.
-Describe the observable result and any action users must take. A corrected
-result can fit in one sentence.
+target branch. If the change has a tracking issue, prefix the descriptive
+filename with its number, for example `267-collectible-emission.md` for
+[#267](https://github.com/Liwoj/Flee/issues/267). For changes without an
+issue, use a name such as `reflected-value-type.md`.
+
+Keep the issue number out of the fragment text. Describe the observable
+result and any action users must take. A corrected result can fit in one sentence.
 
 > `Math.PI.GetType()` now returns `System.Double`.
 
@@ -17,7 +21,7 @@ Edit an existing fragment when refining the same change. If a preview adds
 an operator and a later preview fixes it for `Int64`, describe the finished
 operator once. If it is withdrawn before stable, remove its fragment.
 Internal work and fixes confined to a preview can leave the fragments unchanged.
-No issue ID, version field or extra commit footer is required.
+No version field or extra commit footer is required.
 
 Check fragments when reverting code. A separate fragment commit survives a
 code revert. If the fragment was later edited, an exact reversal of the
