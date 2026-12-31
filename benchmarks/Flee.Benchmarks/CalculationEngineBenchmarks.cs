@@ -30,10 +30,11 @@ public class CalculationEngineBenchmarks
         }
     }
 
+    // Reuse the loaded engine. Each operation recalculates the entire chain.
     [Benchmark]
     public void RecalculateChain() => _engine.Recalculate();
 
-    // Add compiles and immediately evaluates each atom. Report the whole chain.
+    // Time engine creation and loading the entire chain. Add compiles and immediately evaluates each atom.
     [Benchmark]
     public CalculationEngine LoadChain()
     {

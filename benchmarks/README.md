@@ -7,46 +7,22 @@ dotnet run -c Release -f net10.0 --project benchmarks/Flee.Benchmarks -- --filte
 ```
 
 Use `--list flat` to discover cases or `--filter "*"` to run all groups.
-Compilation, evaluation, context cloning and variable access are measured separately.
-`ScenarioBenchmarks` compares a margin calculation with fresh, cloned and cached state.
 Benchmarks are opt-in and run outside NUnit and release validation.
 
 Use `net48` on Windows for .NET Framework. With SDK 11, `net11.0` runs in-process
 because BenchmarkDotNet 0.15.8 cannot launch isolated .NET 11 jobs.
 
-## First evaluation
+## Benchmark groups
 
-```sh
-dotnet run -c Release -f net10.0 --project benchmarks/Flee.Benchmarks -- --filter "*FirstEvaluationBenchmarks.*" "*CalculationEngineBenchmarks.*" --job Short
-```
-
-`FirstEvaluationBenchmarks` compares a literal, a stored variable, an on-demand
-function and a virtual property on a stored object. Each formula returns 11.
-The virtual property case includes the variable lookup.
-
-| Method | Timed work |
+| Class | Measures |
 | --- | --- |
-| `Compile` | Parse, bind and emit a fresh expression. |
-| `FirstEvaluation` | Invoke each newly generated method once, including any first-call JIT work. |
-| `CompileAndEvaluate` | Compile and immediately evaluate one expression. |
-| `CachedEvaluation` | Reuse an expression already evaluated during setup. |
-
-First use refers to each generated method in a warmed-up process. For
-`FirstEvaluation`, iteration setup compiles 256 independent expressions outside
-the timed region. Keep the single invocation per iteration selected by
-BenchmarkDotNet. The reported time is per expression. Check variation and
-`MinIterationTime` warnings even for optimized lookups. Repeat short runs
-before interpreting small differences.
-
-`CalculationEngineBenchmarks.LoadChain` measures creating an engine and adding
-100 dependent expressions. Each addition includes compilation and initial
-evaluation. `RecalculateChain` measures a full recalculation of the previously
-loaded engine. Both report time per chain.
-
-To check sensitivity to tiered PGO, repeat the .NET 10 run in a separate
-process with `DOTNET_TieredPGO=0`. Keep the job and process mode unchanged.
-This changes JIT behavior throughout the process and cannot isolate a single
-helper method.
+| [CompilationBenchmarks](Flee.Benchmarks/CompilationBenchmarks.cs) | Compilation of simple and complex formulas |
+| [FirstEvaluationBenchmarks](Flee.Benchmarks/FirstEvaluationBenchmarks.cs) | Compilation, first use and cached evaluation of the same formulas |
+| [EvaluationBenchmarks](Flee.Benchmarks/EvaluationBenchmarks.cs) | Typed and dynamic evaluation with stored or on-demand variables |
+| [CalculationEngineBenchmarks](Flee.Benchmarks/CalculationEngineBenchmarks.cs) | Loading and recalculating a chain of dependent expressions |
+| [ContextBenchmarks](Flee.Benchmarks/ContextBenchmarks.cs) | Creating contexts and cloning contexts or expressions |
+| [VariableBenchmarks](Flee.Benchmarks/VariableBenchmarks.cs) | Variable reads, updates and evaluation after updates |
+| [ScenarioBenchmarks](Flee.Benchmarks/ScenarioBenchmarks.cs) | Margin calculation with fresh, cloned or cached state |
 
 ## Compare revisions
 
