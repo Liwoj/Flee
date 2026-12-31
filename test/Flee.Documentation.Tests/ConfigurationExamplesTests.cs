@@ -187,7 +187,13 @@ public class ConfigurationExamplesTests
         var context = new ExpressionContext();
         Assembly[] previous = AppDomain.CurrentDomain.GetAssemblies();
         context.Options.EmitToAssembly = true;
-        Assert.That(context.CompileGeneric<int>("2 + 3").Evaluate(), Is.EqualTo(5));
-        Assert.That(AppDomain.CurrentDomain.GetAssemblies().Except(previous).Any(a => a.IsDynamic), Is.True);
+        IGenericExpression<int> expression = context.CompileGeneric<int>("2 + 3");
+        Assert.That(expression.Evaluate(), Is.EqualTo(5));
+        Assert.That(AppDomain.CurrentDomain.GetAssemblies().Except(previous)
+            .Any(a => a.IsDynamic && a.GetName().Name == "FleeExpression"), Is.True);
+
+        // The JIT can end the expression's lifetime after Evaluate. Keep it alive through
+        // the assembly check so the GC cannot unload its diagnostic assembly before we inspect it.
+        GC.KeepAlive(expression);
     }
 }

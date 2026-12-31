@@ -35,10 +35,13 @@ public class ExpressionContractTests
     }
 
     [Test]
-    public void ReplacingTheCloneOwnerDoesNotChangeTheOriginal()
+    public void ReplacingTheCloneOwnerDoesNotChangeTheOriginal([Values] bool emitToAssembly)
     {
         var owner = new Owner { Value = 4 };
-        IGenericExpression<int> original = new ExpressionContext(owner).CompileGeneric<int>("Value * 2");
+        var context = new ExpressionContext(owner);
+        context.Options.EmitToAssembly = emitToAssembly;
+        IGenericExpression<int> original = context.CompileGeneric<int>("Value * 2");
+        Assert.Throws<ArgumentException>(() => original.Owner = new object());
         var clone = (IGenericExpression<int>)original.Clone();
         clone.Owner = new Owner { Value = 7 };
 
