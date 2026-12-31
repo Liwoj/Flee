@@ -21,6 +21,7 @@
 
 using System.ComponentModel;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Flee.InternalTypes;
 using Flee.Resources;
 
@@ -362,10 +363,13 @@ public sealed class VariableCollection : IDictionary<string, object>
         DefineVariableInternal(name, variableType, null);
     }
 
+    // Keep these lookups out of each generated method. Inlining them on .NET 10
+    // makes the JIT repeat expensive work on every expression's first call.
     /// <summary>Reads or resolves a variable for generated expression code.</summary>
     /// <typeparam name="T">The type expected by the compiled expression.</typeparam>
     /// <param name="name">The variable name.</param>
     /// <returns>The evaluated value, or the default for <typeparamref name="T"/> if the resolved value is null.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public T GetVariableValueInternal<T>(string name)
     {
         if (_myVariables.TryGetValue(name, out IVariable? variable))
@@ -399,6 +403,7 @@ public sealed class VariableCollection : IDictionary<string, object>
         return GetVirtualPropertyValueInternal<T>(name, component, !_myContext.Options.CaseSensitive);
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     internal T? GetVirtualPropertyValueInternal<T>(string name, object component, bool ignoreCase)
     {
         if (component == null)
@@ -426,6 +431,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <param name="name">The function name.</param>
     /// <param name="arguments">The evaluated arguments in call order.</param>
     /// <returns>The supplied result, or the default for <typeparamref name="T"/> if the result is null.</returns>
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public T GetFunctionResultInternal<T>(string name, object[] arguments)
     {
         var args = new InvokeFunctionEventArgs(name, arguments);

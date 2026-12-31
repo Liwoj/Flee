@@ -19,6 +19,7 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Runtime.CompilerServices;
 using Flee.CalcEngine.InternalTypes;
 using Flee.CalcEngine.PublicTypes;
 using Flee.ExpressionElements.Base;
@@ -346,7 +347,12 @@ public sealed class ExpressionContext
     /// Gets the engine used to resolve references to other expressions, or null for a standalone
     /// context.
     /// </summary>
-    public CalculationEngine CalculationEngine => _myProperties.GetValue<CalculationEngine?>("CalculationEngine");
+    public CalculationEngine CalculationEngine
+    {
+        // Avoid JIT-compiling the property lookup into every expression that references an atom.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        get => _myProperties.GetValue<CalculationEngine?>("CalculationEngine");
+    }
 
     /// <summary>Gets the syntax settings for numeric literals, dates and argument lists.</summary>
     public ExpressionParserOptions ParserOptions => _myProperties.GetValue<ExpressionParserOptions>("ParserOptions");
