@@ -39,7 +39,8 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
 {
     private readonly string _myExpression;
     private ExpressionContext _myContext;
-    private ExpressionOptions _myOptions;
+    // MemberwiseClone keeps the diagnostic assembly alive for every clone, independently of the evaluator.
+    private readonly AssemblyBuilder? _emittedAssembly;
     private Type _myCompiledResultType;
     private readonly ExpressionInfo _myInfo;
     private ExpressionEvaluator<T> _myEvaluator;
@@ -66,41 +67,42 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
             _myContext.NoClone = false;
         }
 
-        _myInfo = new ExpressionInfo(_myContext.Options.StringComparer);
+        ExpressionOptions options = _myContext.Options;
+        _myInfo = new ExpressionInfo(options.StringComparer);
+        SetupOptions(options, isGeneric);
+        _myContext.Imports.ImportOwner(options.OwnerType);
+        ValidateOwner(_myOwner, options);
 
-        _myOptions = _myContext.Options;
-        SetupOptions(isGeneric);
-
-        _myContext.Imports.ImportOwner(_myOptions.OwnerType);
-
-        ValidateOwner(_myOwner);
-
-        _myEvaluator = Compile(expression, _myOptions, out _myCompiledResultType);
+        _myEvaluator = Compile(expression, options, out _myCompiledResultType, out _emittedAssembly);
 
         if (_myContext.CalculationEngine != null && _myContext.CalcEngineExpressionName is string headName)
         {
-            _myContext.CalculationEngine.FixTemporaryHead(this, headName, _myOptions.ResultType);
+            _myContext.CalculationEngine.FixTemporaryHead(this, headName, options.ResultType);
             _myContext.ClearCalcEngineExpressionName();
         }
     }
 
-    private void SetupOptions(bool isGeneric)
+    private void SetupOptions(ExpressionOptions options, bool isGeneric)
     {
-        _myOptions.IsGeneric = isGeneric;
+        options.IsGeneric = isGeneric;
 
         if (isGeneric)
         {
-            _myOptions.ResultType = typeof(T);
+            options.ResultType = typeof(T);
         }
 
-        _myOptions.SetOwnerType(_myOwner.GetType());
+        options.SetOwnerType(_myOwner.GetType());
     }
 
-    private ExpressionEvaluator<T> Compile(string expression, ExpressionOptions options, out Type compiledResultType)
+    private ExpressionEvaluator<T> Compile(
+        string expression,
+        ExpressionOptions options,
+        out Type compiledResultType,
+        out AssemblyBuilder? emittedAssembly)
     {
         // Add the services that will be used by elements during the compile
         IServiceContainer services = new ServiceContainer();
-        AddServices(services);
+        AddServices(services, options);
 
         // Parse and get the root element of the parse tree
         ExpressionElement topElement = _myContext.Parse(expression, services);
@@ -129,11 +131,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
 
         ilg.ValidateLength();
 
-        // Emit to an assembly if required
-        if (options.EmitToAssembly == true)
-        {
-            EmitToAssembly(ilg, rootElement, services);
-        }
+        emittedAssembly = options.EmitToAssembly ? EmitToAssembly(ilg, rootElement, services) : null;
 
         Type delegateType = typeof(ExpressionEvaluator<>).MakeGenericType(typeof(T));
         return (ExpressionEvaluator<T>)dm.CreateDelegate(delegateType);
@@ -160,29 +158,22 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
             true);
     }
 
-    private void AddServices(IServiceContainer dest)
+    private void AddServices(IServiceContainer dest, ExpressionOptions options)
     {
-        dest.AddService(typeof(ExpressionOptions), _myOptions);
+        dest.AddService(typeof(ExpressionOptions), options);
         dest.AddService(typeof(ExpressionParserOptions), _myContext.ParserOptions);
         dest.AddService(typeof(ExpressionContext), _myContext);
         dest.AddService(typeof(IExpression), this);
         dest.AddService(typeof(ExpressionInfo), _myInfo);
     }
 
-    /// <summary>
-    /// Emit to an assembly. We've already computed long branches at this point,
-    /// so we emit as a second pass
-    /// </summary>
-    /// <param name="ilg"></param>
-    /// <param name="rootElement"></param>
-    /// <param name="services"></param>
-    private static void EmitToAssembly(FleeILGenerator ilg, ExpressionElement rootElement, IServiceContainer services)
+    private static AssemblyBuilder EmitToAssembly(FleeILGenerator ilg, ExpressionElement rootElement, IServiceContainer services)
     {
         var assemblyName = new AssemblyName(EmitAssemblyName);
 
         string assemblyFileName = string.Format("{0}.dll", EmitAssemblyName);
 
-        var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
+        var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.RunAndCollect);
         ModuleBuilder moduleBuilder = assemblyBuilder.DefineDynamicModule(assemblyFileName);
 
         MethodBuilder mb = moduleBuilder.DefineGlobalMethod(
@@ -190,20 +181,19 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
             MethodAttributes.Public | MethodAttributes.Static,
             typeof(T),
             new Type[] { typeof(object), typeof(ExpressionContext), typeof(VariableCollection) });
-        // already emitted once for local use,
+        // Reuse the branch offsets computed for the dynamic method.
         ilg.PrepareSecondPass(mb.GetILGenerator());
 
         rootElement.Emit(ilg, services);
 
         moduleBuilder.CreateGlobalFunctions();
-        //assemblyBuilder.Save(assemblyFileName);
-        assemblyBuilder.CreateInstance(assemblyFileName);
+        return assemblyBuilder;
     }
 
-    private void ValidateOwner(object owner)
+    private static void ValidateOwner(object owner, ExpressionOptions options)
     {
         Utility.AssertNotNull(owner, nameof(owner));
-        if (_myOptions.OwnerType.IsAssignableFrom(owner.GetType()) == false)
+        if (options.OwnerType.IsAssignableFrom(owner.GetType()) == false)
         {
             string msg =
                 Utility.GetGeneralErrorMessage(GeneralErrorResourceKeys.NewOwnerTypeNotAssignableToCurrentOwner);
@@ -230,7 +220,6 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
     {
         var copy = (Expression<T>)MemberwiseClone();
         copy._myContext = _myContext.CloneInternal(true, preserveCalcEngine: true);
-        copy._myOptions = copy._myContext.Options;
         return copy;
     }
 
@@ -252,7 +241,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         get { return _myOwner; }
         set
         {
-            ValidateOwner(value);
+            ValidateOwner(value, _myContext.Options);
             _myOwner = value;
         }
     }

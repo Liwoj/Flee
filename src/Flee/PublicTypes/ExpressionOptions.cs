@@ -134,7 +134,10 @@ public sealed class ExpressionOptions
     /// Gets or sets whether compilation also emits the expression into a dynamic assembly in
     /// memory. Defaults to false.
     /// </summary>
-    /// <remarks>This option does not write a DLL to disk.</remarks>
+    /// <remarks>
+    /// The expression and its clones keep the diagnostic assembly alive. The runtime can
+    /// unload it once they and any other references to the assembly are gone. No DLL is written to disk.
+    /// </remarks>
     public bool EmitToAssembly
     {
         get { return _myProperties.GetValue<bool>("EmitToAssembly"); }
