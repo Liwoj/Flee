@@ -45,7 +45,7 @@ internal class Utility
 
     public static void EmitStoreLocal(FleeILGenerator ilg, int index)
     {
-        if (index >= 0 & index <= 3)
+        if (index >= 0 && index <= 3)
         {
             switch (index)
             {
@@ -78,7 +78,7 @@ internal class Utility
     {
         Debug.Assert(index >= 0, "Invalid index");
 
-        if (index >= 0 & index <= 3)
+        if (index >= 0 && index <= 3)
         {
             switch (index)
             {

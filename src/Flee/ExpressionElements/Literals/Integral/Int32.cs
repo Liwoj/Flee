@@ -49,7 +49,7 @@ internal class Int32LiteralElement : IntegralLiteralElement
             {
                 return null;
             }
-            else if (value >= 0 & value <= int.MaxValue)
+            else if (value >= 0 && value <= int.MaxValue)
             {
                 return new Int32LiteralElement(value);
             }

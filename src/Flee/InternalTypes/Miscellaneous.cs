@@ -138,7 +138,7 @@ internal class ExplicitOperatorMethodBinder : CustomBinder
         {
             ParameterInfo[] parameters = mi.GetParameters();
             ParameterInfo firstParameter = parameters[0];
-            if (object.ReferenceEquals(firstParameter.ParameterType, _argType) &
+            if (object.ReferenceEquals(firstParameter.ParameterType, _argType) &&
                 object.ReferenceEquals(mi.ReturnType, _returnType))
             {
                 return mi;
@@ -172,7 +172,7 @@ internal class BinaryOperatorBinder : CustomBinder
             bool leftValid = ImplicitConverter.EmitImplicitConvert(_leftType, parameters[0].ParameterType, null);
             bool rightValid = ImplicitConverter.EmitImplicitConvert(_rightType, parameters[1].ParameterType, null);
 
-            if (leftValid == true & rightValid == true)
+            if (leftValid == true && rightValid == true)
             {
                 return mi;
             }
@@ -368,13 +368,13 @@ internal class CustomMethodInfo : IComparable<CustomMethodInfo>, IEquatable<Cust
         ParameterInfo[] parameters = _target.GetParameters();
 
         // If there are no parameters and no arguments were passed, then we are a match.
-        if (parameters.Length == 0 & argTypes.Length == 0)
+        if (parameters.Length == 0 && argTypes.Length == 0)
         {
             return true;
         }
 
         // If there are no parameters but there are arguments, we cannot be a match
-        if (parameters.Length == 0 & argTypes.Length > 0)
+        if (parameters.Length == 0 && argTypes.Length > 0)
         {
             return false;
         }

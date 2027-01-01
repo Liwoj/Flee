@@ -287,7 +287,7 @@ internal class IdentifierElement : NamedMemberElement
             // Load variables
             EmitLoadVariables(ilg);
         }
-        else if (Options.IsOwnerType(MemberOwnerType) == true & IsStatic == false)
+        else if (Options.IsOwnerType(MemberOwnerType) == true && IsStatic == false)
         {
             EmitLoadOwner(ilg);
         }
@@ -310,7 +310,7 @@ internal class IdentifierElement : NamedMemberElement
                 EmitValueTypeLoadAddress(ilg, ResultType);
             }
         }
-        else if (ResultType.IsValueType == true & NextRequiresAddress == true)
+        else if (ResultType.IsValueType == true && NextRequiresAddress == true)
         {
             if (fi.IsInitOnly == true)
             {
@@ -572,7 +572,7 @@ internal class IdentifierElement : NamedMemberElement
     {
         get
         {
-            if ((_variableType != null) | (_calcEngineReferenceType != null))
+            if ((_variableType != null) || (_calcEngineReferenceType != null))
             {
                 return false;
             }

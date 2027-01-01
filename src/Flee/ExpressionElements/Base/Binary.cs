@@ -111,7 +111,7 @@ internal abstract class BinaryExpressionElement : ExpressionElement
             rightType);
 
         // Pick the right one
-        if (leftMethod == null & rightMethod == null)
+        if (leftMethod == null && rightMethod == null)
         {
             // No operator defined for either
             return null;
@@ -181,7 +181,7 @@ internal abstract class BinaryExpressionElement : ExpressionElement
 
     protected bool AreBothChildrenOfType(Type target)
     {
-        return IsChildOfType(LeftChild, target) & IsChildOfType(RightChild, target);
+        return IsChildOfType(LeftChild, target) && IsChildOfType(RightChild, target);
     }
 
     protected bool IsEitherChildOfType(Type target)

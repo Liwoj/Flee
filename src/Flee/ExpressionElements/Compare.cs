@@ -61,7 +61,7 @@ internal class CompareElement : BinaryExpressionElement
         bool isEqualityOp = IsOpTypeEqualOrNotEqual(_operation);
 
         // Use our string equality instead of overloaded operator
-        if (object.ReferenceEquals(leftType, typeof(string)) & object.ReferenceEquals(rightType, typeof(string)) &
+        if (object.ReferenceEquals(leftType, typeof(string)) && object.ReferenceEquals(rightType, typeof(string)) &&
             isEqualityOp == true)
         {
             // String equality
@@ -76,13 +76,13 @@ internal class CompareElement : BinaryExpressionElement
             // Comparison of numeric operands
             return typeof(bool);
         }
-        else if (object.ReferenceEquals(leftType, typeof(bool)) & object.ReferenceEquals(rightType, typeof(bool)) &
+        else if (object.ReferenceEquals(leftType, typeof(bool)) && object.ReferenceEquals(rightType, typeof(bool)) &&
                  isEqualityOp == true)
         {
             // Boolean equality
             return typeof(bool);
         }
-        else if (AreBothChildrenReferenceTypes() == true & isEqualityOp == true)
+        else if (AreBothChildrenReferenceTypes() == true && isEqualityOp == true)
         {
             // Comparison of reference types
             return typeof(bool);
@@ -167,7 +167,7 @@ internal class CompareElement : BinaryExpressionElement
             // Reference equality
             EmitRegular(ilg, services);
         }
-        else if (LeftChild.ResultType.IsEnum == true & RightChild.ResultType.IsEnum == true)
+        else if (LeftChild.ResultType.IsEnum == true && RightChild.ResultType.IsEnum == true)
         {
             EmitRegular(ilg, services);
         }
@@ -208,12 +208,12 @@ internal class CompareElement : BinaryExpressionElement
 
     private static bool IsOpTypeEqualOrNotEqual(LogicalCompareOperation op)
     {
-        return op == LogicalCompareOperation.Equal | op == LogicalCompareOperation.NotEqual;
+        return op == LogicalCompareOperation.Equal || op == LogicalCompareOperation.NotEqual;
     }
 
     private bool AreBothChildrenReferenceTypes()
     {
-        return LeftChild.ResultType.IsValueType == false & RightChild.ResultType.IsValueType == false;
+        return LeftChild.ResultType.IsValueType == false && RightChild.ResultType.IsValueType == false;
     }
 
     private bool AreBothChildrenSameEnum()
