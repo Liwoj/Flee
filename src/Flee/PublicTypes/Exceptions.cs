@@ -60,18 +60,18 @@ public enum CompileExceptionReason
 [Serializable()]
 public sealed class ExpressionCompileException : Exception
 {
-    private readonly CompileExceptionReason _myReason;
+    private readonly CompileExceptionReason _reason;
 
     internal ExpressionCompileException(string message, CompileExceptionReason reason)
         : base(message)
     {
-        _myReason = reason;
+        _reason = reason;
     }
 
     internal ExpressionCompileException(ParserLogException parseException)
         : base(string.Empty, parseException)
     {
-        _myReason = CompileExceptionReason.SyntaxError;
+        _reason = CompileExceptionReason.SyntaxError;
     }
 
     // Preserve Reason for existing serializers. Marking the override obsolete would add warnings for VB callers.
@@ -81,7 +81,7 @@ public sealed class ExpressionCompileException : Exception
         System.Runtime.Serialization.StreamingContext context)
         : base(info, context)
     {
-        _myReason = (CompileExceptionReason)info.GetInt32("Reason");
+        _reason = (CompileExceptionReason)info.GetInt32("Reason");
     }
 
     /// <summary>Stores the exception data, including <see cref="Reason"/>, for serialization.</summary>
@@ -92,7 +92,7 @@ public sealed class ExpressionCompileException : Exception
         System.Runtime.Serialization.StreamingContext context)
     {
         base.GetObjectData(info, context);
-        info.AddValue("Reason", Convert.ToInt32(_myReason));
+        info.AddValue("Reason", Convert.ToInt32(_reason));
     }
 #pragma warning restore SYSLIB0051, CS0672
 
@@ -102,7 +102,7 @@ public sealed class ExpressionCompileException : Exception
         get
         {
             // Deserialization can restore SyntaxError without an inner exception.
-            if (_myReason == CompileExceptionReason.SyntaxError && InnerException is Exception innerEx)
+            if (_reason == CompileExceptionReason.SyntaxError && InnerException is Exception innerEx)
             {
                 return $"{Utility.GetCompileErrorMessage(CompileErrorResourceKeys.SyntaxError)}: {innerEx.Message}";
             }
@@ -112,5 +112,5 @@ public sealed class ExpressionCompileException : Exception
     }
 
     /// <summary>Gets the category of the compilation error.</summary>
-    public CompileExceptionReason Reason => _myReason;
+    public CompileExceptionReason Reason => _reason;
 }

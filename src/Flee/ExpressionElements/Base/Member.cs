@@ -31,14 +31,14 @@ namespace Flee.ExpressionElements.Base;
 
 internal abstract class MemberElement : ExpressionElement
 {
-    protected MemberElement? MyPrevious;
-    protected MemberElement? MyNext;
+    protected MemberElement? Previous;
+    protected MemberElement? Next;
 
     // Resolve sets these before invoking ResolveInternal and Validate on each member.
-    protected IServiceProvider MyServices = null!;
-    protected ExpressionOptions MyOptions = null!;
-    protected ExpressionContext MyContext = null!;
-    protected ImportBase? MyImport;
+    protected IServiceProvider Services = null!;
+    protected ExpressionOptions Options = null!;
+    protected ExpressionContext Context = null!;
+    protected ImportBase? Import;
 
     public const BindingFlags BindFlags =
         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
@@ -49,25 +49,25 @@ internal abstract class MemberElement : ExpressionElement
 
     public void Link(MemberElement? nextElement)
     {
-        MyNext = nextElement;
+        Next = nextElement;
         if ((nextElement != null))
         {
-            nextElement.MyPrevious = this;
+            nextElement.Previous = this;
         }
     }
 
     public void Resolve(IServiceProvider services)
     {
-        MyServices = services;
-        MyOptions = GetCompilationService<ExpressionOptions>(services);
-        MyContext = GetCompilationService<ExpressionContext>(services);
+        Services = services;
+        Options = GetCompilationService<ExpressionOptions>(services);
+        Context = GetCompilationService<ExpressionContext>(services);
         ResolveInternal();
         Validate();
     }
 
     public void SetImport(ImportBase import)
     {
-        MyImport = import;
+        Import = import;
     }
 
     protected abstract void ResolveInternal();
@@ -80,9 +80,9 @@ internal abstract class MemberElement : ExpressionElement
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        if ((MyPrevious != null))
+        if ((Previous != null))
         {
-            MyPrevious.Emit(ilg, services);
+            Previous.Emit(ilg, services);
         }
     }
 
@@ -193,7 +193,7 @@ internal abstract class MemberElement : ExpressionElement
     {
         ilg.Emit(OpCodes.Ldarg_0);
 
-        Type ownerType = MyOptions.OwnerType;
+        Type ownerType = Options.OwnerType;
 
         if (ownerType.IsValueType == false)
         {
@@ -292,7 +292,7 @@ internal abstract class MemberElement : ExpressionElement
 
     public bool IsMemberAccessible(MemberInfo member)
     {
-        return IsMemberAccessible(member, MyOptions);
+        return IsMemberAccessible(member, Options);
     }
 
     internal static bool IsMemberAccessible(MemberInfo member, ExpressionOptions options)
@@ -416,7 +416,7 @@ internal abstract class MemberElement : ExpressionElement
         return true;
     }
 
-    protected bool NextRequiresAddress => MyNext != null && MyNext.RequiresAddress;
+    protected bool NextRequiresAddress => Next != null && Next.RequiresAddress;
 
     protected virtual bool RequiresAddress => false;
 
@@ -438,7 +438,7 @@ internal abstract class NamedMemberElement : MemberElement
 
     protected override void Validate()
     {
-        if (MyPrevious == null)
+        if (Previous == null)
         {
             return;
         }
@@ -461,29 +461,29 @@ internal abstract class NamedMemberElement : MemberElement
 
     protected MemberInfo[] GetMembers(MemberTypes targets)
     {
-        if (MyPrevious == null)
+        if (Previous == null)
         {
             // Do we have a namespace?
-            if (MyImport == null)
+            if (Import == null)
             {
                 // Get all members in the default namespace
                 return GetDefaultNamespaceMembers(MemberName, targets);
             }
             else
             {
-                return MyImport.FindMembers(MemberName, targets);
+                return Import.FindMembers(MemberName, targets);
             }
         }
         else
         {
             // We are not the first element; find all members with our name on the type of the previous member
-            MemberInfo[] foundMembers = FindTypeMembers(MyPrevious.TargetType, targets);
+            MemberInfo[] foundMembers = FindTypeMembers(Previous.TargetType, targets);
             if ((targets & MemberTypes.Method) == 0)
             {
                 return foundMembers;
             }
 
-            MemberInfo[] importedMethods = MyContext.Imports.RootImport.FindMembers(MemberName, MemberTypes.Method);
+            MemberInfo[] importedMethods = Context.Imports.RootImport.FindMembers(MemberName, MemberTypes.Method);
             if (importedMethods.Length == 0)
             {
                 return foundMembers;
@@ -526,7 +526,7 @@ internal abstract class NamedMemberElement : MemberElement
             return targetType.FindMembers(
                 targets,
                 BindFlags,
-                MyOptions.MemberFilter,
+                Options.MemberFilter,
                 MemberName);
         }
 
@@ -536,7 +536,7 @@ internal abstract class NamedMemberElement : MemberElement
             targetType.FindMembers(
                 targets,
                 BindFlags,
-                MyOptions.MemberFilter,
+                Options.MemberFilter,
                 MemberName));
 
         foreach (Type baseInterface in targetType.GetInterfaces())
@@ -546,7 +546,7 @@ internal abstract class NamedMemberElement : MemberElement
                 baseInterface.FindMembers(
                     targets,
                     BindFlags,
-                    MyOptions.MemberFilter,
+                    Options.MemberFilter,
                     MemberName));
         }
 
@@ -555,7 +555,7 @@ internal abstract class NamedMemberElement : MemberElement
             typeof(object).FindMembers(
                 targets,
                 BindingFlags.Public | BindingFlags.Instance,
-                MyOptions.MemberFilter,
+                Options.MemberFilter,
                 MemberName));
 
         return FilterHiddenInterfaceMembers(members).ToArray();
@@ -581,13 +581,13 @@ internal abstract class NamedMemberElement : MemberElement
     protected MemberInfo[] GetDefaultNamespaceMembers(string name, MemberTypes memberType)
     {
         // Search the owner first
-        MemberInfo[] members = MyContext.Imports.FindOwnerMembers(name, memberType);
+        MemberInfo[] members = Context.Imports.FindOwnerMembers(name, memberType);
 
         // Keep only the accessible members
         members = GetAccessibleMembers(members);
 
         //Also search imports
-        MemberInfo[] importedMembers = MyContext.Imports.RootImport.FindMembers(name, memberType);
+        MemberInfo[] importedMembers = Context.Imports.RootImport.FindMembers(name, memberType);
 
         //if no members, just return imports
         if (members.Length == 0)

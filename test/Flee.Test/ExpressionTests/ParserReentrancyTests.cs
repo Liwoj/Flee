@@ -106,7 +106,7 @@ public class ParserReentrancyTests
         object analyzer = parser.GetType().GetProperty("Analyzer")!.GetValue(parser)!;
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         Assert.That(parser.GetType().GetProperty("IsParsing", flags)!.GetValue(parser), Is.False);
-        Assert.That(analyzer.GetType().GetField("_myServices", flags)!.GetValue(analyzer), Is.Null);
+        Assert.That(analyzer.GetType().GetField("_services", flags)!.GetValue(analyzer), Is.Null);
         Assert.That(context.CompileDynamic("2 + 3").Evaluate(), Is.EqualTo(5));
         Assert.That(parserProperty.GetValue(context), Is.SameAs(parser));
     }

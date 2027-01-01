@@ -54,12 +54,12 @@ namespace Flee.CalcEngine.PublicTypes;
 /// </example>
 public class CalculationEngine
 {
-    private readonly DependencyManager<ExpressionResultPair> _myDependencies;
+    private readonly DependencyManager<ExpressionResultPair> _dependencies;
 
     /// <summary>
     /// Map of name to node
     /// </summary>
-    private readonly Dictionary<string, ExpressionResultPair> _myNameNodeMap;
+    private readonly Dictionary<string, ExpressionResultPair> _nameNodeMap;
 
     /// <summary>Occurs after <see cref="Recalculate"/> updates each expression's cached result.</summary>
     /// <remarks>The event data is reused. Copy any values you need before the handler returns.</remarks>
@@ -68,8 +68,8 @@ public class CalculationEngine
     /// <summary>Creates an empty calculation engine with case-insensitive expression names.</summary>
     public CalculationEngine()
     {
-        _myDependencies = new DependencyManager<ExpressionResultPair>(new PairEqualityComparer());
-        _myNameNodeMap = new Dictionary<string, ExpressionResultPair>(StringComparer.OrdinalIgnoreCase);
+        _dependencies = new DependencyManager<ExpressionResultPair>(new PairEqualityComparer());
+        _nameNodeMap = new Dictionary<string, ExpressionResultPair>(StringComparer.OrdinalIgnoreCase);
     }
 
     private void AddTemporaryHead(string headName)
@@ -77,10 +77,10 @@ public class CalculationEngine
         var pair = new GenericExpressionResultPair<int>();
         pair.SetName(headName);
 
-        if (_myNameNodeMap.ContainsKey(headName) == false)
+        if (_nameNodeMap.ContainsKey(headName) == false)
         {
-            _myDependencies.AddTail(pair);
-            _myNameNodeMap.Add(headName, pair);
+            _dependencies.AddTail(pair);
+            _nameNodeMap.Add(headName, pair);
         }
         else
         {
@@ -113,7 +113,7 @@ public class CalculationEngine
             throw new ArgumentNullException(nameof(name));
         }
 
-        _myNameNodeMap.TryGetValue(name, out ExpressionResultPair? pair);
+        _nameNodeMap.TryGetValue(name, out ExpressionResultPair? pair);
         return pair;
     }
 
@@ -155,7 +155,7 @@ public class CalculationEngine
         // No roots supplied so get everything
         if (roots.Length == 0)
         {
-            return _myDependencies.GetTails();
+            return _dependencies.GetTails();
         }
 
         // Get the tail for each name
@@ -179,11 +179,11 @@ public class CalculationEngine
         pair.SetName(headName);
         pair.SetExpression(expression);
 
-        ExpressionResultPair oldPair = _myNameNodeMap[headName];
-        _myDependencies.ReplaceDependency(oldPair, pair);
-        _myNameNodeMap[headName] = pair;
+        ExpressionResultPair oldPair = _nameNodeMap[headName];
+        _dependencies.ReplaceDependency(oldPair, pair);
+        _nameNodeMap[headName] = pair;
 
-        if (!object.ReferenceEquals(resultType, typeof(int)) && _myDependencies.HasDependency(pair, pair))
+        if (!object.ReferenceEquals(resultType, typeof(int)) && _dependencies.HasDependency(pair, pair))
         {
             throw new CircularReferenceException(headName);
         }
@@ -201,7 +201,7 @@ public class CalculationEngine
         ExpressionResultPair actualHead = GetRegisteredTail(headName);
 
         // An expression could depend on the same reference more than once (ie: "a + a * a")
-        _myDependencies.AddDepedency(actualTail, actualHead);
+        _dependencies.AddDepedency(actualTail, actualHead);
     }
 
     internal Type ResolveTailType(string tailName)
@@ -212,7 +212,7 @@ public class CalculationEngine
 
     internal bool HasTail(string tailName)
     {
-        return _myNameNodeMap.ContainsKey(tailName);
+        return _nameNodeMap.ContainsKey(tailName);
     }
 
     internal void EmitLoad(string tailName, FleeILGenerator ilg)
@@ -276,8 +276,8 @@ public class CalculationEngine
         {
             // Compilation can register edges (including a self-reference) before it fails.
             // Initial evaluation can also fail after the temporary node has been replaced.
-            _myDependencies.Remove(new[] { _myNameNodeMap[atomName] });
-            _myNameNodeMap.Remove(atomName);
+            _dependencies.Remove(new[] { _nameNodeMap[atomName] });
+            _nameNodeMap.Remove(atomName);
             throw;
         }
     }
@@ -294,12 +294,12 @@ public class CalculationEngine
             return false;
         }
 
-        ExpressionResultPair[] dependents = _myDependencies.GetDependents(tail);
-        _myDependencies.Remove(dependents);
+        ExpressionResultPair[] dependents = _dependencies.GetDependents(tail);
+        _dependencies.Remove(dependents);
 
         foreach (ExpressionResultPair pair in dependents)
         {
-            _myNameNodeMap.Remove(pair.Name);
+            _nameNodeMap.Remove(pair.Name);
         }
 
         return true;
@@ -396,7 +396,7 @@ public class CalculationEngine
 
         if ((pair != null))
         {
-            _myDependencies.GetDirectDependents(pair, dependents);
+            _dependencies.GetDirectDependents(pair, dependents);
         }
 
         return GetNames(dependents);
@@ -412,7 +412,7 @@ public class CalculationEngine
 
         if ((pair != null))
         {
-            _myDependencies.GetDirectPrecedents(pair, dependents);
+            _dependencies.GetDirectPrecedents(pair, dependents);
         }
 
         return GetNames(dependents);
@@ -424,7 +424,7 @@ public class CalculationEngine
     public bool HasDependents(string name)
     {
         ExpressionResultPair? pair = GetTail(name);
-        return (pair != null) && _myDependencies.HasDependents(pair);
+        return (pair != null) && _dependencies.HasDependents(pair);
     }
 
     /// <summary>Checks whether the named expression directly references another expression.</summary>
@@ -433,7 +433,7 @@ public class CalculationEngine
     public bool HasPrecedents(string name)
     {
         ExpressionResultPair? pair = GetTail(name);
-        return (pair != null) && _myDependencies.HasPrecedents(pair);
+        return (pair != null) && _dependencies.HasPrecedents(pair);
     }
 
     /// <summary>Checks whether the engine contains a named expression.</summary>
@@ -442,7 +442,7 @@ public class CalculationEngine
     public bool Contains(string name)
     {
         Utility.AssertNotNull(name, nameof(name));
-        return _myNameNodeMap.ContainsKey(name);
+        return _nameNodeMap.ContainsKey(name);
     }
 
     /// <summary>
@@ -465,7 +465,7 @@ public class CalculationEngine
         // Get the tails corresponding to the names
         ExpressionResultPair[] rootTails = GetRootTails(roots);
         // Create a dependency list based on the tails
-        DependencyManager<ExpressionResultPair> tempDependents = _myDependencies.CloneDependents(rootTails);
+        DependencyManager<ExpressionResultPair> tempDependents = _dependencies.CloneDependents(rootTails);
         // Get the sources (ie: nodes with no incoming edges) since that's what the sort requires
         Queue<ExpressionResultPair> sources = tempDependents.GetSources(rootTails);
         // Do the topological sort
@@ -488,14 +488,14 @@ public class CalculationEngine
     /// <summary>Removes all expressions, cached results and dependencies.</summary>
     public void Clear()
     {
-        _myDependencies.Clear();
-        _myNameNodeMap.Clear();
+        _dependencies.Clear();
+        _nameNodeMap.Clear();
     }
 
     /// <summary>Gets the number of expressions in the engine.</summary>
     public int Count
     {
-        get { return _myDependencies.Count; }
+        get { return _dependencies.Count; }
     }
 
     /// <summary>
@@ -503,6 +503,6 @@ public class CalculationEngine
     /// </summary>
     public string DependencyGraph
     {
-        get { return _myDependencies.DependencyGraph; }
+        get { return _dependencies.DependencyGraph; }
     }
 }

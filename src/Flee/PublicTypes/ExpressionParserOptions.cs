@@ -32,8 +32,8 @@ namespace Flee.PublicTypes;
 public class ExpressionParserOptions
 {
     private static readonly NumberFormatInfo s_commaFormat = CreateNumberFormat(',');
-    private readonly PropertyDictionary _myProperties;
-    private readonly ExpressionContext _myOwner;
+    private readonly PropertyDictionary _properties;
+    private readonly ExpressionContext _owner;
     private NumberFormatInfo _numberFormat;
     private char _decimalSeparator;
 
@@ -41,8 +41,8 @@ public class ExpressionParserOptions
 
     internal ExpressionParserOptions(ExpressionContext owner)
     {
-        _myOwner = owner;
-        _myProperties = new PropertyDictionary();
+        _owner = owner;
+        _properties = new PropertyDictionary();
         _numberFormat = NumberFormatInfo.InvariantInfo;
         _decimalSeparator = '.';
         InitializeProperties();
@@ -50,8 +50,8 @@ public class ExpressionParserOptions
 
     internal ExpressionParserOptions(ExpressionContext owner, ExpressionParserOptions source)
     {
-        _myOwner = owner;
-        _myProperties = source._myProperties.Clone();
+        _owner = owner;
+        _properties = source._properties.Clone();
         _numberFormat = source._numberFormat;
         _decimalSeparator = source._decimalSeparator;
     }
@@ -62,7 +62,7 @@ public class ExpressionParserOptions
     /// </summary>
     public void RecreateParser()
     {
-        _myOwner.RecreateParser();
+        _owner.RecreateParser();
     }
 
     internal double ParseDouble(string image)
@@ -100,8 +100,8 @@ public class ExpressionParserOptions
     /// </summary>
     public string DateTimeFormat
     {
-        get { return _myProperties.GetValue<string>("DateTimeFormat"); }
-        set { _myProperties.SetValue("DateTimeFormat", value); }
+        get { return _properties.GetValue<string>("DateTimeFormat"); }
+        set { _properties.SetValue("DateTimeFormat", value); }
     }
 
     /// <summary>
@@ -114,8 +114,8 @@ public class ExpressionParserOptions
     /// </remarks>
     public bool RequireDigitsBeforeDecimalPoint
     {
-        get { return _myProperties.GetValue<bool>("RequireDigitsBeforeDecimalPoint"); }
-        set { _myProperties.SetValue("RequireDigitsBeforeDecimalPoint", value); }
+        get { return _properties.GetValue<bool>("RequireDigitsBeforeDecimalPoint"); }
+        set { _properties.SetValue("RequireDigitsBeforeDecimalPoint", value); }
     }
 
     /// <summary>
@@ -148,7 +148,7 @@ public class ExpressionParserOptions
     /// </summary>
     public char FunctionArgumentSeparator
     {
-        get { return _myProperties.GetValue<char>("FunctionArgumentSeparator"); }
-        set { _myProperties.SetValue("FunctionArgumentSeparator", value); }
+        get { return _properties.GetValue<char>("FunctionArgumentSeparator"); }
+        set { _properties.SetValue("FunctionArgumentSeparator", value); }
     }
 }

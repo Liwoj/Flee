@@ -42,16 +42,16 @@ public sealed class ExpressionImports
                                                                   | DynamicallyAccessedMemberTypes.PublicFields |
                                                                   DynamicallyAccessedMemberTypes.PublicProperties;
 #endif
-    private static Dictionary<string, Type> OurBuiltinTypeMap = CreateBuiltinTypeMap();
-    private NamespaceImport MyRootImport;
-    private TypeImport? MyOwnerImport;
+    private static Dictionary<string, Type> s_builtinTypeMap = CreateBuiltinTypeMap();
+    private NamespaceImport _rootImport;
+    private TypeImport? _ownerImport;
 
-    private readonly ExpressionContext MyContext;
+    private readonly ExpressionContext _context;
 
     internal ExpressionImports(ExpressionContext context)
     {
-        MyContext = context;
-        MyRootImport = new NamespaceImport("true");
+        _context = context;
+        _rootImport = new NamespaceImport("true");
     }
 
     // Keep the dependencies on ImportBuiltinTypes in sync with this map.
@@ -81,18 +81,18 @@ public sealed class ExpressionImports
 
     internal void AttachImports()
     {
-        MyRootImport.SetContext(MyContext);
-        MyOwnerImport?.SetContext(MyContext);
+        _rootImport.SetContext(_context);
+        _ownerImport?.SetContext(_context);
     }
 
     internal ExpressionImports Clone(ExpressionContext context)
     {
         var copy = new ExpressionImports(context);
 
-        copy.MyRootImport = (NamespaceImport)MyRootImport.Clone();
-        if (MyOwnerImport != null)
+        copy._rootImport = (NamespaceImport)_rootImport.Clone();
+        if (_ownerImport != null)
         {
-            copy.MyOwnerImport = (TypeImport)MyOwnerImport.Clone();
+            copy._ownerImport = (TypeImport)_ownerImport.Clone();
         }
 
         return copy;
@@ -100,16 +100,16 @@ public sealed class ExpressionImports
 
     internal void ImportOwner(Type ownerType)
     {
-        MyOwnerImport = new TypeImport(
+        _ownerImport = new TypeImport(
             ownerType,
             BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static,
             false);
-        MyOwnerImport.SetContext(MyContext);
+        _ownerImport.SetContext(_context);
     }
 
     internal bool HasNamespace(string ns)
     {
-        ImportBase? import = MyRootImport.FindImport(ns);
+        ImportBase? import = _rootImport.FindImport(ns);
         return import != null && import.IsContainer;
     }
 
@@ -117,15 +117,15 @@ public sealed class ExpressionImports
     {
         if (ns.Length == 0)
         {
-            return MyRootImport;
+            return _rootImport;
         }
 
-        var import = MyRootImport.FindImport(ns) as NamespaceImport;
+        var import = _rootImport.FindImport(ns) as NamespaceImport;
 
         if (import == null)
         {
             import = new NamespaceImport(ns);
-            MyRootImport.Add(import);
+            _rootImport.Add(import);
         }
 
         return import;
@@ -134,7 +134,7 @@ public sealed class ExpressionImports
     internal MemberInfo[] FindOwnerMembers(string memberName, System.Reflection.MemberTypes memberType)
     {
         // Both expression compilation and SimpleCalcEngine call ImportOwner before resolving names.
-        return MyOwnerImport!.FindMembers(memberName, memberType);
+        return _ownerImport!.FindMembers(memberName, memberType);
     }
 
     internal Type? FindType(string[] typeNameParts)
@@ -143,7 +143,7 @@ public sealed class ExpressionImports
         string typeName = typeNameParts[typeNameParts.Length - 1];
 
         System.Array.Copy(typeNameParts, namespaces, namespaces.Length);
-        ImportBase? currentImport = MyRootImport;
+        ImportBase? currentImport = _rootImport;
 
         foreach (string ns in namespaces)
         {
@@ -159,7 +159,7 @@ public sealed class ExpressionImports
 
     internal static Type? GetBuiltinType(string name)
     {
-        return OurBuiltinTypeMap.TryGetValue(name, out Type? type) ? type : null;
+        return s_builtinTypeMap.TryGetValue(name, out Type? type) ? type : null;
     }
 
     /// <summary>Imports the public static members of a type under the specified namespace.</summary>
@@ -171,7 +171,7 @@ public sealed class ExpressionImports
         Utility.AssertNotNull(t, nameof(t));
         Utility.AssertNotNull(ns, "namespace");
 
-        MyContext.AssertTypeIsAccessible(t);
+        _context.AssertTypeIsAccessible(t);
 
         NamespaceImport import = GetImport(ns);
         import.Add(new TypeImport(t, BindingFlags.Public | BindingFlags.Static, false));
@@ -223,7 +223,7 @@ public sealed class ExpressionImports
         Utility.AssertNotNull(mi, nameof(mi));
         Utility.AssertNotNull(ns, "namespace");
 
-        MethodImport.ValidateMethod(mi, MyContext);
+        MethodImport.ValidateMethod(mi, _context);
 
         NamespaceImport import = GetImport(ns);
         import.Add(new MethodImport(mi));
@@ -258,7 +258,7 @@ public sealed class ExpressionImports
 #endif
     public void ImportBuiltinTypes()
     {
-        foreach (KeyValuePair<string, Type> pair in OurBuiltinTypeMap)
+        foreach (KeyValuePair<string, Type> pair in s_builtinTypeMap)
         {
             AddType(pair.Value, pair.Key);
         }
@@ -267,5 +267,5 @@ public sealed class ExpressionImports
     /// <summary>
     /// Gets the root of the import tree. Add or remove entries here to customize name resolution.
     /// </summary>
-    public NamespaceImport RootImport => MyRootImport;
+    public NamespaceImport RootImport => _rootImport;
 }

@@ -39,9 +39,9 @@ internal class PairEqualityComparer : EqualityComparer<ExpressionResultPair>
 
 internal abstract class ExpressionResultPair
 {
-    private string? _myName;
+    private string? _name;
 
-    protected IDynamicExpression? MyExpression;
+    protected IDynamicExpression? CompiledExpression;
 
     protected ExpressionResultPair()
     {
@@ -51,12 +51,12 @@ internal abstract class ExpressionResultPair
 
     public void SetExpression(IDynamicExpression e)
     {
-        MyExpression = e;
+        CompiledExpression = e;
     }
 
     public void SetName(string name)
     {
-        _myName = name;
+        _name = name;
     }
 
     public override string ToString()
@@ -65,18 +65,18 @@ internal abstract class ExpressionResultPair
     }
 
     // Both temporary and compiled pairs receive a name before registration.
-    public string Name => _myName!;
+    public string Name => _name!;
 
     public abstract Type ResultType { get; }
     public abstract object? ResultAsObject { get; }
 
     // The temporary head has no expression until FixTemporaryHead replaces it.
-    public IDynamicExpression? Expression => MyExpression;
+    public IDynamicExpression? Expression => CompiledExpression;
 }
 
 internal class GenericExpressionResultPair<T> : ExpressionResultPair
 {
-    public T? MyResult;
+    private T? _result;
 
     public GenericExpressionResultPair()
     {
@@ -86,14 +86,14 @@ internal class GenericExpressionResultPair<T> : ExpressionResultPair
     {
         // FixTemporaryHead normally installs the expression before evaluation.
         // A reentrant Recalculate during Add can still reach the temporary head and throw here.
-        MyResult = (T)MyExpression!.Evaluate();
+        _result = (T)CompiledExpression!.Evaluate();
     }
 
-    public T? Result => MyResult;
+    public T? Result => _result;
 
     public override System.Type ResultType => typeof(T);
 
-    public override object? ResultAsObject => MyResult;
+    public override object? ResultAsObject => _result;
 }
 
 internal class BatchLoadInfo
@@ -118,9 +118,9 @@ internal class BatchLoadInfo
 /// </remarks>
 public sealed class NodeEventArgs : EventArgs
 {
-    private string? _myName;
+    private string? _name;
 
-    private object? _myResult;
+    private object? _result;
 
     // Recalculate calls SetData before raising the event. The public Result signature
     // also carries null when the expression evaluates to null.
@@ -130,13 +130,13 @@ public sealed class NodeEventArgs : EventArgs
 
     internal void SetData(string name, object? result)
     {
-        _myName = name;
-        _myResult = result;
+        _name = name;
+        _result = result;
     }
 
     /// <summary>Gets the name of the expression just evaluated.</summary>
-    public string Name => _myName!;
+    public string Name => _name!;
 
     /// <summary>Gets its newly cached result.</summary>
-    public object Result => _myResult;
+    public object Result => _result;
 }

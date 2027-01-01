@@ -37,11 +37,11 @@ namespace Flee.ExpressionElements.MemberElements;
 /// <summary>Represents an identifier in an expression.</summary>
 internal class IdentifierElement : NamedMemberElement
 {
-    private FieldInfo? _myField;
-    private PropertyInfo? _myProperty;
-    private PropertyDescriptor? _myPropertyDescriptor;
-    private Type? _myVariableType;
-    private Type? _myCalcEngineReferenceType;
+    private FieldInfo? _field;
+    private PropertyInfo? _property;
+    private PropertyDescriptor? _propertyDescriptor;
+    private Type? _variableType;
+    private Type? _calcEngineReferenceType;
 
     public IdentifierElement(string name)
         : base(name)
@@ -51,35 +51,35 @@ internal class IdentifierElement : NamedMemberElement
     protected override void ResolveInternal()
     {
         // Try to bind to a field or property
-        if (ResolveFieldProperty(MyPrevious) == true)
+        if (ResolveFieldProperty(Previous) == true)
         {
-            AddReferencedVariable(MyPrevious);
+            AddReferencedVariable(Previous);
             return;
         }
 
         // Variables and CalculationEngine atoms are only usable as unqualified first elements
-        if (MyPrevious == null && MyImport == null)
+        if (Previous == null && Import == null)
         {
             // Try to find a variable with our name
-            _myVariableType = MyContext.Variables.GetVariableTypeInternal(MemberName);
+            _variableType = Context.Variables.GetVariableTypeInternal(MemberName);
 
-            if (_myVariableType != null)
+            if (_variableType != null)
             {
-                AddReferencedVariable(MyPrevious);
+                AddReferencedVariable(Previous);
                 return;
             }
 
-            CalculationEngine ce = MyContext.CalculationEngine;
+            CalculationEngine ce = Context.CalculationEngine;
 
             if (ce != null && ce.HasTail(MemberName))
             {
-                ce.AddDependency(MemberName, MyContext.CalcEngineExpressionName);
-                _myCalcEngineReferenceType = ce.ResolveTailType(MemberName);
+                ce.AddDependency(MemberName, Context.CalcEngineExpressionName);
+                _calcEngineReferenceType = ce.ResolveTailType(MemberName);
                 return;
             }
         }
 
-        if (MyPrevious == null)
+        if (Previous == null)
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.NoIdentifierWithName,
@@ -92,7 +92,7 @@ internal class IdentifierElement : NamedMemberElement
                 CompileErrorResourceKeys.NoIdentifierWithNameOnType,
                 CompileExceptionReason.UndefinedName,
                 MemberName,
-                MyPrevious.TargetType.Name);
+                Previous.TargetType.Name);
         }
     }
 
@@ -136,14 +136,14 @@ internal class IdentifierElement : NamedMemberElement
         else
         {
             // Only one member; bind to it
-            _myField = members[0] as FieldInfo;
-            if ((_myField != null))
+            _field = members[0] as FieldInfo;
+            if ((_field != null))
             {
                 return true;
             }
 
             // Assume it must be a property
-            _myProperty = (PropertyInfo)members[0];
+            _property = (PropertyInfo)members[0];
             return true;
         }
 
@@ -216,8 +216,8 @@ internal class IdentifierElement : NamedMemberElement
         }
 
         PropertyDescriptorCollection coll = TypeDescriptor.GetProperties(previous.ResultType);
-        _myPropertyDescriptor = coll.Find(MemberName, !MyOptions.CaseSensitive);
-        return (_myPropertyDescriptor != null);
+        _propertyDescriptor = coll.Find(MemberName, !Options.CaseSensitive);
+        return (_propertyDescriptor != null);
     }
 
     private void AddReferencedVariable(MemberElement? previous)
@@ -227,9 +227,9 @@ internal class IdentifierElement : NamedMemberElement
             return;
         }
 
-        if ((_myVariableType != null) || MyOptions.IsOwnerType(MemberOwnerType) == true)
+        if ((_variableType != null) || Options.IsOwnerType(MemberOwnerType) == true)
         {
-            ExpressionInfo info = GetCompilationService<ExpressionInfo>(MyServices);
+            ExpressionInfo info = GetCompilationService<ExpressionInfo>(Services);
             info.AddReferencedVariable(MemberName);
         }
     }
@@ -240,21 +240,21 @@ internal class IdentifierElement : NamedMemberElement
 
         EmitFirst(ilg);
 
-        if ((_myCalcEngineReferenceType != null))
+        if ((_calcEngineReferenceType != null))
         {
             EmitReferenceLoad(ilg);
         }
-        else if ((_myVariableType != null))
+        else if ((_variableType != null))
         {
-            EmitVariableLoad(ilg, _myVariableType);
+            EmitVariableLoad(ilg, _variableType);
         }
-        else if ((_myField != null))
+        else if ((_field != null))
         {
-            EmitFieldLoad(_myField, ilg, services);
+            EmitFieldLoad(_field, ilg, services);
         }
-        else if ((_myPropertyDescriptor != null))
+        else if ((_propertyDescriptor != null))
         {
-            EmitVirtualPropertyLoad(ilg, MyPrevious!);
+            EmitVirtualPropertyLoad(ilg, Previous!);
         }
         else
         {
@@ -265,7 +265,7 @@ internal class IdentifierElement : NamedMemberElement
     private void EmitReferenceLoad(FleeILGenerator ilg)
     {
         ilg.Emit(OpCodes.Ldarg_1);
-        MyContext.CalculationEngine.EmitLoad(MemberName, ilg);
+        Context.CalculationEngine.EmitLoad(MemberName, ilg);
 
         if (ResultType.IsValueType && NextRequiresAddress)
         {
@@ -275,19 +275,19 @@ internal class IdentifierElement : NamedMemberElement
 
     private void EmitFirst(FleeILGenerator ilg)
     {
-        if ((MyPrevious != null))
+        if ((Previous != null))
         {
             return;
         }
 
-        bool isVariable = (_myVariableType != null);
+        bool isVariable = (_variableType != null);
 
         if (isVariable == true)
         {
             // Load variables
             EmitLoadVariables(ilg);
         }
-        else if (MyOptions.IsOwnerType(MemberOwnerType) == true & IsStatic == false)
+        else if (Options.IsOwnerType(MemberOwnerType) == true & IsStatic == false)
         {
             EmitLoadOwner(ilg);
         }
@@ -421,7 +421,7 @@ internal class IdentifierElement : NamedMemberElement
 
     // The remaining binding after excluding other identifier kinds is a property.
     // IsMemberAccessible excludes properties without a getter.
-    private MethodInfo PropertyGetter => _myProperty!.GetGetMethod(true)!;
+    private MethodInfo PropertyGetter => _property!.GetGetMethod(true)!;
 
     private void EmitPropertyLoad(FleeILGenerator ilg)
     {
@@ -454,7 +454,7 @@ internal class IdentifierElement : NamedMemberElement
         ImplicitConverter.EmitImplicitConvert(previous.ResultType, typeof(object), ilg);
 
         // Load compile-time ignoreCase flag
-        ilg.Emit(MyOptions.CaseSensitive ? OpCodes.Ldc_I4_0 : OpCodes.Ldc_I4_1);
+        ilg.Emit(Options.CaseSensitive ? OpCodes.Ldc_I4_0 : OpCodes.Ldc_I4_1);
 
         // Call the method to get the actual value
         MethodInfo mi = VariableCollection.GetVirtualPropertyLoadMethod(ResultType);
@@ -465,17 +465,17 @@ internal class IdentifierElement : NamedMemberElement
     {
         get
         {
-            if ((_myField != null))
+            if ((_field != null))
             {
-                return _myField.ReflectedType;
+                return _field.ReflectedType;
             }
-            else if ((_myPropertyDescriptor != null))
+            else if ((_propertyDescriptor != null))
             {
-                return _myPropertyDescriptor.ComponentType;
+                return _propertyDescriptor.ComponentType;
             }
-            else if ((_myProperty != null))
+            else if ((_property != null))
             {
-                return _myProperty.ReflectedType;
+                return _property.ReflectedType;
             }
             else
             {
@@ -488,21 +488,21 @@ internal class IdentifierElement : NamedMemberElement
     {
         get
         {
-            if ((_myCalcEngineReferenceType != null))
+            if ((_calcEngineReferenceType != null))
             {
-                return _myCalcEngineReferenceType;
+                return _calcEngineReferenceType;
             }
-            else if ((_myVariableType != null))
+            else if ((_variableType != null))
             {
-                return _myVariableType;
+                return _variableType;
             }
-            else if ((_myPropertyDescriptor != null))
+            else if ((_propertyDescriptor != null))
             {
-                return _myPropertyDescriptor.PropertyType;
+                return _propertyDescriptor.PropertyType;
             }
-            else if ((_myField != null))
+            else if ((_field != null))
             {
-                return _myField.FieldType;
+                return _field.FieldType;
             }
             else
             {
@@ -512,23 +512,23 @@ internal class IdentifierElement : NamedMemberElement
         }
     }
 
-    protected override bool RequiresAddress => _myPropertyDescriptor == null;
+    protected override bool RequiresAddress => _propertyDescriptor == null;
 
     protected override bool SupportsStatic
     {
         get
         {
-            if ((_myVariableType != null))
+            if ((_variableType != null))
             {
                 // Variables never support static
                 return false;
             }
-            else if ((_myPropertyDescriptor != null))
+            else if ((_propertyDescriptor != null))
             {
                 // Neither do virtual properties
                 return false;
             }
-            else if (MyOptions.IsOwnerType(MemberOwnerType) == true && MyPrevious == null)
+            else if (Options.IsOwnerType(MemberOwnerType) == true && Previous == null)
             {
                 // Owner members support static if we are the first element
                 return true;
@@ -536,7 +536,7 @@ internal class IdentifierElement : NamedMemberElement
             else
             {
                 // Support static if we are the first (ie: we are a static import)
-                return MyPrevious == null;
+                return Previous == null;
             }
         }
     }
@@ -545,17 +545,17 @@ internal class IdentifierElement : NamedMemberElement
     {
         get
         {
-            if ((_myVariableType != null))
+            if ((_variableType != null))
             {
                 // Variables always support instance
                 return true;
             }
-            else if ((_myPropertyDescriptor != null))
+            else if ((_propertyDescriptor != null))
             {
                 // So do virtual properties
                 return true;
             }
-            else if (MyOptions.IsOwnerType(MemberOwnerType) == true && MyPrevious == null)
+            else if (Options.IsOwnerType(MemberOwnerType) == true && Previous == null)
             {
                 // Owner members support instance if we are the first element
                 return true;
@@ -563,7 +563,7 @@ internal class IdentifierElement : NamedMemberElement
             else
             {
                 // We always support instance if we are not the first element
-                return (MyPrevious != null);
+                return (Previous != null);
             }
         }
     }
@@ -572,15 +572,15 @@ internal class IdentifierElement : NamedMemberElement
     {
         get
         {
-            if ((_myVariableType != null) | (_myCalcEngineReferenceType != null))
+            if ((_variableType != null) | (_calcEngineReferenceType != null))
             {
                 return false;
             }
-            else if ((_myField != null))
+            else if ((_field != null))
             {
-                return _myField.IsStatic;
+                return _field.IsStatic;
             }
-            else if ((_myPropertyDescriptor != null))
+            else if ((_propertyDescriptor != null))
             {
                 return false;
             }

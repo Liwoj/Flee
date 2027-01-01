@@ -33,30 +33,30 @@ internal class DependencyManager<T>
     /// <summary>
     /// Map of a node and the nodes that depend on it
     /// </summary>
-    private readonly Dictionary<T, Dictionary<T, object?>> _myDependentsMap;
+    private readonly Dictionary<T, Dictionary<T, object?>> _dependentsMap;
 
-    private readonly IEqualityComparer<T> _myEqualityComparer;
+    private readonly IEqualityComparer<T> _equalityComparer;
 
     /// <summary>
     /// Map of a node and the number of nodes that point to it
     /// </summary>
-    private readonly Dictionary<T, int> _myPrecedentsMap;
+    private readonly Dictionary<T, int> _precedentsMap;
 
     public DependencyManager(IEqualityComparer<T> comparer)
     {
-        _myEqualityComparer = comparer;
-        _myDependentsMap = new Dictionary<T, Dictionary<T, object?>>(_myEqualityComparer);
-        _myPrecedentsMap = new Dictionary<T, int>(_myEqualityComparer);
+        _equalityComparer = comparer;
+        _dependentsMap = new Dictionary<T, Dictionary<T, object?>>(_equalityComparer);
+        _precedentsMap = new Dictionary<T, int>(_equalityComparer);
     }
 
     private Dictionary<T, object?> CreateInnerDictionary()
     {
-        return new Dictionary<T, object?>(_myEqualityComparer);
+        return new Dictionary<T, object?>(_equalityComparer);
     }
 
     private Dictionary<T, object?>? GetInnerDictionary(T tail)
     {
-        _myDependentsMap.TryGetValue(tail, out Dictionary<T, object?>? value);
+        _dependentsMap.TryGetValue(tail, out Dictionary<T, object?>? value);
         return value;
     }
 
@@ -68,7 +68,7 @@ internal class DependencyManager<T>
     public DependencyManager<T> CloneDependents(T[] tails)
     {
         IDictionary<T, object?> seenNodes = CreateInnerDictionary();
-        var copy = new DependencyManager<T>(_myEqualityComparer);
+        var copy = new DependencyManager<T>(_equalityComparer);
         var stack = new Stack<T>();
 
         foreach (T tail in tails)
@@ -114,25 +114,25 @@ internal class DependencyManager<T>
 
     public T[] GetTails()
     {
-        var arr = new T[_myDependentsMap.Keys.Count];
-        _myDependentsMap.Keys.CopyTo(arr, 0);
+        var arr = new T[_dependentsMap.Keys.Count];
+        _dependentsMap.Keys.CopyTo(arr, 0);
         return arr;
     }
 
     public void Clear()
     {
-        _myDependentsMap.Clear();
-        _myPrecedentsMap.Clear();
+        _dependentsMap.Clear();
+        _precedentsMap.Clear();
     }
 
     public void ReplaceDependency(T old, T replaceWith)
     {
-        Dictionary<T, object?> value = _myDependentsMap[old];
+        Dictionary<T, object?> value = _dependentsMap[old];
 
-        _myDependentsMap.Remove(old);
-        _myDependentsMap.Add(replaceWith, value);
+        _dependentsMap.Remove(old);
+        _dependentsMap.Add(replaceWith, value);
 
-        foreach (Dictionary<T, object?> innerDict in _myDependentsMap.Values)
+        foreach (Dictionary<T, object?> innerDict in _dependentsMap.Values)
         {
             if (innerDict.ContainsKey(old) == true)
             {
@@ -144,9 +144,9 @@ internal class DependencyManager<T>
 
     public void AddTail(T tail)
     {
-        if (_myDependentsMap.ContainsKey(tail) == false)
+        if (_dependentsMap.ContainsKey(tail) == false)
         {
-            _myDependentsMap.Add(tail, CreateInnerDictionary());
+            _dependentsMap.Add(tail, CreateInnerDictionary());
         }
     }
 
@@ -177,7 +177,7 @@ internal class DependencyManager<T>
 
     public void Remove(T[] tails)
     {
-        foreach (Dictionary<T, object?> innerDict in _myDependentsMap.Values)
+        foreach (Dictionary<T, object?> innerDict in _dependentsMap.Values)
         {
             foreach (T tail in tails)
             {
@@ -187,7 +187,7 @@ internal class DependencyManager<T>
 
         foreach (T tail in tails)
         {
-            _myDependentsMap.Remove(tail);
+            _dependentsMap.Remove(tail);
         }
     }
 
@@ -234,7 +234,7 @@ internal class DependencyManager<T>
 
     public void GetDirectPrecedents(T head, IList<T> dest)
     {
-        foreach (T tail in _myDependentsMap.Keys)
+        foreach (T tail in _dependentsMap.Keys)
         {
             Dictionary<T, object?> innerDict = GetRegisteredDependents(tail);
             if (innerDict.ContainsKey(head) == true)
@@ -247,27 +247,27 @@ internal class DependencyManager<T>
     private void AddPrecedent(T head)
     {
         int count = 0;
-        _myPrecedentsMap.TryGetValue(head, out count);
-        _myPrecedentsMap[head] = count + 1;
+        _precedentsMap.TryGetValue(head, out count);
+        _precedentsMap[head] = count + 1;
     }
 
     private void RemovePrecedent(T head)
     {
-        int count = _myPrecedentsMap[head] - 1;
+        int count = _precedentsMap[head] - 1;
 
         if (count == 0)
         {
-            _myPrecedentsMap.Remove(head);
+            _precedentsMap.Remove(head);
         }
         else
         {
-            _myPrecedentsMap[head] = count;
+            _precedentsMap[head] = count;
         }
     }
 
     public bool HasPrecedents(T head)
     {
-        return _myPrecedentsMap.ContainsKey(head);
+        return _precedentsMap.ContainsKey(head);
     }
 
     public bool HasDependents(T tail)
@@ -305,7 +305,7 @@ internal class DependencyManager<T>
     public Queue<T> GetSources(T[] rootTails)
     {
         var q = new Queue<T>();
-        var seen = new HashSet<T>(_myEqualityComparer);
+        var seen = new HashSet<T>(_equalityComparer);
 
         foreach (T rootTail in rootTails)
         {
@@ -357,7 +357,7 @@ internal class DependencyManager<T>
         {
             var list = new List<string>();
 
-            foreach (KeyValuePair<T, int> pair in _myPrecedentsMap)
+            foreach (KeyValuePair<T, int> pair in _precedentsMap)
             {
                 list.Add(pair.ToString());
             }
@@ -371,10 +371,10 @@ internal class DependencyManager<T>
     {
         get
         {
-            string[] lines = new string[_myDependentsMap.Count];
+            string[] lines = new string[_dependentsMap.Count];
             int index = 0;
 
-            foreach (KeyValuePair<T, Dictionary<T, object?>> pair in _myDependentsMap)
+            foreach (KeyValuePair<T, Dictionary<T, object?>> pair in _dependentsMap)
             {
                 T key = pair.Key;
                 string s = FormatValues(pair.Value.Keys);
@@ -386,5 +386,5 @@ internal class DependencyManager<T>
         }
     }
 
-    public int Count => _myDependentsMap.Count;
+    public int Count => _dependentsMap.Count;
 }

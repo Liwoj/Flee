@@ -29,13 +29,13 @@ namespace Flee.ExpressionElements.LogicalBitwise;
 
 internal class AndOrElement : BinaryExpressionElement
 {
-    private AndOrOperation _myOperation;
-    private static readonly object OurTrueTerminalKey = new object();
-    private static readonly object OurFalseTerminalKey = new object();
+    private AndOrOperation _operation;
+    private static readonly object s_trueTerminalKey = new object();
+    private static readonly object s_falseTerminalKey = new object();
 
     protected override void GetOperation(object operation)
     {
-        _myOperation = (AndOrOperation)operation;
+        _operation = (AndOrOperation)operation;
     }
 
     protected override System.Type? GetResultType(System.Type leftType, System.Type rightType)
@@ -65,11 +65,11 @@ internal class AndOrElement : BinaryExpressionElement
         }
         else
         {
-            MyLeftChild.Emit(ilg, services);
-            ImplicitConverter.EmitImplicitConvert(MyLeftChild.ResultType, resultType, ilg);
-            MyRightChild.Emit(ilg, services);
-            ImplicitConverter.EmitImplicitConvert(MyRightChild.ResultType, resultType, ilg);
-            EmitBitwiseOperation(ilg, _myOperation);
+            LeftChild.Emit(ilg, services);
+            ImplicitConverter.EmitImplicitConvert(LeftChild.ResultType, resultType, ilg);
+            RightChild.Emit(ilg, services);
+            ImplicitConverter.EmitImplicitConvert(RightChild.ResultType, resultType, ilg);
+            EmitBitwiseOperation(ilg, _operation);
         }
     }
 
@@ -173,7 +173,7 @@ internal class AndOrElement : BinaryExpressionElement
         Label target)
     {
         // Get the branch opcode
-        if (op._myOperation == AndOrOperation.And)
+        if (op._operation == AndOrOperation.And)
         {
             ilg.EmitBranchFalse(target);
         }
@@ -206,7 +206,7 @@ internal class AndOrElement : BinaryExpressionElement
             AndOrElement top = PopOperator(cloneOperators);
 
             // Is is a different operation?
-            if (top._myOperation != current._myOperation)
+            if (top._operation != current._operation)
             {
                 // Yes, so return a label to its right operand
                 object nextOperand = cloneOperands.Pop()!;
@@ -220,13 +220,13 @@ internal class AndOrElement : BinaryExpressionElement
         }
 
         // We've reached the end of the stack so return the label for the appropriate true/false terminal
-        if (current._myOperation == AndOrOperation.And)
+        if (current._operation == AndOrOperation.And)
         {
-            return GetLabel(OurFalseTerminalKey, ilg, info);
+            return GetLabel(s_falseTerminalKey, ilg, info);
         }
         else
         {
-            return GetLabel(OurTrueTerminalKey, ilg, info);
+            return GetLabel(s_trueTerminalKey, ilg, info);
         }
     }
 
@@ -237,7 +237,7 @@ internal class AndOrElement : BinaryExpressionElement
 
     private void PopRightChild(Stack operands, Stack operators)
     {
-        if (MyRightChild is AndOrElement right)
+        if (RightChild is AndOrElement right)
         {
             // Another and/or expression so recurse
             right.Pop(operands, operators);
@@ -258,7 +258,7 @@ internal class AndOrElement : BinaryExpressionElement
     {
         operators.Pop();
 
-        if (MyLeftChild is not AndOrElement left)
+        if (LeftChild is not AndOrElement left)
         {
             operands.Pop();
         }
@@ -267,7 +267,7 @@ internal class AndOrElement : BinaryExpressionElement
             left.Pop(operands, operators);
         }
 
-        if (MyRightChild is not AndOrElement right)
+        if (RightChild is not AndOrElement right)
         {
             operands.Pop();
         }
@@ -304,9 +304,9 @@ internal class AndOrElement : BinaryExpressionElement
     private static void EmitTerminals(ShortCircuitInfo info, FleeILGenerator ilg, Label endLabel)
     {
         // Emit the false case if it was used
-        if (info.HasLabel(OurFalseTerminalKey) == true)
+        if (info.HasLabel(s_falseTerminalKey) == true)
         {
-            Label falseLabel = info.FindLabel(OurFalseTerminalKey);
+            Label falseLabel = info.FindLabel(s_falseTerminalKey);
 
             // Mark the label and note its position
             ilg.MarkLabel(falseLabel);
@@ -314,7 +314,7 @@ internal class AndOrElement : BinaryExpressionElement
             ilg.Emit(OpCodes.Ldc_I4_0);
 
             // If we also have a true terminal, then skip over it
-            if (info.HasLabel(OurTrueTerminalKey) == true)
+            if (info.HasLabel(s_trueTerminalKey) == true)
             {
                 // only 1-3 opcodes, always a short branch
                 ilg.Emit(OpCodes.Br_S, endLabel);
@@ -322,9 +322,9 @@ internal class AndOrElement : BinaryExpressionElement
         }
 
         // Emit the true case if it was used
-        if (info.HasLabel(OurTrueTerminalKey) == true)
+        if (info.HasLabel(s_trueTerminalKey) == true)
         {
-            Label trueLabel = info.FindLabel(OurTrueTerminalKey);
+            Label trueLabel = info.FindLabel(s_trueTerminalKey);
 
             // Mark the label and note its position
             ilg.MarkLabel(trueLabel);
@@ -350,10 +350,10 @@ internal class AndOrElement : BinaryExpressionElement
     private void PopulateData(ShortCircuitInfo info)
     {
         // Is our right child a leaf or another And/Or expression?
-        if (MyRightChild is not AndOrElement right)
+        if (RightChild is not AndOrElement right)
         {
             // Leaf so push it on the stack
-            info.Operands.Push(MyRightChild);
+            info.Operands.Push(RightChild);
         }
         else
         {
@@ -365,9 +365,9 @@ internal class AndOrElement : BinaryExpressionElement
         info.Operators.Push(this);
 
         // Do the same thing for the left child
-        if (MyLeftChild is not AndOrElement left)
+        if (LeftChild is not AndOrElement left)
         {
-            info.Operands.Push(MyLeftChild);
+            info.Operands.Push(LeftChild);
         }
         else
         {

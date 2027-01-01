@@ -28,7 +28,7 @@ namespace Flee.ExpressionElements.Literals.Real;
 
 internal class DoubleLiteralElement : RealLiteralElement
 {
-    private readonly double _myValue;
+    private readonly double _value;
 
     private DoubleLiteralElement()
     {
@@ -36,7 +36,7 @@ internal class DoubleLiteralElement : RealLiteralElement
 
     public DoubleLiteralElement(double value)
     {
-        _myValue = value;
+        _value = value;
     }
 
     public static DoubleLiteralElement Parse(string image, IServiceProvider services)
@@ -63,7 +63,7 @@ internal class DoubleLiteralElement : RealLiteralElement
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        ilg.Emit(OpCodes.Ldc_R8, _myValue);
+        ilg.Emit(OpCodes.Ldc_R8, _value);
     }
 
     public override System.Type ResultType => typeof(double);

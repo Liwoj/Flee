@@ -108,11 +108,11 @@ public interface IGenericExpression<T> : IExpression
 /// <summary>Describes the names bound during expression compilation.</summary>
 public sealed class ExpressionInfo
 {
-    private readonly IDictionary<string, object> _myData;
+    private readonly IDictionary<string, object> _data;
 
     internal ExpressionInfo(IEqualityComparer<string> comparer)
     {
-        _myData = new Dictionary<string, object>
+        _data = new Dictionary<string, object>
         {
             { "ReferencedVariables", new Dictionary<string, string>(comparer) }
         };
@@ -120,7 +120,7 @@ public sealed class ExpressionInfo
 
     internal void AddReferencedVariable(string name)
     {
-        var dict = (IDictionary<string, string>)_myData["ReferencedVariables"];
+        var dict = (IDictionary<string, string>)_data["ReferencedVariables"];
         dict[name] = name;
     }
 
@@ -131,7 +131,7 @@ public sealed class ExpressionInfo
     /// <returns>A new array of names, including variables resolved on demand.</returns>
     public string[] GetReferencedVariables()
     {
-        var dict = (IDictionary<string, string>)_myData["ReferencedVariables"];
+        var dict = (IDictionary<string, string>)_data["ReferencedVariables"];
         string[] arr = new string[dict.Count];
         dict.Keys.CopyTo(arr, 0);
         return arr;
@@ -148,16 +148,16 @@ public sealed class ExpressionInfo
     Inherited = false)]
 public sealed class ExpressionOwnerMemberAccessAttribute : Attribute
 {
-    private readonly bool _myAllowAccess;
+    private readonly bool _allowAccess;
 
     /// <summary>Specifies whether expressions can access this member.</summary>
     /// <param name="allowAccess">True to allow access, or false to deny it.</param>
     public ExpressionOwnerMemberAccessAttribute(bool allowAccess)
     {
-        _myAllowAccess = allowAccess;
+        _allowAccess = allowAccess;
     }
 
-    internal bool AllowAccess => _myAllowAccess;
+    internal bool AllowAccess => _allowAccess;
 }
 
 /// <summary>
@@ -166,16 +166,16 @@ public sealed class ExpressionOwnerMemberAccessAttribute : Attribute
 /// </summary>
 public class ResolveVariableTypeEventArgs : EventArgs
 {
-    private readonly string _myName;
-    private Type? _myType;
+    private readonly string _name;
+    private Type? _type;
 
     internal ResolveVariableTypeEventArgs(string name)
     {
-        _myName = name;
+        _name = name;
     }
 
     /// <summary>Gets the variable name used in the expression.</summary>
-    public string VariableName => _myName;
+    public string VariableName => _name;
 
     /// <summary>
     /// Gets or sets the type to use when compiling this variable. Leave it null if the name is
@@ -183,8 +183,8 @@ public class ResolveVariableTypeEventArgs : EventArgs
     /// </summary>
     public Type VariableType
     {
-        get { return _myType; }
-        set { _myType = value; }
+        get { return _type; }
+        set { _type = value; }
     }
 }
 
@@ -194,27 +194,27 @@ public class ResolveVariableTypeEventArgs : EventArgs
 /// </summary>
 public class ResolveVariableValueEventArgs : EventArgs
 {
-    private readonly string _myName;
-    private readonly Type _myType;
+    private readonly string _name;
+    private readonly Type _type;
 
-    private object? MyValue;
+    private object? _value;
 
     internal ResolveVariableValueEventArgs(string name, Type t)
     {
-        _myName = name;
-        _myType = t;
+        _name = name;
+        _type = t;
     }
 
     /// <summary>Gets the variable name used in the expression.</summary>
     public string VariableName
     {
-        get { return _myName; }
+        get { return _name; }
     }
 
     /// <summary>Gets the type bound to the variable at compilation.</summary>
     public Type VariableType
     {
-        get { return _myType; }
+        get { return _type; }
     }
 
     /// <summary>
@@ -223,35 +223,35 @@ public class ResolveVariableValueEventArgs : EventArgs
     /// </summary>
     public object VariableValue
     {
-        get { return MyValue; }
-        set { MyValue = value; }
+        get { return _value; }
+        set { _value = value; }
     }
 }
 
 /// <summary>Describes a function call for <see cref="VariableCollection.ResolveFunction"/>.</summary>
 public class ResolveFunctionEventArgs : EventArgs
 {
-    private readonly string MyName;
-    private readonly Type[] MyArgumentTypes;
+    private readonly string _name;
+    private readonly Type[] _argumentTypes;
 
-    private Type? _myReturnType;
+    private Type? _returnType;
 
     internal ResolveFunctionEventArgs(string name, Type[] argumentTypes)
     {
-        MyName = name;
-        MyArgumentTypes = argumentTypes;
+        _name = name;
+        _argumentTypes = argumentTypes;
     }
 
     /// <summary>Gets the function name used in the expression.</summary>
     public string FunctionName
     {
-        get { return MyName; }
+        get { return _name; }
     }
 
     /// <summary>Gets the compile-time types of the arguments in call order.</summary>
     public Type[] ArgumentTypes
     {
-        get { return MyArgumentTypes; }
+        get { return _argumentTypes; }
     }
 
     /// <summary>
@@ -259,35 +259,35 @@ public class ResolveFunctionEventArgs : EventArgs
     /// </summary>
     public Type ReturnType
     {
-        get { return _myReturnType; }
-        set { _myReturnType = value; }
+        get { return _returnType; }
+        set { _returnType = value; }
     }
 }
 
 /// <summary>Supplies the arguments and result for <see cref="VariableCollection.InvokeFunction"/>.</summary>
 public class InvokeFunctionEventArgs : EventArgs
 {
-    private readonly string _myName;
-    private readonly object?[] _myArguments;
+    private readonly string _name;
+    private readonly object?[] _arguments;
 
-    private object? _myFunctionResult;
+    private object? _functionResult;
 
     internal InvokeFunctionEventArgs(string name, object?[] arguments)
     {
-        _myName = name;
-        _myArguments = arguments;
+        _name = name;
+        _arguments = arguments;
     }
 
     /// <summary>Gets the name of the function being evaluated.</summary>
     public string FunctionName
     {
-        get { return _myName; }
+        get { return _name; }
     }
 
     /// <summary>Gets the evaluated arguments in call order.</summary>
     public object[] Arguments
     {
-        get { return _myArguments; }
+        get { return _arguments; }
     }
 
     /// <summary>
@@ -295,8 +295,8 @@ public class InvokeFunctionEventArgs : EventArgs
     /// </summary>
     public object Result
     {
-        get { return _myFunctionResult; }
-        set { _myFunctionResult = value; }
+        get { return _functionResult; }
+        set { _functionResult = value; }
     }
 }
 

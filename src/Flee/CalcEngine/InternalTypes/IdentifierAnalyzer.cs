@@ -25,14 +25,14 @@ namespace Flee.CalcEngine.InternalTypes;
 
 internal class IdentifierAnalyzer : Analyzer
 {
-    private readonly List<string> _myIdentifiers;
-    private readonly Stack<int> _myContextStack;
-    private bool _myInFieldPropertyExpression;
+    private readonly List<string> _identifiers;
+    private readonly Stack<int> _contextStack;
+    private bool _inFieldPropertyExpression;
 
     public IdentifierAnalyzer()
     {
-        _myIdentifiers = new List<string>();
-        _myContextStack = new Stack<int>();
+        _identifiers = new List<string>();
+        _contextStack = new Stack<int>();
     }
 
     public override Node Exit(Node node)
@@ -48,9 +48,9 @@ internal class IdentifierAnalyzer : Analyzer
             case (int)ExpressionConstants.BASIC_EXPRESSION:
             case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
             case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
-                if (_myContextStack.Count > 0)
+                if (_contextStack.Count > 0)
                 {
-                    _myContextStack.Pop();
+                    _contextStack.Pop();
                 }
 
                 break;
@@ -66,7 +66,7 @@ internal class IdentifierAnalyzer : Analyzer
             case (int)ExpressionConstants.BASIC_EXPRESSION:
             case (int)ExpressionConstants.IN_TARGET_EXPRESSION:
             case (int)ExpressionConstants.MEMBER_ACCESS_EXPRESSION:
-                _myContextStack.Push(node.Id);
+                _contextStack.Push(node.Id);
                 break;
             case (int)ExpressionConstants.FIELD_PROPERTY_EXPRESSION:
                 EnterFieldPropertyExpression();
@@ -76,34 +76,34 @@ internal class IdentifierAnalyzer : Analyzer
 
     private void ExitIdentifier(Token node)
     {
-        if (_myInFieldPropertyExpression == false)
+        if (_inFieldPropertyExpression == false)
         {
             return;
         }
 
-        if (_myContextStack.Count > 0 &&
-            (_myContextStack.Peek() == (int)ExpressionConstants.BASIC_EXPRESSION ||
-             _myContextStack.Peek() == (int)ExpressionConstants.IN_TARGET_EXPRESSION))
+        if (_contextStack.Count > 0 &&
+            (_contextStack.Peek() == (int)ExpressionConstants.BASIC_EXPRESSION ||
+             _contextStack.Peek() == (int)ExpressionConstants.IN_TARGET_EXPRESSION))
         {
-            _myIdentifiers.Add(node.Image);
+            _identifiers.Add(node.Image);
         }
     }
 
     private void EnterFieldPropertyExpression()
     {
-        _myInFieldPropertyExpression = true;
+        _inFieldPropertyExpression = true;
     }
 
     private void ExitFieldPropertyExpression()
     {
-        _myInFieldPropertyExpression = false;
+        _inFieldPropertyExpression = false;
     }
 
     public override void Reset()
     {
-        _myIdentifiers.Clear();
-        _myContextStack.Clear();
-        _myInFieldPropertyExpression = false;
+        _identifiers.Clear();
+        _contextStack.Clear();
+        _inFieldPropertyExpression = false;
     }
 
     public ICollection<string> GetIdentifiers(ExpressionContext context)
@@ -111,7 +111,7 @@ internal class IdentifierAnalyzer : Analyzer
         var dict = new Dictionary<string, object?>(context.Options.StringComparer);
         ExpressionImports ei = context.Imports;
 
-        foreach (string identifier in _myIdentifiers)
+        foreach (string identifier in _identifiers)
         {
             // Skip names registered as namespaces
             if (ei.HasNamespace(identifier) == true)

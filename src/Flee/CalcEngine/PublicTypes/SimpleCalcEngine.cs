@@ -43,34 +43,34 @@ namespace Flee.CalcEngine.PublicTypes;
 /// </remarks>
 public class SimpleCalcEngine
 {
-    private readonly IDictionary<string, KeyValuePair<string, IExpression>> _myExpressions;
+    private readonly IDictionary<string, KeyValuePair<string, IExpression>> _expressions;
 
-    private ExpressionContext _myContext;
+    private ExpressionContext _context;
 
     /// <summary>Creates an empty engine with a new expression context.</summary>
     public SimpleCalcEngine()
     {
-        _myExpressions = new Dictionary<string, KeyValuePair<string, IExpression>>(StringComparer.OrdinalIgnoreCase);
-        _myContext = new ExpressionContext();
+        _expressions = new Dictionary<string, KeyValuePair<string, IExpression>>(StringComparer.OrdinalIgnoreCase);
+        _context = new ExpressionContext();
     }
 
     private void AddCompiledExpression(string expressionName, IExpression expression)
     {
-        if (_myExpressions.ContainsKey(expressionName) == true)
+        if (_expressions.ContainsKey(expressionName) == true)
         {
             throw new InvalidOperationException(
                 $"The calc engine already contains an expression named '{expressionName}'");
         }
         else
         {
-            _myExpressions.Add(expressionName, new KeyValuePair<string, IExpression>(expressionName, expression));
-            _myContext.Variables.Clear();
+            _expressions.Add(expressionName, new KeyValuePair<string, IExpression>(expressionName, expression));
+            _context.Variables.Clear();
         }
     }
 
     private ExpressionContext ParseAndLink(string expressionName, string expression)
     {
-        ExpressionContext context2 = _myContext.CloneInternal(true);
+        ExpressionContext context2 = _context.CloneInternal(true);
         context2.Options.SetOwnerType(context2.ExpressionOwner.GetType());
         context2.Imports.ImportOwner(context2.Options.OwnerType);
         ICollection<string> identifiers = Context.ParseIdentifiers(expression, context2);
@@ -93,7 +93,7 @@ public class SimpleCalcEngine
     private void LinkIdentifier(string identifier, string expressionName, ExpressionContext context)
     {
         bool caseSensitive = context.Options.CaseSensitive;
-        if (!_myExpressions.TryGetValue(identifier, out KeyValuePair<string, IExpression> child) ||
+        if (!_expressions.TryGetValue(identifier, out KeyValuePair<string, IExpression> child) ||
             (caseSensitive && !string.Equals(child.Key, identifier, StringComparison.Ordinal)))
         {
             if (IsResolvableIdentifier(identifier, context))
@@ -187,7 +187,7 @@ public class SimpleCalcEngine
     /// <summary>Removes all registered expressions, retaining the current context.</summary>
     public void Clear()
     {
-        _myExpressions.Clear();
+        _expressions.Clear();
     }
 
     /// <summary>Gets a compiled expression by name, or null if the name is unknown.</summary>
@@ -196,18 +196,18 @@ public class SimpleCalcEngine
     {
         get
         {
-            return _myExpressions.TryGetValue(name, out KeyValuePair<string, IExpression> entry) ? entry.Value : null;
+            return _expressions.TryGetValue(name, out KeyValuePair<string, IExpression> entry) ? entry.Value : null;
         }
     }
 
     /// <summary>Gets or sets the context used to compile subsequent expressions.</summary>
     public ExpressionContext Context
     {
-        get { return _myContext; }
+        get { return _context; }
         set
         {
             Utility.AssertNotNull(value, nameof(value));
-            _myContext = value;
+            _context = value;
         }
     }
 }

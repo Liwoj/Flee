@@ -25,13 +25,13 @@ namespace Flee.Resources;
 
 internal class FleeResourceManager
 {
-    private readonly Dictionary<string, ResourceManager> MyResourceManagers;
+    private readonly Dictionary<string, ResourceManager> _resourceManagers;
 
-    private static readonly FleeResourceManager OurInstance = new FleeResourceManager();
+    private static readonly FleeResourceManager s_instance = new FleeResourceManager();
 
     private FleeResourceManager()
     {
-        MyResourceManagers = new Dictionary<string, ResourceManager>(StringComparer.OrdinalIgnoreCase);
+        _resourceManagers = new Dictionary<string, ResourceManager>(StringComparer.OrdinalIgnoreCase);
     }
 
     private ResourceManager GetResourceManager(string resourceFile)
@@ -39,11 +39,11 @@ internal class FleeResourceManager
         lock (this)
         {
             ResourceManager? rm = null;
-            if (MyResourceManagers.TryGetValue(resourceFile, out rm) == false)
+            if (_resourceManagers.TryGetValue(resourceFile, out rm) == false)
             {
                 Type t = typeof(FleeResourceManager);
                 rm = new ResourceManager(string.Format("{0}.{1}", t.Namespace, resourceFile), t.Assembly);
-                MyResourceManagers.Add(resourceFile, rm);
+                _resourceManagers.Add(resourceFile, rm);
             }
 
             return rm;
@@ -73,6 +73,6 @@ internal class FleeResourceManager
 
     public static FleeResourceManager Instance
     {
-        get { return OurInstance; }
+        get { return s_instance; }
     }
 }

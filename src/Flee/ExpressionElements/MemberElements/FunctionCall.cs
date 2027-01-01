@@ -33,34 +33,34 @@ namespace Flee.ExpressionElements.MemberElements;
 /// <summary>Represents a function call in an expression.</summary>
 internal class FunctionCallElement : NamedMemberElement
 {
-    private readonly ArgumentList _myArguments;
-    private readonly ICollection<MethodInfo>? _myMethods;
-    private CustomMethodInfo? _myTargetMethodInfo;
+    private readonly ArgumentList _arguments;
+    private readonly ICollection<MethodInfo>? _methods;
+    private CustomMethodInfo? _targetMethodInfo;
 
-    private Type? _myOnDemandFunctionReturnType;
+    private Type? _onDemandFunctionReturnType;
 
     // Successful resolution selects a method unless this is an on-demand function.
-    private CustomMethodInfo BoundMethod => _myTargetMethodInfo!;
+    private CustomMethodInfo BoundMethod => _targetMethodInfo!;
 
     public FunctionCallElement(string name, ArgumentList arguments)
         : base(name)
     {
-        _myArguments = arguments;
+        _arguments = arguments;
     }
 
     internal FunctionCallElement(string name, ICollection<MethodInfo> methods, ArgumentList arguments)
         : base(name)
     {
-        _myArguments = arguments;
-        _myMethods = methods;
+        _arguments = arguments;
+        _methods = methods;
     }
 
     protected override void ResolveInternal()
     {
         // Get the types of our arguments
-        Type[] argTypes = _myArguments.GetArgumentTypes();
+        Type[] argTypes = _arguments.GetArgumentTypes();
         // Find all methods with our name on the type
-        ICollection<MethodInfo>? methods = _myMethods;
+        ICollection<MethodInfo>? methods = _methods;
 
         if (methods == null)
         {
@@ -74,20 +74,20 @@ internal class FunctionCallElement : NamedMemberElement
         if (methods.Count > 0)
         {
             // More than one method exists with this name
-            BindToMethod(methods, MyPrevious, argTypes);
+            BindToMethod(methods, Previous, argTypes);
             return;
         }
 
         // No methods with this name exist; try to bind to an on-demand function
-        if (MyPrevious == null && MyImport == null)
+        if (Previous == null && Import == null)
         {
-            _myOnDemandFunctionReturnType = MyContext.Variables.ResolveOnDemandFunction(MemberName, argTypes);
+            _onDemandFunctionReturnType = Context.Variables.ResolveOnDemandFunction(MemberName, argTypes);
         }
 
-        if (_myOnDemandFunctionReturnType == null)
+        if (_onDemandFunctionReturnType == null)
         {
             // Failed to bind to a function
-            ThrowFunctionNotFoundException(MyPrevious);
+            ThrowFunctionNotFoundException(Previous);
         }
     }
 
@@ -99,7 +99,7 @@ internal class FunctionCallElement : NamedMemberElement
                 CompileErrorResourceKeys.UndefinedFunction,
                 CompileExceptionReason.UndefinedName,
                 MemberName,
-                _myArguments);
+                _arguments);
         }
         else
         {
@@ -107,7 +107,7 @@ internal class FunctionCallElement : NamedMemberElement
                 CompileErrorResourceKeys.UndefinedFunctionOnType,
                 CompileExceptionReason.UndefinedName,
                 MemberName,
-                _myArguments,
+                _arguments,
                 previous.TargetType.Name);
         }
     }
@@ -120,7 +120,7 @@ internal class FunctionCallElement : NamedMemberElement
                 CompileErrorResourceKeys.NoAccessibleMatches,
                 CompileExceptionReason.AccessDenied,
                 MemberName,
-                _myArguments);
+                _arguments);
         }
         else
         {
@@ -128,7 +128,7 @@ internal class FunctionCallElement : NamedMemberElement
                 CompileErrorResourceKeys.NoAccessibleMatchesOnType,
                 CompileExceptionReason.AccessDenied,
                 MemberName,
-                _myArguments,
+                _arguments,
                 previous.TargetType.Name);
         }
     }
@@ -139,7 +139,7 @@ internal class FunctionCallElement : NamedMemberElement
             CompileErrorResourceKeys.AmbiguousCallOfFunction,
             CompileExceptionReason.AmbiguousMatch,
             MemberName,
-            _myArguments);
+            _arguments);
     }
 
     /// <summary>
@@ -163,20 +163,20 @@ internal class FunctionCallElement : NamedMemberElement
         CustomMethodInfo[] arr = customInfos.ToArray();
         customInfos.Clear();
 
-        // Qualified static calls (MyPrevious == null && MyImport != null) and default-owner
+        // Qualified static calls (Previous == null && Import != null) and default-owner
         // contexts (where ExpressionOwner is the internal DefaultExpressionOwner placeholder)
         // do not have a user-supplied receiver for unqualified extension-method binding.
-        bool allowExtensionMethod = MyPrevious != null ||
-                                    (MyImport == null &&
-                                     MyContext.ExpressionOwner != null &&
-                                     MyContext.ExpressionOwner.GetType() != typeof(DefaultExpressionOwner));
+        bool allowExtensionMethod = Previous != null ||
+                                    (Import == null &&
+                                     Context.ExpressionOwner != null &&
+                                     Context.ExpressionOwner.GetType() != typeof(DefaultExpressionOwner));
 
         foreach (CustomMethodInfo cmi in arr)
         {
             if (cmi.IsMatch(
                     argTypes,
-                    MyPrevious,
-                    MyContext,
+                    Previous,
+                    Context,
                     allowExtensionMethod) == true)
             {
                 customInfos.Add(cmi);
@@ -250,7 +250,7 @@ internal class FunctionCallElement : NamedMemberElement
         DetectAmbiguousMatches(infos);
 
         // If we get here, then there is only one best match
-        _myTargetMethodInfo = infos[0];
+        _targetMethodInfo = infos[0];
     }
 
     private CustomMethodInfo[] GetAccessibleInfos(CustomMethodInfo[] infos)
@@ -297,7 +297,7 @@ internal class FunctionCallElement : NamedMemberElement
     {
         base.Validate();
 
-        Type returnType = _myOnDemandFunctionReturnType ?? Method.ReturnType;
+        Type returnType = _onDemandFunctionReturnType ?? Method.ReturnType;
 
         // Any function reference in an expression must return a value
         if (object.ReferenceEquals(returnType, typeof(void)))
@@ -313,19 +313,19 @@ internal class FunctionCallElement : NamedMemberElement
     {
         base.Emit(ilg, services);
 
-        ExpressionElement[] elements = _myArguments.ToArray();
+        ExpressionElement[] elements = _arguments.ToArray();
 
         // If we are an on-demand function, then emit that and exit
-        if ((_myOnDemandFunctionReturnType != null))
+        if ((_onDemandFunctionReturnType != null))
         {
-            EmitOnDemandFunction(elements, ilg, services, _myOnDemandFunctionReturnType);
+            EmitOnDemandFunction(elements, ilg, services, _onDemandFunctionReturnType);
             return;
         }
 
-        bool isOwnerMember = MyOptions.IsOwnerType(Method.ReflectedType);
+        bool isOwnerMember = Options.IsOwnerType(Method.ReflectedType);
 
         // Load the owner if required
-        if (MyPrevious == null && isOwnerMember == true && IsStatic == false)
+        if (Previous == null && isOwnerMember == true && IsStatic == false)
         {
             EmitLoadOwner(ilg);
         }
@@ -454,7 +454,7 @@ internal class FunctionCallElement : NamedMemberElement
     public void EmitFunctionCall(bool nextRequiresAddress, FleeILGenerator ilg, IServiceProvider services)
     {
         ParameterInfo[] parameters = Method.GetParameters();
-        ExpressionElement[] elements = _myArguments.ToArray();
+        ExpressionElement[] elements = _arguments.ToArray();
 
         // Emit either a regular or paramArray call
         if (BoundMethod.ExpandedArguments is { } arguments)
@@ -494,14 +494,14 @@ internal class FunctionCallElement : NamedMemberElement
     private void EmitExtensionReceiver(ParameterInfo receiverParameter, FleeILGenerator ilg)
     {
         Type receiverType;
-        if (MyPrevious == null)
+        if (Previous == null)
         {
             EmitLoadOwner(ilg);
-            receiverType = MyOptions.OwnerType;
+            receiverType = Options.OwnerType;
         }
         else
         {
-            receiverType = MyPrevious.TargetType;
+            receiverType = Previous.TargetType;
         }
 
         bool receiverConverted =
@@ -564,9 +564,9 @@ internal class FunctionCallElement : NamedMemberElement
     {
         get
         {
-            if ((_myOnDemandFunctionReturnType != null))
+            if ((_onDemandFunctionReturnType != null))
             {
-                return _myOnDemandFunctionReturnType;
+                return _onDemandFunctionReturnType;
             }
             else
             {
@@ -576,10 +576,10 @@ internal class FunctionCallElement : NamedMemberElement
     }
 
     protected override bool RequiresAddress =>
-        _myOnDemandFunctionReturnType == null && !IsExtensionMethod && !IsGetTypeMethod(Method);
+        _onDemandFunctionReturnType == null && !IsExtensionMethod && !IsGetTypeMethod(Method);
 
-    public override bool IsStatic => _myOnDemandFunctionReturnType == null && Method.IsStatic;
+    public override bool IsStatic => _onDemandFunctionReturnType == null && Method.IsStatic;
 
     public override bool IsExtensionMethod =>
-        _myOnDemandFunctionReturnType == null && BoundMethod.IsExtensionMethod;
+        _onDemandFunctionReturnType == null && BoundMethod.IsExtensionMethod;
 }

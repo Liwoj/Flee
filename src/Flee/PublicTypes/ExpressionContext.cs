@@ -54,11 +54,11 @@ namespace Flee.PublicTypes;
 /// </example>
 public sealed class ExpressionContext
 {
-    private PropertyDictionary _myProperties;
+    private PropertyDictionary _properties;
 
-    private readonly object _mySyncRoot = new object();
+    private readonly object _syncRoot = new object();
 
-    private VariableCollection _myVariables;
+    private VariableCollection _variables;
 
     /// <summary>
     /// Creates a context with the default expression owner and no user-defined variables or
@@ -77,21 +77,21 @@ public sealed class ExpressionContext
     public ExpressionContext(object expressionOwner)
     {
         Utility.AssertNotNull(expressionOwner, nameof(expressionOwner));
-        _myProperties = new PropertyDictionary();
+        _properties = new PropertyDictionary();
 
-        _myProperties.SetValue("CalculationEngine", null);
-        _myProperties.SetValue("CalcEngineExpressionName", null);
+        _properties.SetValue("CalculationEngine", null);
+        _properties.SetValue("CalcEngineExpressionName", null);
 
-        _myProperties.SetValue("ExpressionOwner", expressionOwner);
+        _properties.SetValue("ExpressionOwner", expressionOwner);
 
-        _myProperties.SetValue("ParserOptions", new ExpressionParserOptions(this));
+        _properties.SetValue("ParserOptions", new ExpressionParserOptions(this));
 
-        _myProperties.SetValue("Options", new ExpressionOptions(this));
-        _myProperties.SetValue("Imports", new ExpressionImports(this));
+        _properties.SetValue("Options", new ExpressionOptions(this));
+        _properties.SetValue("Imports", new ExpressionImports(this));
         Imports.AttachImports();
-        _myVariables = new VariableCollection(this);
+        _variables = new VariableCollection(this);
 
-        _myProperties.SetToDefault<bool>("NoClone");
+        _properties.SetToDefault<bool>("NoClone");
 
         RecreateParser();
     }
@@ -128,26 +128,26 @@ public sealed class ExpressionContext
     internal ExpressionContext CloneInternal(bool cloneVariables, bool preserveCalcEngine = false)
     {
         var context = (ExpressionContext)MemberwiseClone();
-        context._myProperties = _myProperties.Clone();
-        context._myProperties.SetValue("Options", new ExpressionOptions(context, Options));
-        context._myProperties.SetValue("ParserOptions", new ExpressionParserOptions(context, ParserOptions));
+        context._properties = _properties.Clone();
+        context._properties.SetValue("Options", new ExpressionOptions(context, Options));
+        context._properties.SetValue("ParserOptions", new ExpressionParserOptions(context, ParserOptions));
         // Identifier analysis has mutable state and is created lazily for each context.
-        context._myProperties.SetToDefault<ExpressionParser?>("IdentifierParser");
-        context._myProperties.SetToDefault<bool>("NoClone");
-        context._myProperties.SetValue("CalcEngineExpressionName", null);
+        context._properties.SetToDefault<ExpressionParser?>("IdentifierParser");
+        context._properties.SetToDefault<bool>("NoClone");
+        context._properties.SetValue("CalcEngineExpressionName", null);
         if (preserveCalcEngine == false)
         {
-            context._myProperties.SetValue("CalculationEngine", null);
+            context._properties.SetValue("CalculationEngine", null);
         }
 
-        context._myProperties.SetValue("Imports", context.Imports.Clone(context));
+        context._properties.SetValue("Imports", context.Imports.Clone(context));
         context.Imports.AttachImports();
 
         if (cloneVariables == true)
         {
-            context._myVariables = new VariableCollection(context);
-            Variables.Copy(context._myVariables);
-            Variables.CopyHandlers(context._myVariables);
+            context._variables = new VariableCollection(context);
+            Variables.Copy(context._variables);
+            Variables.CopyHandlers(context._variables);
         }
 
         return context;
@@ -167,7 +167,7 @@ public sealed class ExpressionContext
 
     internal ExpressionElement Parse(string expression, IServiceProvider services)
     {
-        lock (_mySyncRoot)
+        lock (_syncRoot)
         {
             var reader = new StringReader(expression);
             ExpressionParser parser = Parser;
@@ -202,12 +202,12 @@ public sealed class ExpressionContext
 
     internal void RecreateParser()
     {
-        lock (_mySyncRoot)
+        lock (_syncRoot)
         {
             var analyzer = new FleeExpressionAnalyzer();
             var parser = new ExpressionParser(TextReader.Null, analyzer, new ExpressionTokenizerOptions(ParserOptions));
-            _myProperties.SetValue("ExpressionParser", parser);
-            _myProperties.SetToDefault<ExpressionParser?>("IdentifierParser");
+            _properties.SetValue("ExpressionParser", parser);
+            _properties.SetToDefault<ExpressionParser?>("IdentifierParser");
         }
     }
 
@@ -226,18 +226,18 @@ public sealed class ExpressionContext
 
     internal void SetCalcEngine(CalculationEngine engine, string calcEngineExpressionName)
     {
-        _myProperties.SetValue("CalculationEngine", engine);
-        _myProperties.SetValue("CalcEngineExpressionName", calcEngineExpressionName);
+        _properties.SetValue("CalculationEngine", engine);
+        _properties.SetValue("CalcEngineExpressionName", calcEngineExpressionName);
     }
 
     internal void ClearCalcEngineExpressionName()
     {
-        _myProperties.SetValue("CalcEngineExpressionName", null);
+        _properties.SetValue("CalcEngineExpressionName", null);
     }
 
     internal ICollection<string> ParseIdentifiers(string expression, ExpressionContext identifierContext)
     {
-        lock (_mySyncRoot)
+        lock (_syncRoot)
         {
             ExpressionParser parser = IdentifierParser;
             var sr = new StringReader(expression);
@@ -304,7 +304,7 @@ public sealed class ExpressionContext
     {
         get
         {
-            ExpressionParser? parser = _myProperties.GetValue<ExpressionParser?>("IdentifierParser");
+            ExpressionParser? parser = _properties.GetValue<ExpressionParser?>("IdentifierParser");
 
             if (parser == null)
             {
@@ -313,7 +313,7 @@ public sealed class ExpressionContext
                     System.IO.TextReader.Null,
                     analyzer,
                     new ExpressionTokenizerOptions(ParserOptions));
-                _myProperties.SetValue("IdentifierParser", parser);
+                _properties.SetValue("IdentifierParser", parser);
             }
 
             return parser;
@@ -322,26 +322,26 @@ public sealed class ExpressionContext
 
     internal bool NoClone
     {
-        get { return _myProperties.GetValue<bool>("NoClone"); }
-        set { _myProperties.SetValue("NoClone", value); }
+        get { return _properties.GetValue<bool>("NoClone"); }
+        set { _properties.SetValue("NoClone", value); }
     }
 
-    internal object ExpressionOwner => _myProperties.GetValue<object>("ExpressionOwner");
+    internal object ExpressionOwner => _properties.GetValue<object>("ExpressionOwner");
 
-    internal string? CalcEngineExpressionName => _myProperties.GetValue<string?>("CalcEngineExpressionName");
+    internal string? CalcEngineExpressionName => _properties.GetValue<string?>("CalcEngineExpressionName");
 
-    internal ExpressionParser Parser => _myProperties.GetValue<ExpressionParser>("ExpressionParser");
+    internal ExpressionParser Parser => _properties.GetValue<ExpressionParser>("ExpressionParser");
 
     /// <summary>Gets the settings for name resolution, literal types and code generation.</summary>
-    public ExpressionOptions Options => _myProperties.GetValue<ExpressionOptions>("Options");
+    public ExpressionOptions Options => _properties.GetValue<ExpressionOptions>("Options");
 
     /// <summary>Gets the types, methods and namespaces available to expressions.</summary>
-    public ExpressionImports Imports => _myProperties.GetValue<ExpressionImports>("Imports");
+    public ExpressionImports Imports => _properties.GetValue<ExpressionImports>("Imports");
 
     /// <summary>
     /// Gets the variables and event handlers shared by expressions compiled from this context.
     /// </summary>
-    public VariableCollection Variables => _myVariables;
+    public VariableCollection Variables => _variables;
 
     /// <summary>
     /// Gets the engine used to resolve references to other expressions, or null for a standalone
@@ -351,9 +351,9 @@ public sealed class ExpressionContext
     {
         // Avoid JIT-compiling the property lookup into every expression that references an atom.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        get => _myProperties.GetValue<CalculationEngine?>("CalculationEngine");
+        get => _properties.GetValue<CalculationEngine?>("CalculationEngine");
     }
 
     /// <summary>Gets the syntax settings for numeric literals, dates and argument lists.</summary>
-    public ExpressionParserOptions ParserOptions => _myProperties.GetValue<ExpressionParserOptions>("ParserOptions");
+    public ExpressionParserOptions ParserOptions => _properties.GetValue<ExpressionParserOptions>("ParserOptions");
 }

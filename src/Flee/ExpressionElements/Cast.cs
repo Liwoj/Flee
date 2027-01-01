@@ -31,8 +31,8 @@ namespace Flee.ExpressionElements;
 
 internal class CastElement : ExpressionElement
 {
-    private readonly ExpressionElement _myCastExpression;
-    private readonly Type _myDestType;
+    private readonly ExpressionElement _castExpression;
+    private readonly Type _destType;
 
     public CastElement(
         ExpressionElement castExpression,
@@ -40,7 +40,7 @@ internal class CastElement : ExpressionElement
         bool isArray,
         IServiceProvider services)
     {
-        _myCastExpression = castExpression;
+        _castExpression = castExpression;
 
         Type? destType = GetDestType(destTypeParts, services);
 
@@ -52,13 +52,13 @@ internal class CastElement : ExpressionElement
                 GetDestTypeString(destTypeParts, isArray));
         }
 
-        _myDestType = destType;
+        _destType = destType;
         if (isArray == true)
         {
-            _myDestType = _myDestType.MakeArrayType();
+            _destType = _destType.MakeArrayType();
         }
 
-        if (IsValidCast(_myCastExpression.ResultType, _myDestType) == false)
+        if (IsValidCast(_castExpression.ResultType, _destType) == false)
         {
             ThrowInvalidCastException();
         }
@@ -299,8 +299,8 @@ internal class CastElement : ExpressionElement
         base.ThrowCompileException(
             CompileErrorResourceKeys.CannotConvertType,
             CompileExceptionReason.InvalidExplicitCast,
-            _myCastExpression.ResultType.Name,
-            _myDestType.Name);
+            _castExpression.ResultType.Name,
+            _destType.Name);
     }
 
     private static bool IsCastableNumericType(Type t)
@@ -325,10 +325,10 @@ internal class CastElement : ExpressionElement
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        _myCastExpression.Emit(ilg, services);
+        _castExpression.Emit(ilg, services);
 
-        Type sourceType = _myCastExpression.ResultType;
-        Type destType = _myDestType;
+        Type sourceType = _castExpression.ResultType;
+        Type destType = _destType;
 
         EmitCast(
             ilg,
@@ -597,5 +597,5 @@ internal class CastElement : ExpressionElement
         }
     }
 
-    public override System.Type ResultType => _myDestType;
+    public override System.Type ResultType => _destType;
 }

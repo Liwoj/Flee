@@ -27,11 +27,11 @@ namespace Flee.ExpressionElements.Literals.Integral;
 internal class UInt32LiteralElement : IntegralLiteralElement
 {
     private const uint Int32MinMagnitude = 2147483648u;
-    private readonly uint _myValue;
+    private readonly uint _value;
 
     public UInt32LiteralElement(uint value, bool canNegateToInt32MinValue = false)
     {
-        _myValue = value;
+        _value = value;
         CanNegateToInt32MinValue = canNegateToInt32MinValue && value == Int32MinMagnitude;
     }
 
@@ -59,7 +59,7 @@ internal class UInt32LiteralElement : IntegralLiteralElement
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        EmitLoad(unchecked((int)_myValue), ilg);
+        EmitLoad(unchecked((int)_value), ilg);
     }
 
     public override System.Type ResultType => typeof(uint);
