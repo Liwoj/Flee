@@ -91,6 +91,32 @@ public class ParserCloneTests
     }
 
     [Test]
+    public void CustomDecimalSeparatorIsIsolatedAcrossClonesAndCompiledExpressions()
+    {
+        ExpressionContext parent = InvariantContext();
+        parent.ParserOptions.DecimalSeparator = ':';
+        parent.ParserOptions.RecreateParser();
+        ExpressionContext child = parent.Clone();
+        ExpressionContext nested = child.Clone();
+        IDynamicExpression expression = child.CompileDynamic("1:5");
+
+        parent.ParserOptions.DecimalSeparator = '.';
+        parent.ParserOptions.RecreateParser();
+        child.ParserOptions.FunctionArgumentSeparator = ';';
+        child.ParserOptions.DecimalSeparator = ',';
+        child.ParserOptions.RecreateParser();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(parent.CompileGeneric<double>("1.5").Evaluate(), Is.EqualTo(1.5));
+            Assert.That(child.CompileGeneric<float>("1,5f").Evaluate(), Is.EqualTo(1.5f));
+            Assert.That(nested.CompileGeneric<decimal>("1:5m").Evaluate(), Is.EqualTo(1.5m));
+            Assert.That(expression.Context.CompileDynamic("1:5").Evaluate(), Is.EqualTo(1.5));
+            Assert.That(expression.Evaluate(), Is.EqualTo(1.5));
+        }
+    }
+
+    [Test]
     public void CompiledExpressionContextCanChangeCultureIndependently()
     {
         ExpressionContext original = InvariantContext();
