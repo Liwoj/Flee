@@ -31,9 +31,11 @@ namespace Flee.PublicTypes;
 /// </remarks>
 public class ExpressionParserOptions
 {
+    private static readonly NumberFormatInfo s_commaFormat = CreateNumberFormat(',');
     private readonly PropertyDictionary _myProperties;
     private readonly ExpressionContext _myOwner;
-    private readonly CultureInfo _myParseCulture;
+    private NumberFormatInfo _numberFormat;
+    private char _decimalSeparator;
 
     private NumberStyles NumberStyles = NumberStyles.AllowDecimalPoint | NumberStyles.AllowExponent | NumberStyles.None;
 
@@ -41,7 +43,8 @@ public class ExpressionParserOptions
     {
         _myOwner = owner;
         _myProperties = new PropertyDictionary();
-        _myParseCulture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        _numberFormat = NumberFormatInfo.InvariantInfo;
+        _decimalSeparator = '.';
         InitializeProperties();
     }
 
@@ -49,7 +52,8 @@ public class ExpressionParserOptions
     {
         _myOwner = owner;
         _myProperties = source._myProperties.Clone();
-        _myParseCulture = (CultureInfo)source._myParseCulture.Clone();
+        _numberFormat = source._numberFormat;
+        _decimalSeparator = source._decimalSeparator;
     }
 
     /// <summary>
@@ -63,24 +67,30 @@ public class ExpressionParserOptions
 
     internal double ParseDouble(string image)
     {
-        return double.Parse(image, NumberStyles, _myParseCulture);
+        return double.Parse(image, NumberStyles, _numberFormat);
     }
 
     internal float ParseSingle(string image)
     {
-        return float.Parse(image, NumberStyles, _myParseCulture);
+        return float.Parse(image, NumberStyles, _numberFormat);
     }
 
     internal decimal ParseDecimal(string image)
     {
-        return decimal.Parse(image, NumberStyles, _myParseCulture);
+        return decimal.Parse(image, NumberStyles, _numberFormat);
+    }
+
+    private static NumberFormatInfo CreateNumberFormat(char separator)
+    {
+        var format = (NumberFormatInfo)NumberFormatInfo.InvariantInfo.Clone();
+        format.NumberDecimalSeparator = separator.ToString();
+        return NumberFormatInfo.ReadOnly(format);
     }
 
     private void InitializeProperties()
     {
         DateTimeFormat = "dd/MM/yyyy";
         RequireDigitsBeforeDecimalPoint = false;
-        DecimalSeparator = '.';
         FunctionArgumentSeparator = ',';
     }
 
@@ -113,11 +123,22 @@ public class ExpressionParserOptions
     /// </summary>
     public char DecimalSeparator
     {
-        get { return _myProperties.GetValue<char>("DecimalSeparator"); }
+        get => _decimalSeparator;
         set
         {
-            _myProperties.SetValue("DecimalSeparator", value);
-            _myParseCulture.NumberFormat.NumberDecimalSeparator = value.ToString();
+            if (_decimalSeparator == value)
+            {
+                return;
+            }
+
+            // Clones share read-only formats. Changing syntax replaces only this context's format.
+            _numberFormat = value switch
+            {
+                '.' => NumberFormatInfo.InvariantInfo,
+                ',' => s_commaFormat,
+                _ => CreateNumberFormat(value),
+            };
+            _decimalSeparator = value;
         }
     }
 
