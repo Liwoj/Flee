@@ -42,9 +42,9 @@ namespace Flee.PublicTypes;
 /// </remarks>
 public sealed class VariableCollection : IDictionary<string, object>
 {
-    private IDictionary<string, IVariable> _myVariables;
-    private readonly ExpressionContext _myContext;
-    private Dictionary<string, Type>? _myPreResolvedVariableTypes;
+    private IDictionary<string, IVariable> _variables;
+    private readonly ExpressionContext _context;
+    private Dictionary<string, Type>? _preResolvedVariableTypes;
 
     /// <summary>Occurs when Flee needs the type of an undefined variable during name resolution.</summary>
     /// <remarks>
@@ -98,32 +98,32 @@ public sealed class VariableCollection : IDictionary<string, object>
 
     internal VariableCollection(ExpressionContext context)
     {
-        _myContext = context;
-        _myVariables = CreateDictionary();
+        _context = context;
+        _variables = CreateDictionary();
         HookOptions();
     }
 
     private void HookOptions()
     {
-        _myContext.Options.CaseSensitiveChanged += OnOptionsCaseSensitiveChanged;
+        _context.Options.CaseSensitiveChanged += OnOptionsCaseSensitiveChanged;
     }
 
     private IDictionary<string, IVariable> CreateDictionary()
     {
-        return new Dictionary<string, IVariable>(_myContext.Options.StringComparer);
+        return new Dictionary<string, IVariable>(_context.Options.StringComparer);
     }
 
     private void OnOptionsCaseSensitiveChanged(object? sender, EventArgs e)
     {
-        _myVariables = CreateDictionary();
+        _variables = CreateDictionary();
     }
 
     internal void Copy(VariableCollection dest)
     {
-        foreach (KeyValuePair<string, IVariable> pair in _myVariables)
+        foreach (KeyValuePair<string, IVariable> pair in _variables)
         {
             IVariable copyVariable = pair.Value.Clone();
-            dest._myVariables.Add(pair.Key, copyVariable);
+            dest._variables.Add(pair.Key, copyVariable);
         }
     }
 
@@ -143,8 +143,8 @@ public sealed class VariableCollection : IDictionary<string, object>
             return false;
         }
 
-        _myPreResolvedVariableTypes ??= new Dictionary<string, Type>(_myContext.Options.StringComparer);
-        _myPreResolvedVariableTypes[name] = variableType;
+        _preResolvedVariableTypes ??= new Dictionary<string, Type>(_context.Options.StringComparer);
+        _preResolvedVariableTypes[name] = variableType;
         return true;
     }
 
@@ -164,14 +164,14 @@ public sealed class VariableCollection : IDictionary<string, object>
 
     internal void ClearPreResolvedVariableTypes()
     {
-        _myPreResolvedVariableTypes = null;
+        _preResolvedVariableTypes = null;
     }
 
     internal void DefineVariableInternal(string name, Type variableType, object? variableValue)
     {
         Utility.AssertNotNull(variableType, nameof(variableType));
 
-        if (_myVariables.ContainsKey(name) == true)
+        if (_variables.ContainsKey(name) == true)
         {
             string msg = Utility.GetGeneralErrorMessage(GeneralErrorResourceKeys.VariableWithNameAlreadyDefined, name);
             throw new ArgumentException(msg);
@@ -183,18 +183,18 @@ public sealed class VariableCollection : IDictionary<string, object>
             v.ValueAsObject = variableValue;
         }
 
-        _myVariables.Add(name, v);
+        _variables.Add(name, v);
     }
 
     internal Type? GetVariableTypeInternal(string name)
     {
-        if (_myVariables.TryGetValue(name, out IVariable? value))
+        if (_variables.TryGetValue(name, out IVariable? value))
         {
             return value.VariableType;
         }
 
-        if (_myPreResolvedVariableTypes != null &&
-            _myPreResolvedVariableTypes.TryGetValue(name, out Type? preResolvedType))
+        if (_preResolvedVariableTypes != null &&
+            _preResolvedVariableTypes.TryGetValue(name, out Type? preResolvedType))
         {
             return preResolvedType;
         }
@@ -207,7 +207,7 @@ public sealed class VariableCollection : IDictionary<string, object>
 
     private IVariable GetRequiredVariable(string name)
     {
-        if (_myVariables.TryGetValue(name, out IVariable? value))
+        if (_variables.TryGetValue(name, out IVariable? value))
         {
             return value;
         }
@@ -245,7 +245,7 @@ public sealed class VariableCollection : IDictionary<string, object>
         else
         {
             // Create a variable for a regular value
-            _myContext.AssertTypeIsAccessible(variableValueType);
+            _context.AssertTypeIsAccessible(variableValueType);
             variableType = typeof(GenericVariable<>);
         }
 
@@ -333,7 +333,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     {
         var dict = new Dictionary<string, object>();
 
-        foreach (KeyValuePair<string, IVariable> pair in _myVariables)
+        foreach (KeyValuePair<string, IVariable> pair in _variables)
         {
             dict.Add(pair.Key, pair.Value.ValueAsObject);
         }
@@ -372,7 +372,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public T GetVariableValueInternal<T>(string name)
     {
-        if (_myVariables.TryGetValue(name, out IVariable? variable))
+        if (_variables.TryGetValue(name, out IVariable? variable))
         {
             if (variable is IGenericVariable<T> generic)
             {
@@ -400,7 +400,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <exception cref="ArgumentException">The property is missing or its value has an incompatible type.</exception>
     public T GetVirtualPropertyValueInternal<T>(string name, object component)
     {
-        return GetVirtualPropertyValueInternal<T>(name, component, !_myContext.Options.CaseSensitive);
+        return GetVirtualPropertyValueInternal<T>(name, component, !_context.Options.CaseSensitive);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -460,7 +460,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <summary>Removes all stored variables. Event subscriptions remain in place.</summary>
     public void Clear()
     {
-        _myVariables.Clear();
+        _variables.Clear();
     }
 
     private bool ContainsPair(KeyValuePair<string, object> item)
@@ -513,7 +513,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <returns>True if the name is present, without consulting resolution events.</returns>
     public bool ContainsKey(string name)
     {
-        return _myVariables.ContainsKey(name);
+        return _variables.ContainsKey(name);
     }
 
     /// <summary>Removes a stored variable.</summary>
@@ -521,7 +521,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <returns>True if the collection contained the variable.</returns>
     public bool Remove(string name)
     {
-        return _myVariables.Remove(name);
+        return _variables.Remove(name);
     }
 
     /// <summary>Looks up a stored value without evaluating expressions or raising resolution events.</summary>
@@ -530,7 +530,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <returns>True if the variable is defined, even when its value is null.</returns>
     public bool TryGetValue(string key, out object value)
     {
-        _myVariables.TryGetValue(key, out IVariable? v);
+        _variables.TryGetValue(key, out IVariable? v);
         value = v?.ValueAsObject;
         return v != null;
     }
@@ -554,7 +554,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     }
 
     /// <summary>Gets the number of stored variables.</summary>
-    public int Count => _myVariables.Count;
+    public int Count => _variables.Count;
 
     /// <summary>Gets whether the collection is read-only. Always false.</summary>
     public bool IsReadOnly => false;
@@ -586,7 +586,7 @@ public sealed class VariableCollection : IDictionary<string, object>
         }
         set
         {
-            if (_myVariables.TryGetValue(name, out IVariable? v))
+            if (_variables.TryGetValue(name, out IVariable? v))
             {
                 v.ValueAsObject = value;
             }
@@ -598,7 +598,7 @@ public sealed class VariableCollection : IDictionary<string, object>
     }
 
     /// <summary>Gets the names of the stored variables.</summary>
-    public System.Collections.Generic.ICollection<string> Keys => _myVariables.Keys;
+    public System.Collections.Generic.ICollection<string> Keys => _variables.Keys;
 
     /// <summary>Gets a snapshot of the stored values without evaluating expression variables.</summary>
     public System.Collections.Generic.ICollection<object> Values

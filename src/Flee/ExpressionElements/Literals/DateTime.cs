@@ -31,11 +31,11 @@ namespace Flee.ExpressionElements.Literals;
 
 internal class DateTimeLiteralElement : LiteralElement
 {
-    private DateTime _myValue;
+    private DateTime _value;
 
     internal DateTimeLiteralElement(DateTime value)
     {
-        _myValue = value;
+        _value = value;
     }
 
     public DateTimeLiteralElement(string image, ExpressionContext context)
@@ -47,7 +47,7 @@ internal class DateTimeLiteralElement : LiteralElement
                 options.DateTimeFormat,
                 CultureInfo.InvariantCulture,
                 DateTimeStyles.None,
-                out _myValue) == false)
+                out _value) == false)
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.CannotParseType,
@@ -62,8 +62,8 @@ internal class DateTimeLiteralElement : LiteralElement
 
         Utility.EmitLoadLocalAddress(ilg, index);
 
-        LiteralElement.EmitLoad(_myValue.Ticks, ilg);
-        LiteralElement.EmitLoad((int)_myValue.Kind, ilg);
+        LiteralElement.EmitLoad(_value.Ticks, ilg);
+        LiteralElement.EmitLoad((int)_value.Kind, ilg);
 
         ConstructorInfo ci = typeof(DateTime).GetConstructor(new Type[] { typeof(long), typeof(DateTimeKind) })!;
 

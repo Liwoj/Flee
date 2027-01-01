@@ -28,7 +28,7 @@ namespace Flee.PublicTypes;
 /// <summary>Represents an entry in the import tree of an <see cref="ExpressionContext"/>.</summary>
 public abstract class ImportBase : IEnumerable<ImportBase>, IEquatable<ImportBase>
 {
-    private ExpressionContext _myContext;
+    private ExpressionContext _context;
 
     internal ImportBase()
     {
@@ -36,7 +36,7 @@ public abstract class ImportBase : IEnumerable<ImportBase>, IEquatable<ImportBas
 
     internal virtual void SetContext(ExpressionContext context)
     {
-        _myContext = context;
+        _context = context;
         Validate();
     }
 
@@ -163,7 +163,7 @@ public abstract class ImportBase : IEnumerable<ImportBase>, IEquatable<ImportBas
     protected abstract bool EqualsInternal(ImportBase? import);
 
     /// <summary>Gets the context to which the import is attached, or null before attachment.</summary>
-    protected ExpressionContext Context => _myContext;
+    protected ExpressionContext Context => _context;
 
     /// <summary>Gets the name of the imported type, method or namespace.</summary>
     public abstract string Name { get; }
@@ -175,9 +175,9 @@ public abstract class ImportBase : IEnumerable<ImportBase>, IEquatable<ImportBas
 /// <summary>Exposes the public static members of a type, optionally qualified by the type name.</summary>
 public sealed class TypeImport : ImportBase
 {
-    private readonly Type _myType;
-    private readonly BindingFlags _myBindFlags;
-    private readonly bool _myUseTypeNameAsNamespace;
+    private readonly Type _type;
+    private readonly BindingFlags _bindFlags;
+    private readonly bool _useTypeNameAsNamespace;
 
     /// <summary>Creates an import for unqualified access to public static members.</summary>
     /// <param name="importType">The type to import.</param>
@@ -197,22 +197,22 @@ public sealed class TypeImport : ImportBase
     internal TypeImport(Type t, BindingFlags flags, bool useTypeNameAsNamespace)
     {
         Utility.AssertNotNull(t, nameof(t));
-        _myType = t;
-        _myBindFlags = flags;
-        _myUseTypeNameAsNamespace = useTypeNameAsNamespace;
+        _type = t;
+        _bindFlags = flags;
+        _useTypeNameAsNamespace = useTypeNameAsNamespace;
     }
 
     internal override void Validate()
     {
-        Context.AssertTypeIsAccessible(_myType);
+        Context.AssertTypeIsAccessible(_type);
     }
 
     /// <summary>Adds matching members of the target type by name and kind.</summary>
     protected override void AddMembers(string memberName, MemberTypes memberType, ICollection<MemberInfo> dest)
     {
-        MemberInfo[] members = _myType.FindMembers(
+        MemberInfo[] members = _type.FindMembers(
             memberType,
-            _myBindFlags,
+            _bindFlags,
             Context.Options.MemberFilter,
             memberName);
         ImportBase.AddMemberRange(members, dest);
@@ -221,11 +221,11 @@ public sealed class TypeImport : ImportBase
     /// <summary>Adds members of the requested kinds when the type is imported without a qualifier.</summary>
     protected override void AddMembers(MemberTypes memberType, ICollection<MemberInfo> dest)
     {
-        if (_myUseTypeNameAsNamespace == false)
+        if (_useTypeNameAsNamespace == false)
         {
-            MemberInfo[] members = _myType.FindMembers(
+            MemberInfo[] members = _type.FindMembers(
                 memberType,
-                _myBindFlags,
+                _bindFlags,
                 AlwaysMemberFilter,
                 null);
             ImportBase.AddMemberRange(members, dest);
@@ -234,9 +234,9 @@ public sealed class TypeImport : ImportBase
 
     internal override bool IsMatch(string name)
     {
-        if (_myUseTypeNameAsNamespace == true)
+        if (_useTypeNameAsNamespace == true)
         {
-            return string.Equals(_myType.Name, name, Context.Options.MemberStringComparison);
+            return string.Equals(_type.Name, name, Context.Options.MemberStringComparison);
         }
         else
         {
@@ -246,9 +246,9 @@ public sealed class TypeImport : ImportBase
 
     internal override Type? FindType(string typeName)
     {
-        if (string.Equals(typeName, _myType.Name, Context.Options.MemberStringComparison) == true)
+        if (string.Equals(typeName, _type.Name, Context.Options.MemberStringComparison) == true)
         {
-            return _myType;
+            return _type;
         }
         else
         {
@@ -259,16 +259,16 @@ public sealed class TypeImport : ImportBase
     /// <summary>Checks whether the other import targets the same type, regardless of qualification.</summary>
     protected override bool EqualsInternal(ImportBase? import)
     {
-        return import is TypeImport other && object.ReferenceEquals(_myType, other._myType);
+        return import is TypeImport other && object.ReferenceEquals(_type, other._type);
     }
 
     /// <summary>Enumerates an unqualified child import when the type name serves as a namespace.</summary>
     public override IEnumerator<ImportBase> GetEnumerator()
     {
-        if (_myUseTypeNameAsNamespace == true)
+        if (_useTypeNameAsNamespace == true)
         {
             var coll = new List<ImportBase>();
-            coll.Add(new TypeImport(_myType, false));
+            coll.Add(new TypeImport(_type, false));
             return coll.GetEnumerator();
         }
         else
@@ -278,26 +278,26 @@ public sealed class TypeImport : ImportBase
     }
 
     /// <summary>Gets whether the type name serves as a namespace.</summary>
-    public override bool IsContainer => _myUseTypeNameAsNamespace;
+    public override bool IsContainer => _useTypeNameAsNamespace;
 
     /// <summary>Gets the simple name of the imported type.</summary>
-    public override string Name => _myType.Name;
+    public override string Name => _type.Name;
 
     /// <summary>Gets the type whose members this import exposes.</summary>
-    public Type Target => _myType;
+    public Type Target => _type;
 }
 
 /// <summary>Exposes a single public static method.</summary>
 public sealed class MethodImport : ImportBase
 {
-    private readonly MethodInfo _myMethod;
+    private readonly MethodInfo _method;
 
     /// <summary>Creates an import for a specific method. Flee validates it when it joins a context.</summary>
     /// <param name="importMethod">The public static method to expose.</param>
     public MethodImport(MethodInfo importMethod)
     {
         Utility.AssertNotNull(importMethod, nameof(importMethod));
-        _myMethod = importMethod;
+        _method = importMethod;
     }
 
     internal static void ValidateMethod(MethodInfo method, ExpressionContext context)
@@ -313,25 +313,25 @@ public sealed class MethodImport : ImportBase
 
     internal override void Validate()
     {
-        ValidateMethod(_myMethod, Context);
+        ValidateMethod(_method, Context);
     }
 
     /// <summary>Adds the method if its name matches and the lookup includes methods.</summary>
     protected override void AddMembers(string memberName, MemberTypes memberType, ICollection<MemberInfo> dest)
     {
-        if (string.Equals(memberName, _myMethod.Name, Context.Options.MemberStringComparison) == true &&
-            (memberType & MemberTypes.Method) != 0 && !dest.Contains(_myMethod))
+        if (string.Equals(memberName, _method.Name, Context.Options.MemberStringComparison) == true &&
+            (memberType & MemberTypes.Method) != 0 && !dest.Contains(_method))
         {
-            dest.Add(_myMethod);
+            dest.Add(_method);
         }
     }
 
     /// <summary>Adds the method if the requested member kinds include methods.</summary>
     protected override void AddMembers(MemberTypes memberType, ICollection<MemberInfo> dest)
     {
-        if ((memberType & MemberTypes.Method) != 0 && !dest.Contains(_myMethod))
+        if ((memberType & MemberTypes.Method) != 0 && !dest.Contains(_method))
         {
-            dest.Add(_myMethod);
+            dest.Add(_method);
         }
     }
 
@@ -348,21 +348,21 @@ public sealed class MethodImport : ImportBase
     /// <summary>Checks whether the other import targets the same method handle.</summary>
     protected override bool EqualsInternal(ImportBase? import)
     {
-        return import is MethodImport other && _myMethod.MethodHandle.Equals(other._myMethod.MethodHandle);
+        return import is MethodImport other && _method.MethodHandle.Equals(other._method.MethodHandle);
     }
 
     /// <summary>Gets the imported method name.</summary>
-    public override string Name => _myMethod.Name;
+    public override string Name => _method.Name;
 
     /// <summary>Gets the method represented by this import.</summary>
-    public MethodInfo Target => _myMethod;
+    public MethodInfo Target => _method;
 }
 
 /// <summary>Groups imports under a name that expressions can use as a qualifier.</summary>
 public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
 {
-    private readonly string _myNamespace;
-    private readonly List<ImportBase> _myImports;
+    private readonly string _namespace;
+    private readonly List<ImportBase> _imports;
 
     /// <summary>Creates an empty namespace.</summary>
     /// <param name="importNamespace">The namespace name.</param>
@@ -376,15 +376,15 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
             throw new ArgumentException(msg);
         }
 
-        _myNamespace = importNamespace;
-        _myImports = new List<ImportBase>();
+        _namespace = importNamespace;
+        _imports = new List<ImportBase>();
     }
 
     internal override ImportBase Clone()
     {
         // SetContext rebinds every child, so no child can be shared with the original tree.
-        var copy = new NamespaceImport(_myNamespace);
-        foreach (ImportBase import in _myImports)
+        var copy = new NamespaceImport(_namespace);
+        foreach (ImportBase import in _imports)
         {
             copy.Add(import.Clone());
         }
@@ -396,7 +396,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
     {
         base.SetContext(context);
 
-        foreach (ImportBase import in _myImports)
+        foreach (ImportBase import in _imports)
         {
             import.SetContext(context);
         }
@@ -441,7 +441,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
 
     internal override ImportBase? FindImport(string name)
     {
-        foreach (ImportBase import in _myImports)
+        foreach (ImportBase import in _imports)
         {
             if (import.IsContainer && import.IsMatch(name) == true)
             {
@@ -454,7 +454,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
 
     internal override bool IsMatch(string name)
     {
-        return string.Equals(_myNamespace, name, Context.Options.MemberStringComparison);
+        return string.Equals(_namespace, name, Context.Options.MemberStringComparison);
     }
 
     private ICollection<ImportBase> NonContainerImports
@@ -463,7 +463,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
         {
             var found = new List<ImportBase>();
 
-            foreach (ImportBase import in _myImports)
+            foreach (ImportBase import in _imports)
             {
                 if (import.IsContainer == false)
                 {
@@ -488,14 +488,14 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
 
         StringComparison comparison = (Context ?? other.Context)?.Options.MemberStringComparison
                                       ?? StringComparison.OrdinalIgnoreCase;
-        return _myNamespace.Equals(other._myNamespace, comparison);
+        return _namespace.Equals(other._namespace, comparison);
     }
 
     /// <summary>Gets whether this import is a container. Always true for a namespace.</summary>
     public override bool IsContainer => true;
 
     /// <summary>Gets the namespace name.</summary>
-    public override string Name => _myNamespace;
+    public override string Name => _namespace;
 
     /// <summary>Appends an import and attaches it to this namespace's context if available.</summary>
     /// <param name="item">The child import to add.</param>
@@ -512,13 +512,13 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
             item.SetContext(Context);
         }
 
-        _myImports.Add(item);
+        _imports.Add(item);
     }
 
     /// <summary>Removes all imports from this namespace.</summary>
     public void Clear()
     {
-        _myImports.Clear();
+        _imports.Clear();
     }
 
     /// <summary>Checks whether this namespace contains an equal child import.</summary>
@@ -526,7 +526,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
     /// <returns>True if a matching child exists.</returns>
     public bool Contains(ImportBase item)
     {
-        return _myImports.Contains(item);
+        return _imports.Contains(item);
     }
 
     /// <summary>Copies the child imports into an array in enumeration order.</summary>
@@ -534,7 +534,7 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
     /// <param name="arrayIndex">The zero-based starting index in the destination.</param>
     public void CopyTo(ImportBase[] array, int arrayIndex)
     {
-        _myImports.CopyTo(array, arrayIndex);
+        _imports.CopyTo(array, arrayIndex);
     }
 
     /// <summary>Removes the first matching child import.</summary>
@@ -542,17 +542,17 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
     /// <returns>True if an import was removed.</returns>
     public bool Remove(ImportBase item)
     {
-        return _myImports.Remove(item);
+        return _imports.Remove(item);
     }
 
     /// <summary>Enumerates the immediate child imports in insertion order.</summary>
     public override System.Collections.Generic.IEnumerator<ImportBase> GetEnumerator()
     {
-        return _myImports.GetEnumerator();
+        return _imports.GetEnumerator();
     }
 
     /// <summary>Gets the number of immediate child imports.</summary>
-    public int Count => _myImports.Count;
+    public int Count => _imports.Count;
 
     /// <summary>Gets whether the namespace is read-only. Always false.</summary>
     public bool IsReadOnly => false;

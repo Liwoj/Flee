@@ -31,7 +31,7 @@ namespace Flee.ExpressionElements.Literals;
 
 internal class TimeSpanLiteralElement : LiteralElement
 {
-    private TimeSpan _myValue;
+    private TimeSpan _value;
 
     public TimeSpanLiteralElement(string image)
     {
@@ -39,7 +39,7 @@ internal class TimeSpanLiteralElement : LiteralElement
                 image,
                 "c",
                 CultureInfo.InvariantCulture,
-                out _myValue) == false)
+                out _value) == false)
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.CannotParseType,
@@ -54,7 +54,7 @@ internal class TimeSpanLiteralElement : LiteralElement
 
         Utility.EmitLoadLocalAddress(ilg, index);
 
-        LiteralElement.EmitLoad(_myValue.Ticks, ilg);
+        LiteralElement.EmitLoad(_value.Ticks, ilg);
 
         ConstructorInfo ci = typeof(TimeSpan).GetConstructor(new Type[] { typeof(long) })!;
 

@@ -29,14 +29,14 @@ namespace Flee.ExpressionElements.MemberElements;
 
 internal class InvocationListElement : ExpressionElement
 {
-    private readonly MemberElement _myTail;
+    private readonly MemberElement _tail;
 
     public InvocationListElement(IList elements, IServiceProvider services)
     {
         HandleFirstElement(elements, services);
         LinkElements(elements);
         Resolve(elements, services);
-        _myTail = MemberAt(elements, elements.Count - 1);
+        _tail = MemberAt(elements, elements.Count - 1);
     }
 
     // HandleFirstElement wraps a leading expression. All remaining parser entries are members.
@@ -140,8 +140,8 @@ internal class InvocationListElement : ExpressionElement
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        _myTail.Emit(ilg, services);
+        _tail.Emit(ilg, services);
     }
 
-    public override System.Type ResultType => _myTail.ResultType;
+    public override System.Type ResultType => _tail.ResultType;
 }

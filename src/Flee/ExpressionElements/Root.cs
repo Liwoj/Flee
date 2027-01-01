@@ -29,26 +29,26 @@ namespace Flee.ExpressionElements;
 
 internal class RootExpressionElement : ExpressionElement
 {
-    private readonly ExpressionElement _myChild;
-    private readonly Type _myResultType;
+    private readonly ExpressionElement _child;
+    private readonly Type _resultType;
 
     public RootExpressionElement(ExpressionElement child, Type resultType)
     {
-        _myChild = child;
-        _myResultType = resultType;
+        _child = child;
+        _resultType = resultType;
         Validate();
     }
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        _myChild.Emit(ilg, services);
-        ImplicitConverter.EmitImplicitConvert(_myChild.ResultType, _myResultType, ilg);
+        _child.Emit(ilg, services);
+        ImplicitConverter.EmitImplicitConvert(_child.ResultType, _resultType, ilg);
 
         ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
 
         if (options.IsGeneric == false)
         {
-            ImplicitConverter.EmitImplicitConvert(_myResultType, typeof(object), ilg);
+            ImplicitConverter.EmitImplicitConvert(_resultType, typeof(object), ilg);
         }
 
         ilg.Emit(OpCodes.Ret);
@@ -56,13 +56,13 @@ internal class RootExpressionElement : ExpressionElement
 
     private void Validate()
     {
-        if (ImplicitConverter.EmitImplicitConvert(_myChild.ResultType, _myResultType, null) == false)
+        if (ImplicitConverter.EmitImplicitConvert(_child.ResultType, _resultType, null) == false)
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.CannotConvertTypeToExpressionResult,
                 CompileExceptionReason.TypeMismatch,
-                _myChild.ResultType.Name,
-                _myResultType.Name);
+                _child.ResultType.Name,
+                _resultType.Name);
         }
     }
 

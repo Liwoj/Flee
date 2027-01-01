@@ -27,18 +27,18 @@ namespace Flee.InternalTypes;
 
 internal class FleeILGenerator
 {
-    private ILGenerator _myIlGenerator;
-    private int _myLength;
+    private ILGenerator _ilGenerator;
+    private int _length;
     private readonly Dictionary<Type, LocalBuilder> _localBuilderTemp;
-    private int _myPass;
+    private int _pass;
     private BranchManager _bm;
 
     public FleeILGenerator(ILGenerator ilg)
     {
-        _myIlGenerator = ilg;
+        _ilGenerator = ilg;
         _localBuilderTemp = new Dictionary<Type, LocalBuilder>();
-        _myLength = 0;
-        _myPass = 1;
+        _length = 0;
+        _pass = 1;
         _bm = new BranchManager();
     }
 
@@ -46,7 +46,7 @@ internal class FleeILGenerator
     {
         if (_localBuilderTemp.TryGetValue(localType, out LocalBuilder? local) == false)
         {
-            local = _myIlGenerator.DeclareLocal(localType);
+            local = _ilGenerator.DeclareLocal(localType);
             _localBuilderTemp.Add(localType, local);
         }
 
@@ -72,98 +72,98 @@ internal class FleeILGenerator
     {
         _bm.ComputeBranches();
         _localBuilderTemp.Clear();
-        _myIlGenerator = ilg;
-        _myLength = 0;
-        _myPass++;
+        _ilGenerator = ilg;
+        _length = 0;
+        _pass++;
     }
 
     public void Emit(OpCode op)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op);
+        _ilGenerator.Emit(op);
     }
 
     public void Emit(OpCode op, Type arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, ConstructorInfo arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, MethodInfo arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, FieldInfo arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, byte arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, sbyte arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, short arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, int arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, long arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, float arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, double arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, string arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void Emit(OpCode op, Label arg)
     {
         RecordOpcode(op);
-        _myIlGenerator.Emit(op, arg);
+        _ilGenerator.Emit(op, arg);
     }
 
     public void EmitBranch(Label arg)
     {
-        if (_myPass == 1)
+        if (_pass == 1)
         {
             _bm.AddBranch(this, arg);
             Emit(OpCodes.Br_S, arg);
@@ -180,7 +180,7 @@ internal class FleeILGenerator
 
     public void EmitBranchFalse(Label arg)
     {
-        if (_myPass == 1)
+        if (_pass == 1)
         {
             _bm.AddBranch(this, arg);
             Emit(OpCodes.Brfalse_S, arg);
@@ -197,7 +197,7 @@ internal class FleeILGenerator
 
     public void EmitBranchTrue(Label arg)
     {
-        if (_myPass == 1)
+        if (_pass == 1)
         {
             _bm.AddBranch(this, arg);
             Emit(OpCodes.Brtrue_S, arg);
@@ -214,26 +214,26 @@ internal class FleeILGenerator
 
     public void MarkLabel(Label lbl)
     {
-        _myIlGenerator.MarkLabel(lbl);
+        _ilGenerator.MarkLabel(lbl);
         _bm.MarkLabel(this, lbl);
     }
 
     public Label DefineLabel()
     {
-        Label label = _myIlGenerator.DefineLabel();
+        Label label = _ilGenerator.DefineLabel();
         return label;
     }
 
     public LocalBuilder DeclareLocal(Type localType)
     {
-        return _myIlGenerator.DeclareLocal(localType);
+        return _ilGenerator.DeclareLocal(localType);
     }
 
     private void RecordOpcode(OpCode op)
     {
-        //Trace.WriteLine(String.Format("{0:x}: {1}", MyLength, op.Name))
+        //Trace.WriteLine(String.Format("{0:x}: {1}", Length, op.Name))
         int operandLength = GetOpcodeOperandSize(op.OperandType);
-        _myLength += op.Size + operandLength;
+        _length += op.Size + operandLength;
     }
 
     private static int GetOpcodeOperandSize(OperandType operand)
@@ -272,8 +272,8 @@ internal class FleeILGenerator
     [Conditional("DEBUG")]
     public void ValidateLength()
     {
-        Debug.Assert(Length == _myIlGenerator.ILOffset, "ILGenerator length mismatch");
+        Debug.Assert(Length == _ilGenerator.ILOffset, "ILGenerator length mismatch");
     }
 
-    public int Length => _myLength;
+    public int Length => _length;
 }

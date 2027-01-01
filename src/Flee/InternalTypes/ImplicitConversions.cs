@@ -30,12 +30,12 @@ internal class ImplicitConverter
     /// <summary>
     /// Table of results for binary operations using primitives
     /// </summary>
-    private static readonly Type?[,] OurBinaryResultTable;
+    private static readonly Type?[,] s_binaryResultTable;
 
     /// <summary>
     /// Primitive types we support
     /// </summary>
-    private static readonly Type[] OurBinaryTypes;
+    private static readonly Type[] s_binaryTypes;
 
     static ImplicitConverter()
     {
@@ -45,9 +45,9 @@ internal class ImplicitConverter
             typeof(char), typeof(byte), typeof(sbyte), typeof(short), typeof(ushort), typeof(int), typeof(uint),
             typeof(long), typeof(ulong), typeof(float), typeof(double)
         };
-        OurBinaryTypes = types;
+        s_binaryTypes = types;
         var table = new Type?[types.Length, types.Length];
-        OurBinaryResultTable = table;
+        s_binaryResultTable = table;
         FillIdentities(types, table);
 
         // Fill the table
@@ -139,13 +139,13 @@ internal class ImplicitConverter
     {
         int index1 = GetTypeIndex(t1);
         int index2 = GetTypeIndex(t2);
-        OurBinaryResultTable[index1, index2] = result;
-        OurBinaryResultTable[index2, index1] = result;
+        s_binaryResultTable[index1, index2] = result;
+        s_binaryResultTable[index2, index1] = result;
     }
 
     private static int GetTypeIndex(Type t)
     {
-        return System.Array.IndexOf(OurBinaryTypes, t);
+        return System.Array.IndexOf(s_binaryTypes, t);
     }
 
     public static bool EmitImplicitConvert(Type sourceType, Type destType, FleeILGenerator? ilg)
@@ -400,7 +400,7 @@ internal class ImplicitConverter
         }
         else
         {
-            return OurBinaryResultTable[index1, index2];
+            return s_binaryResultTable[index1, index2];
         }
     }
 

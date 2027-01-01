@@ -152,7 +152,7 @@ public class ParserBoundaryTests
         object? parser = parserProp!.GetValue(context);
         PropertyInfo? analyzerProp = parser!.GetType().GetProperty("Analyzer", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
         object? analyzer = analyzerProp!.GetValue(parser);
-        FieldInfo? servicesField = analyzer!.GetType().GetField("_myServices", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        FieldInfo? servicesField = analyzer!.GetType().GetField("_services", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
         Assert.That(servicesField!.GetValue(analyzer), Is.Null);
         Assert.That(context.CompileGeneric<int>("1 + 2").Evaluate(), Is.EqualTo(3));

@@ -32,32 +32,32 @@ namespace Flee.ExpressionElements;
 internal class InElement : ExpressionElement
 {
     // Element we will search for
-    private readonly ExpressionElement MyOperand;
+    private readonly ExpressionElement _operand;
 
     // Elements we will compare against
-    private readonly List<ExpressionElement>? MyArguments;
+    private readonly List<ExpressionElement>? _arguments;
 
     // Collection to look in
-    private readonly ExpressionElement? MyTargetCollectionElement;
+    private readonly ExpressionElement? _targetCollectionElement;
     private readonly MethodInfo? _containsMethod;
 
     // Initialize for searching a list of values
     public InElement(ExpressionElement operand, IList listElements)
     {
-        MyOperand = operand;
+        _operand = operand;
 
         var arr = new ExpressionElement[listElements.Count];
         listElements.CopyTo(arr, 0);
 
-        MyArguments = new List<ExpressionElement>(arr);
-        ResolveForListSearch(MyArguments);
+        _arguments = new List<ExpressionElement>(arr);
+        ResolveForListSearch(_arguments);
     }
 
     // Initialize for searching a collection
     public InElement(ExpressionElement operand, ExpressionElement targetCollection)
     {
-        MyOperand = operand;
-        MyTargetCollectionElement = targetCollection;
+        _operand = operand;
+        _targetCollectionElement = targetCollection;
         _containsMethod = FindContainsMethod(targetCollection.ResultType);
         if (_containsMethod == null)
         {
@@ -86,7 +86,7 @@ internal class InElement : ExpressionElement
         // Validate that our operand is comparable to all elements in the list
         foreach (ExpressionElement argumentElement in arguments)
         {
-            ce.Initialize(MyOperand, argumentElement, LogicalCompareOperation.Equal);
+            ce.Initialize(_operand, argumentElement, LogicalCompareOperation.Equal);
             ce.Validate();
 
             if (ce.ResultType != typeof(bool))
@@ -147,12 +147,12 @@ internal class InElement : ExpressionElement
         // Only the collection constructor binds Contains. The list constructor always supplies arguments.
         if (_containsMethod != null)
         {
-            EmitCollectionIn(ilg, services, _containsMethod, MyTargetCollectionElement!);
+            EmitCollectionIn(ilg, services, _containsMethod, _targetCollectionElement!);
         }
         else
         {
             // Do the real emit
-            EmitListIn(ilg, services, MyArguments!);
+            EmitListIn(ilg, services, _arguments!);
         }
     }
 
@@ -168,9 +168,9 @@ internal class InElement : ExpressionElement
             ilg.Emit(OpCodes.Box, targetCollection.ResultType);
         }
 
-        MyOperand.Emit(ilg, services);
+        _operand.Emit(ilg, services);
         ImplicitConverter.EmitImplicitConvert(
-            MyOperand.ResultType,
+            _operand.ResultType,
             containsMethod.GetParameters()[0].ParameterType,
             ilg);
         ilg.Emit(OpCodes.Callvirt, containsMethod);
@@ -183,14 +183,14 @@ internal class InElement : ExpressionElement
         Label trueTerminal = ilg.DefineLabel();
 
         // Cache the operand since we will be comparing against it a lot
-        LocalBuilder lb = ilg.DeclareLocal(MyOperand.ResultType);
+        LocalBuilder lb = ilg.DeclareLocal(_operand.ResultType);
         int targetIndex = lb.LocalIndex;
 
-        MyOperand.Emit(ilg, services);
+        _operand.Emit(ilg, services);
         Utility.EmitStoreLocal(ilg, targetIndex);
 
         // Wrap our operand in a local shim
-        var targetShim = new LocalBasedElement(MyOperand, targetIndex);
+        var targetShim = new LocalBasedElement(_operand, targetIndex);
 
         // Emit the compares
         foreach (ExpressionElement argumentElement in arguments)

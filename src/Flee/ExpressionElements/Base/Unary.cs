@@ -27,25 +27,25 @@ namespace Flee.ExpressionElements.Base;
 internal abstract class UnaryElement : ExpressionElement
 {
     // The analyzer calls SetChild before publishing the unary element.
-    protected ExpressionElement MyChild = null!;
+    protected ExpressionElement Child = null!;
 
-    private Type? _myResultType;
+    private Type? _resultType;
 
     public void SetChild(ExpressionElement child)
     {
-        MyChild = child;
-        _myResultType = GetResultType(child.ResultType);
+        Child = child;
+        _resultType = GetResultType(child.ResultType);
 
-        if (_myResultType == null)
+        if (_resultType == null)
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.OperationNotDefinedForType,
                 CompileExceptionReason.TypeMismatch,
-                MyChild.ResultType.Name);
+                Child.ResultType.Name);
         }
     }
 
     protected abstract Type? GetResultType(Type childType);
 
-    public override System.Type ResultType => _myResultType!;
+    public override System.Type ResultType => _resultType!;
 }

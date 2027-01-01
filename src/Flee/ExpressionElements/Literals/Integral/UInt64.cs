@@ -27,7 +27,7 @@ namespace Flee.ExpressionElements.Literals.Integral;
 internal class UInt64LiteralElement : IntegralLiteralElement
 {
     private const ulong Int64MinMagnitude = 9223372036854775808UL;
-    private readonly ulong _myValue;
+    private readonly ulong _value;
 
     public UInt64LiteralElement(
         string image,
@@ -36,8 +36,8 @@ internal class UInt64LiteralElement : IntegralLiteralElement
     {
         try
         {
-            _myValue = ulong.Parse(image, ns);
-            CanNegateToInt64MinValue = allowInt64MinValueNegation && _myValue == Int64MinMagnitude;
+            _value = ulong.Parse(image, ns);
+            CanNegateToInt64MinValue = allowInt64MinValueNegation && _value == Int64MinMagnitude;
         }
         catch (OverflowException)
         {
@@ -47,14 +47,14 @@ internal class UInt64LiteralElement : IntegralLiteralElement
 
     public UInt64LiteralElement(ulong value)
     {
-        _myValue = value;
+        _value = value;
     }
 
     public bool CanNegateToInt64MinValue { get; }
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        EmitLoad(unchecked((long)_myValue), ilg);
+        EmitLoad(unchecked((long)_value), ilg);
     }
 
     public override System.Type ResultType => typeof(ulong);

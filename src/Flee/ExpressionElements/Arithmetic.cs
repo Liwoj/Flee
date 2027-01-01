@@ -32,20 +32,20 @@ namespace Flee.ExpressionElements;
 
 internal class ArithmeticElement : BinaryExpressionElement
 {
-    private static readonly MethodInfo OurPowerMethodInfo =
+    private static readonly MethodInfo s_powerMethodInfo =
         typeof(Math).GetMethod(nameof(Math.Pow), new[] { typeof(double), typeof(double) })!;
 
-    private static readonly MethodInfo OurStringConcatMethodInfo =
+    private static readonly MethodInfo s_stringConcatMethodInfo =
         typeof(string).GetMethod(nameof(string.Concat), new[] { typeof(string), typeof(string) })!;
 
-    private static readonly MethodInfo OurObjectConcatMethodInfo =
+    private static readonly MethodInfo s_objectConcatMethodInfo =
         typeof(string).GetMethod(nameof(string.Concat), new[] { typeof(object), typeof(object) })!;
 
-    private BinaryArithmeticOperation _myOperation;
+    private BinaryArithmeticOperation _operation;
 
     protected override void GetOperation(object operation)
     {
-        _myOperation = (BinaryArithmeticOperation)operation;
+        _operation = (BinaryArithmeticOperation)operation;
     }
 
     protected override System.Type? GetResultType(System.Type leftType, System.Type rightType)
@@ -62,7 +62,7 @@ internal class ArithmeticElement : BinaryExpressionElement
         else if ((binaryResultType != null))
         {
             // Operands are primitive types.  Return computed result type unless we are doing a power operation
-            if (_myOperation == BinaryArithmeticOperation.Power)
+            if (_operation == BinaryArithmeticOperation.Power)
             {
                 return GetPowerResultType(leftType, rightType, binaryResultType);
             }
@@ -71,7 +71,7 @@ internal class ArithmeticElement : BinaryExpressionElement
                 return binaryResultType;
             }
         }
-        else if (IsEitherChildOfType(typeof(string)) == true & (_myOperation == BinaryArithmeticOperation.Add))
+        else if (IsEitherChildOfType(typeof(string)) == true & (_operation == BinaryArithmeticOperation.Add))
         {
             // String concatenation
             return typeof(string);
@@ -113,8 +113,8 @@ internal class ArithmeticElement : BinaryExpressionElement
     private MethodInfo? GetOverloadedArithmeticOperator()
     {
         // Get the name of the operator
-        string? name = GetOverloadedOperatorFunctionName(_myOperation);
-        return base.GetOverloadedBinaryOperator(name, _myOperation);
+        string? name = GetOverloadedOperatorFunctionName(_operation);
+        return base.GetOverloadedBinaryOperator(name, _operation);
     }
 
     private static string? GetOverloadedOperatorFunctionName(BinaryArithmeticOperation op)
@@ -156,7 +156,7 @@ internal class ArithmeticElement : BinaryExpressionElement
         else
         {
             // Emit a regular arithmetic operation
-            EmitArithmeticOperation(_myOperation, ilg, services);
+            EmitArithmeticOperation(_operation, ilg, services);
         }
     }
 
@@ -179,7 +179,7 @@ internal class ArithmeticElement : BinaryExpressionElement
         bool emitOverflow = integral & options.Checked;
 
         EmitChildWithConvert(
-            MyLeftChild,
+            LeftChild,
             ResultType,
             ilg,
             services);
@@ -187,7 +187,7 @@ internal class ArithmeticElement : BinaryExpressionElement
         if (IsOptimizablePower == false)
         {
             EmitChildWithConvert(
-                MyRightChild,
+                RightChild,
                 ResultType,
                 ilg,
                 services);
@@ -273,13 +273,13 @@ internal class ArithmeticElement : BinaryExpressionElement
         }
         else
         {
-            ilg.Emit(OpCodes.Call, OurPowerMethodInfo);
+            ilg.Emit(OpCodes.Call, s_powerMethodInfo);
         }
     }
 
     private void EmitOptimizedPower(FleeILGenerator ilg, bool emitOverflow, bool unsigned)
     {
-        var right = (Int32LiteralElement)MyRightChild;
+        var right = (Int32LiteralElement)RightChild;
 
         if (right.Value == 0)
         {
@@ -338,21 +338,21 @@ internal class ArithmeticElement : BinaryExpressionElement
         // Pick the most specific concat method
         if (AreBothChildrenOfType(typeof(string)) == true)
         {
-            concatMethodInfo = OurStringConcatMethodInfo;
+            concatMethodInfo = s_stringConcatMethodInfo;
             argType = typeof(string);
         }
         else
         {
             Debug.Assert(IsEitherChildOfType(typeof(string)), "one child must be a string");
-            concatMethodInfo = OurObjectConcatMethodInfo;
+            concatMethodInfo = s_objectConcatMethodInfo;
             argType = typeof(object);
         }
 
         // Emit the operands and call the function
-        MyLeftChild.Emit(ilg, services);
-        ImplicitConverter.EmitImplicitConvert(MyLeftChild.ResultType, argType, ilg);
-        MyRightChild.Emit(ilg, services);
-        ImplicitConverter.EmitImplicitConvert(MyRightChild.ResultType, argType, ilg);
+        LeftChild.Emit(ilg, services);
+        ImplicitConverter.EmitImplicitConvert(LeftChild.ResultType, argType, ilg);
+        RightChild.Emit(ilg, services);
+        ImplicitConverter.EmitImplicitConvert(RightChild.ResultType, argType, ilg);
         ilg.Emit(OpCodes.Call, concatMethodInfo);
     }
 
@@ -360,7 +360,7 @@ internal class ArithmeticElement : BinaryExpressionElement
     {
         get
         {
-            if (_myOperation != BinaryArithmeticOperation.Power || !(MyRightChild is Int32LiteralElement right))
+            if (_operation != BinaryArithmeticOperation.Power || !(RightChild is Int32LiteralElement right))
             {
                 return false;
             }

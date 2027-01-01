@@ -26,7 +26,7 @@ namespace Flee.CalcEngine.PublicTypes;
 /// <summary>Reports a cycle in the dependencies between expressions.</summary>
 public class CircularReferenceException : System.Exception
 {
-    private readonly string? _myCircularReferenceSource;
+    private readonly string? _circularReferenceSource;
 
     internal CircularReferenceException()
     {
@@ -34,7 +34,7 @@ public class CircularReferenceException : System.Exception
 
     internal CircularReferenceException(string circularReferenceSource)
     {
-        _myCircularReferenceSource = circularReferenceSource;
+        _circularReferenceSource = circularReferenceSource;
     }
 
     /// <summary>Gets the cycle description, including the expression name when available.</summary>
@@ -42,13 +42,13 @@ public class CircularReferenceException : System.Exception
     {
         get
         {
-            if (_myCircularReferenceSource == null)
+            if (_circularReferenceSource == null)
             {
                 return "Circular reference detected in calculation engine";
             }
             else
             {
-                return $"Circular reference detected in calculation engine at '{_myCircularReferenceSource}'";
+                return $"Circular reference detected in calculation engine at '{_circularReferenceSource}'";
             }
         }
     }
@@ -61,9 +61,9 @@ public class CircularReferenceException : System.Exception
 /// <remarks>The inner exception is the original <see cref="ExpressionCompileException"/>.</remarks>
 public class BatchLoadCompileException : Exception
 {
-    private readonly string _myAtomName;
+    private readonly string _atomName;
 
-    private readonly string _myExpressionText;
+    private readonly string _expressionText;
 
     internal BatchLoadCompileException(
         string atomName,
@@ -73,13 +73,13 @@ public class BatchLoadCompileException : Exception
             $"Batch Load: The expression for atom '{atomName}' could not be compiled",
             innerException)
     {
-        _myAtomName = atomName;
-        _myExpressionText = expressionText;
+        _atomName = atomName;
+        _expressionText = expressionText;
     }
 
     /// <summary>Gets the name assigned to the failing expression.</summary>
-    public string AtomName => _myAtomName;
+    public string AtomName => _atomName;
 
     /// <summary>Gets the source text that failed to compile.</summary>
-    public string ExpressionText => _myExpressionText;
+    public string ExpressionText => _expressionText;
 }

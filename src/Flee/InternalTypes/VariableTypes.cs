@@ -38,15 +38,15 @@ internal interface IGenericVariable<T>
 
 internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
 {
-    private IDynamicExpression? _myExpression;
+    private IDynamicExpression? _expression;
 
     // VariableCollection assigns ValueAsObject before publishing the wrapper. Clones copy that binding.
-    private IDynamicExpression Expression => _myExpression!;
+    private IDynamicExpression Expression => _expression!;
 
     public IVariable Clone()
     {
         var copy = new DynamicExpressionVariable<T>();
-        copy._myExpression = _myExpression;
+        copy._expression = _expression;
         return copy;
     }
 
@@ -81,7 +81,7 @@ internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
                 ? compiled.CompiledResultType
                 : expr!.Context.Options.ResultType;
             VariableCollection.ValidateValueType(typeof(T), resultType);
-            _myExpression = expr;
+            _expression = expr;
         }
     }
 
@@ -90,15 +90,15 @@ internal class DynamicExpressionVariable<T> : IVariable, IGenericVariable<T>
 
 internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
 {
-    private IGenericExpression<T>? _myExpression;
+    private IGenericExpression<T>? _expression;
 
     // VariableCollection assigns ValueAsObject before publishing the wrapper. Clones copy that binding.
-    private IGenericExpression<T> Expression => _myExpression!;
+    private IGenericExpression<T> Expression => _expression!;
 
     public IVariable Clone()
     {
         var copy = new GenericExpressionVariable<T>();
-        copy._myExpression = _myExpression;
+        copy._expression = _expression;
         return copy;
     }
 
@@ -123,7 +123,7 @@ internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
             }
 
             VariableCollection.ValidateSetValueType(typeof(IGenericExpression<T>), value);
-            _myExpression = (IGenericExpression<T>)value;
+            _expression = (IGenericExpression<T>)value;
         }
     }
 
@@ -132,39 +132,39 @@ internal class GenericExpressionVariable<T> : IVariable, IGenericVariable<T>
 
 internal class GenericVariable<T> : IVariable, IGenericVariable<T>
 {
-    public T? MyValue;
+    public T? Value;
 
     public IVariable Clone()
     {
-        var copy = new GenericVariable<T> { MyValue = MyValue };
+        var copy = new GenericVariable<T> { Value = Value };
         return copy;
     }
 
     public T? GetValue()
     {
-        return MyValue;
+        return Value;
     }
 
     public object? GetEvaluatedValue()
     {
-        return MyValue;
+        return Value;
     }
 
     public System.Type VariableType => typeof(T);
 
     public object? ValueAsObject
     {
-        get { return MyValue; }
+        get { return Value; }
         set
         {
             if (value == null)
             {
-                MyValue = default(T);
+                Value = default(T);
             }
             else
             {
                 VariableCollection.ValidateSetValueType(typeof(T), value);
-                MyValue = (T)value;
+                Value = (T)value;
             }
         }
     }

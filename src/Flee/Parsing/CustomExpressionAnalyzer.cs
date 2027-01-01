@@ -37,27 +37,27 @@ namespace Flee.Parsing;
 
 internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 {
-    private IServiceProvider? _myServices;
-    private readonly Regex _myEscapeRegex;
+    private IServiceProvider? _services;
+    private readonly Regex _escapeRegex;
 
     // ExpressionContext assigns services for each parse and resets them in finally.
-    private IServiceProvider Services => _myServices!;
+    private IServiceProvider Services => _services!;
 
     internal FleeExpressionAnalyzer()
     {
-        _myEscapeRegex = new Regex(
+        _escapeRegex = new Regex(
             "\\\\(?:u([0-9a-f]{4})|([\\\\\"'trn]))",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     }
 
     public void SetServices(IServiceProvider services)
     {
-        _myServices = services;
+        _services = services;
     }
 
     public override void Reset()
     {
-        _myServices = null;
+        _services = null;
     }
 
     // AddValue skips null, and AddValues only forwards values from child nodes.
@@ -493,7 +493,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     {
         // Remove outer quotes
         image = image.Substring(1, image.Length - 2);
-        return _myEscapeRegex.Replace(image, EscapeMatcher);
+        return _escapeRegex.Replace(image, EscapeMatcher);
     }
 
     private string EscapeMatcher(Match m)

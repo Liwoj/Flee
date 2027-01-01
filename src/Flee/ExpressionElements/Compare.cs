@@ -31,7 +31,7 @@ namespace Flee.ExpressionElements;
 
 internal class CompareElement : BinaryExpressionElement
 {
-    private LogicalCompareOperation _myOperation;
+    private LogicalCompareOperation _operation;
 
     public CompareElement()
     {
@@ -39,26 +39,26 @@ internal class CompareElement : BinaryExpressionElement
 
     public void Initialize(ExpressionElement leftChild, ExpressionElement rightChild, LogicalCompareOperation op)
     {
-        MyLeftChild = leftChild;
-        MyRightChild = rightChild;
-        _myOperation = op;
+        LeftChild = leftChild;
+        RightChild = rightChild;
+        _operation = op;
     }
 
     public void Validate()
     {
-        ValidateInternal(_myOperation);
+        ValidateInternal(_operation);
     }
 
     protected override void GetOperation(object operation)
     {
-        _myOperation = (LogicalCompareOperation)operation;
+        _operation = (LogicalCompareOperation)operation;
     }
 
     protected override System.Type? GetResultType(System.Type leftType, System.Type rightType)
     {
         Type? binaryResultType = ImplicitConverter.GetBinaryResultType(leftType, rightType);
         MethodInfo? overloadedOperator = GetOverloadedCompareOperator();
-        bool isEqualityOp = IsOpTypeEqualOrNotEqual(_myOperation);
+        bool isEqualityOp = IsOpTypeEqualOrNotEqual(_operation);
 
         // Use our string equality instead of overloaded operator
         if (object.ReferenceEquals(leftType, typeof(string)) & object.ReferenceEquals(rightType, typeof(string)) &
@@ -100,8 +100,8 @@ internal class CompareElement : BinaryExpressionElement
 
     private MethodInfo? GetOverloadedCompareOperator()
     {
-        string? name = GetCompareOperatorName(_myOperation);
-        return base.GetOverloadedBinaryOperator(name, _myOperation);
+        string? name = GetCompareOperatorName(_operation);
+        return base.GetOverloadedBinaryOperator(name, _operation);
     }
 
     private static string? GetCompareOperatorName(LogicalCompareOperation op)
@@ -128,15 +128,15 @@ internal class CompareElement : BinaryExpressionElement
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        Type? binaryResultType = ImplicitConverter.GetBinaryResultType(MyLeftChild.ResultType, MyRightChild.ResultType);
+        Type? binaryResultType = ImplicitConverter.GetBinaryResultType(LeftChild.ResultType, RightChild.ResultType);
         MethodInfo? overloadedOperator = GetOverloadedCompareOperator();
 
         if (AreBothChildrenOfType(typeof(string)))
         {
             // String equality
-            MyLeftChild.Emit(ilg, services);
-            MyRightChild.Emit(ilg, services);
-            EmitStringEquality(ilg, _myOperation, services);
+            LeftChild.Emit(ilg, services);
+            RightChild.Emit(ilg, services);
+            EmitStringEquality(ilg, _operation, services);
         }
         else if ((overloadedOperator != null))
         {
@@ -146,16 +146,16 @@ internal class CompareElement : BinaryExpressionElement
         {
             // Emit a compare of numeric operands
             EmitChildWithConvert(
-                MyLeftChild,
+                LeftChild,
                 binaryResultType,
                 ilg,
                 services);
             EmitChildWithConvert(
-                MyRightChild,
+                RightChild,
                 binaryResultType,
                 ilg,
                 services);
-            EmitCompareOperation(ilg, _myOperation, binaryResultType);
+            EmitCompareOperation(ilg, _operation, binaryResultType);
         }
         else if (AreBothChildrenOfType(typeof(bool)))
         {
@@ -167,7 +167,7 @@ internal class CompareElement : BinaryExpressionElement
             // Reference equality
             EmitRegular(ilg, services);
         }
-        else if (MyLeftChild.ResultType.IsEnum == true & MyRightChild.ResultType.IsEnum == true)
+        else if (LeftChild.ResultType.IsEnum == true & RightChild.ResultType.IsEnum == true)
         {
             EmitRegular(ilg, services);
         }
@@ -179,9 +179,9 @@ internal class CompareElement : BinaryExpressionElement
 
     private void EmitRegular(FleeILGenerator ilg, IServiceProvider services)
     {
-        MyLeftChild.Emit(ilg, services);
-        MyRightChild.Emit(ilg, services);
-        EmitCompareOperation(ilg, _myOperation, MyLeftChild.ResultType);
+        LeftChild.Emit(ilg, services);
+        RightChild.Emit(ilg, services);
+        EmitCompareOperation(ilg, _operation, LeftChild.ResultType);
     }
 
     private static void EmitStringEquality(FleeILGenerator ilg, LogicalCompareOperation op, IServiceProvider services)
@@ -213,13 +213,13 @@ internal class CompareElement : BinaryExpressionElement
 
     private bool AreBothChildrenReferenceTypes()
     {
-        return MyLeftChild.ResultType.IsValueType == false & MyRightChild.ResultType.IsValueType == false;
+        return LeftChild.ResultType.IsValueType == false & RightChild.ResultType.IsValueType == false;
     }
 
     private bool AreBothChildrenSameEnum()
     {
-        return MyLeftChild.ResultType.IsEnum == true &&
-               object.ReferenceEquals(MyLeftChild.ResultType, MyRightChild.ResultType);
+        return LeftChild.ResultType.IsEnum == true &&
+               object.ReferenceEquals(LeftChild.ResultType, RightChild.ResultType);
     }
 
     /// <summary>

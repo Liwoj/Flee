@@ -34,14 +34,14 @@ namespace Flee.CalcEngine.PublicTypes;
 /// </remarks>
 public sealed class BatchLoader
 {
-    private readonly IDictionary<string, BatchLoadInfo> _myNameInfoMap;
+    private readonly IDictionary<string, BatchLoadInfo> _nameInfoMap;
 
-    private readonly DependencyManager<string> _myDependencies;
+    private readonly DependencyManager<string> _dependencies;
 
     internal BatchLoader()
     {
-        _myNameInfoMap = new Dictionary<string, BatchLoadInfo>(StringComparer.OrdinalIgnoreCase);
-        _myDependencies = new DependencyManager<string>(StringComparer.OrdinalIgnoreCase);
+        _nameInfoMap = new Dictionary<string, BatchLoadInfo>(StringComparer.OrdinalIgnoreCase);
+        _dependencies = new DependencyManager<string>(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Parses an expression to discover dependencies and queues it for later compilation.</summary>
@@ -56,7 +56,7 @@ public sealed class BatchLoader
         Utility.AssertNotNull(expression, nameof(expression));
         Utility.AssertNotNull(context, nameof(context));
 
-        if (_myNameInfoMap.ContainsKey(atomName))
+        if (_nameInfoMap.ContainsKey(atomName))
         {
             throw new ArgumentException($"An expression already exists at '{atomName}'", nameof(atomName));
         }
@@ -64,13 +64,13 @@ public sealed class BatchLoader
         ICollection<string> references = GetReferences(expression, context);
 
         var info = new BatchLoadInfo(atomName, expression, context);
-        _myNameInfoMap.Add(atomName, info);
-        _myDependencies.AddTail(atomName);
+        _nameInfoMap.Add(atomName, info);
+        _dependencies.AddTail(atomName);
 
         foreach (string reference in references)
         {
-            _myDependencies.AddTail(reference);
-            _myDependencies.AddDepedency(reference, atomName);
+            _dependencies.AddTail(reference);
+            _dependencies.AddDepedency(reference, atomName);
         }
     }
 
@@ -79,13 +79,13 @@ public sealed class BatchLoader
     /// <returns>True if an expression was added under that name.</returns>
     public bool Contains(string atomName)
     {
-        return _myNameInfoMap.ContainsKey(atomName);
+        return _nameInfoMap.ContainsKey(atomName);
     }
 
     internal BatchLoadInfo[] GetBachInfos()
     {
-        string[] tails = _myDependencies.GetTails();
-        DependencyManager<string> dependencies = _myDependencies.CloneDependents(tails);
+        string[] tails = _dependencies.GetTails();
+        DependencyManager<string> dependencies = _dependencies.CloneDependents(tails);
         Queue<string> sources = dependencies.GetSources(tails);
 
         IList<string> result = dependencies.TopologicalSort(sources);
@@ -94,7 +94,7 @@ public sealed class BatchLoader
 
         for (int i = 0; i <= result.Count - 1; i++)
         {
-            if (_myNameInfoMap.TryGetValue(result[i], out BatchLoadInfo? info))
+            if (_nameInfoMap.TryGetValue(result[i], out BatchLoadInfo? info))
             {
                 infos.Add(info);
             }

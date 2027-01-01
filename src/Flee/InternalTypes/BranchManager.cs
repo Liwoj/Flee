@@ -26,13 +26,13 @@ namespace Flee.InternalTypes;
 /// <summary>Tracks IL branches to determine whether to emit short or long branches.</summary>
 internal class BranchManager
 {
-    private readonly IList<BranchInfo> MyBranchInfos;
+    private readonly IList<BranchInfo> _branchInfos;
     private bool _branchesComputed;
     private bool _hasComputedLongBranches;
 
     public BranchManager()
     {
-        MyBranchInfos = new List<BranchInfo>();
+        _branchInfos = new List<BranchInfo>();
     }
 
     /// <summary>
@@ -41,7 +41,7 @@ internal class BranchManager
     /// <returns></returns>
     public bool HasLongBranches()
     {
-        foreach (BranchInfo bi in MyBranchInfos)
+        foreach (BranchInfo bi in _branchInfos)
         {
             if (bi.ComputeIsLongBranch())
             {
@@ -70,15 +70,15 @@ internal class BranchManager
         // starting location, as branch between our
         // branch could push our branch to a long branch.
         //
-        for (int idx = MyBranchInfos.Count - 1; idx >= 0; idx--)
+        for (int idx = _branchInfos.Count - 1; idx >= 0; idx--)
         {
-            BranchInfo bi = MyBranchInfos[idx];
+            BranchInfo bi = _branchInfos[idx];
 
             // count long branches between
             int longBranchesBetween = 0;
-            for (int ii = idx + 1; ii < MyBranchInfos.Count; ii++)
+            for (int ii = idx + 1; ii < _branchInfos.Count; ii++)
             {
-                BranchInfo bi2 = MyBranchInfos[ii];
+                BranchInfo bi2 = _branchInfos[ii];
                 if (bi2.IsBetween(bi) && bi2.ComputeIsLongBranch())
                 {
                     ++longBranchesBetween;
@@ -92,7 +92,7 @@ internal class BranchManager
         int longBranchCount = 0;
 
         // Adjust the start location of each branch
-        foreach (BranchInfo bi in MyBranchInfos)
+        foreach (BranchInfo bi in _branchInfos)
         {
             // Save the short/long branch type
             bi.BakeIsLongBranch();
@@ -119,7 +119,7 @@ internal class BranchManager
     {
         var startLoc = new ILLocation(ilg.Length);
 
-        foreach (BranchInfo bi in MyBranchInfos)
+        foreach (BranchInfo bi in _branchInfos)
         {
             if (bi.Equals(startLoc))
             {
@@ -145,7 +145,7 @@ internal class BranchManager
 
         var bi = new BranchInfo(startLoc, target);
         // branches will be sorted in order
-        MyBranchInfos.Add(bi);
+        _branchInfos.Add(bi);
     }
 
     /// <summary>
@@ -158,7 +158,7 @@ internal class BranchManager
     {
         int pos = ilg.Length;
 
-        foreach (BranchInfo bi in MyBranchInfos)
+        foreach (BranchInfo bi in _branchInfos)
         {
             bi.Mark(target, pos);
         }
@@ -166,11 +166,11 @@ internal class BranchManager
 
     public override string ToString()
     {
-        string[] arr = new string[MyBranchInfos.Count];
+        string[] arr = new string[_branchInfos.Count];
 
-        for (int i = 0; i <= MyBranchInfos.Count - 1; i++)
+        for (int i = 0; i <= _branchInfos.Count - 1; i++)
         {
-            arr[i] = MyBranchInfos[i].ToString();
+            arr[i] = _branchInfos[i].ToString();
         }
 
         return string.Join(System.Environment.NewLine, arr);
@@ -180,7 +180,7 @@ internal class BranchManager
 /// <summary>Represents a position in an IL stream.</summary>
 internal class ILLocation : IEquatable<ILLocation>, IComparable<ILLocation>
 {
-    private int _myPosition;
+    private int _position;
 
     /// <summary>
     /// ' Long branch is 5 bytes; short branch is 2; so we adjust by the difference
@@ -198,12 +198,12 @@ internal class ILLocation : IEquatable<ILLocation>, IComparable<ILLocation>
 
     public ILLocation(int position)
     {
-        _myPosition = position;
+        _position = position;
     }
 
     public void SetPosition(int position)
     {
-        _myPosition = position;
+        _position = position;
     }
 
     /// <summary>
@@ -213,7 +213,7 @@ internal class ILLocation : IEquatable<ILLocation>, IComparable<ILLocation>
     /// <remarks></remarks>
     public void AdjustForLongBranch(int longBranchCount)
     {
-        _myPosition += longBranchCount * LongBranchAdjust;
+        _position += longBranchCount * LongBranchAdjust;
     }
 
     /// <summary>
@@ -225,12 +225,12 @@ internal class ILLocation : IEquatable<ILLocation>, IComparable<ILLocation>
     public bool IsLongBranch(ILLocation target)
     {
         // The branch offset is relative to the instruction *after* the branch so we add 2 (length of a br_s) to our position
-        return Utility.IsLongBranch(_myPosition + BrSLength, target._myPosition);
+        return Utility.IsLongBranch(_position + BrSLength, target._position);
     }
 
     public bool Equals1(ILLocation? other)
     {
-        return other is not null && _myPosition == other._myPosition;
+        return other is not null && _position == other._position;
     }
 
     bool System.IEquatable<ILLocation>.Equals(ILLocation? other)
@@ -240,63 +240,63 @@ internal class ILLocation : IEquatable<ILLocation>, IComparable<ILLocation>
 
     public override string ToString()
     {
-        return _myPosition.ToString("x");
+        return _position.ToString("x");
     }
 
     public int CompareTo(ILLocation? other)
     {
-        return other is null ? 1 : _myPosition.CompareTo(other._myPosition);
+        return other is null ? 1 : _position.CompareTo(other._position);
     }
 }
 
 /// <summary>Tracks the source and target of an IL branch.</summary>
 internal class BranchInfo
 {
-    private readonly ILLocation _myStart;
-    private readonly ILLocation _myEnd;
-    private Label _myLabel;
-    private bool _myIsLongBranch;
+    private readonly ILLocation _start;
+    private readonly ILLocation _end;
+    private Label _label;
+    private bool _isLongBranch;
 
     public BranchInfo(ILLocation startLocation, Label endLabel)
     {
-        _myStart = startLocation;
-        _myLabel = endLabel;
-        _myEnd = new ILLocation();
+        _start = startLocation;
+        _label = endLabel;
+        _end = new ILLocation();
     }
 
     public void AdjustForLongBranches(int longBranchCount)
     {
-        _myStart.AdjustForLongBranch(longBranchCount);
+        _start.AdjustForLongBranch(longBranchCount);
         // end not necessarily needed once we determine
         // if this is long, but keep it accurate anyway.
-        _myEnd.AdjustForLongBranch(longBranchCount);
+        _end.AdjustForLongBranch(longBranchCount);
     }
 
     public void BakeIsLongBranch()
     {
-        _myIsLongBranch = ComputeIsLongBranch();
+        _isLongBranch = ComputeIsLongBranch();
     }
 
     public void AdjustForLongBranchesBetween(int betweenLongBranchCount)
     {
-        _myEnd.AdjustForLongBranch(betweenLongBranchCount);
+        _end.AdjustForLongBranch(betweenLongBranchCount);
     }
 
     public bool IsBetween(BranchInfo other)
     {
-        return _myStart.CompareTo(other._myStart) > 0 && _myStart.CompareTo(other._myEnd) < 0;
+        return _start.CompareTo(other._start) > 0 && _start.CompareTo(other._end) < 0;
     }
 
     public bool ComputeIsLongBranch()
     {
-        return _myStart.IsLongBranch(_myEnd);
+        return _start.IsLongBranch(_end);
     }
 
     public void Mark(Label target, int position)
     {
-        if (_myLabel.Equals(target) == true)
+        if (_label.Equals(target) == true)
         {
-            _myEnd.SetPosition(position);
+            _end.SetPosition(position);
         }
     }
 
@@ -307,13 +307,13 @@ internal class BranchInfo
     /// </summary>
     public bool Equals(ILLocation start)
     {
-        return _myStart.Equals1(start);
+        return _start.Equals1(start);
     }
 
     public override string ToString()
     {
-        return $"{_myStart} -> {_myEnd} (L={_myStart.IsLongBranch(_myEnd)})";
+        return $"{_start} -> {_end} (L={_start.IsLongBranch(_end)})";
     }
 
-    public bool IsLongBranch => _myIsLongBranch;
+    public bool IsLongBranch => _isLongBranch;
 }

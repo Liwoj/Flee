@@ -32,24 +32,24 @@ namespace Flee.ExpressionElements.MemberElements;
 internal class IndexerElement : MemberElement
 {
     // ResolveInternal sets the array index or bound indexer call before validation and emission.
-    private ExpressionElement _myIndexerElement = null!;
+    private ExpressionElement _indexerElement = null!;
 
-    private readonly ArgumentList _myIndexerElements;
+    private readonly ArgumentList _indexerElements;
 
     public IndexerElement(ArgumentList indexer)
     {
-        _myIndexerElements = indexer;
+        _indexerElements = indexer;
     }
 
     protected override void ResolveInternal()
     {
-        if (MyPrevious == null)
+        if (Previous == null)
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.TypeNotArrayAndHasNoIndexerOfType,
                 CompileExceptionReason.TypeMismatch,
-                MyImport?.Name ?? string.Empty,
-                _myIndexerElements);
+                Import?.Name ?? string.Empty,
+                _indexerElements);
         }
 
         // Are we are indexing on an array?
@@ -69,23 +69,23 @@ internal class IndexerElement : MemberElement
                 CompileErrorResourceKeys.TypeNotArrayAndHasNoIndexerOfType,
                 CompileExceptionReason.TypeMismatch,
                 target.Name,
-                _myIndexerElements);
+                _indexerElements);
         }
     }
 
     private void SetupArrayIndexer()
     {
-        _myIndexerElement = _myIndexerElements[0];
+        _indexerElement = _indexerElements[0];
 
         Type target = Receiver.TargetType;
-        if (_myIndexerElements.Count > 1 || target.GetArrayRank() > 1 ||
+        if (_indexerElements.Count > 1 || target.GetArrayRank() > 1 ||
             target != target.GetElementType()!.MakeArrayType())
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.MultiArrayIndexNotSupported,
                 CompileExceptionReason.TypeMismatch);
         }
-        else if (ImplicitConverter.EmitImplicitConvert(_myIndexerElement.ResultType, typeof(int), null) == false)
+        else if (ImplicitConverter.EmitImplicitConvert(_indexerElement.ResultType, typeof(int), null) == false)
         {
             base.ThrowCompileException(
                 CompileErrorResourceKeys.ArrayIndexersMustBeOfType,
@@ -115,9 +115,9 @@ internal class IndexerElement : MemberElement
             return false;
         }
 
-        var func = new FunctionCallElement("Indexer", methods.ToArray(), _myIndexerElements);
-        func.Resolve(MyServices);
-        _myIndexerElement = func;
+        var func = new FunctionCallElement("Indexer", methods.ToArray(), _indexerElements);
+        func.Resolve(Services);
+        _indexerElement = func;
 
         return true;
     }
@@ -155,8 +155,8 @@ internal class IndexerElement : MemberElement
 
     private void EmitArrayLoad(FleeILGenerator ilg, IServiceProvider services)
     {
-        _myIndexerElement.Emit(ilg, services);
-        ImplicitConverter.EmitImplicitConvert(_myIndexerElement.ResultType, typeof(int), ilg);
+        _indexerElement.Emit(ilg, services);
+        ImplicitConverter.EmitImplicitConvert(_indexerElement.ResultType, typeof(int), ilg);
 
         Type elementType = ResultType;
 
@@ -185,7 +185,7 @@ internal class IndexerElement : MemberElement
 
     private void EmitIndexer(FleeILGenerator ilg, IServiceProvider services)
     {
-        var func = (FunctionCallElement)_myIndexerElement;
+        var func = (FunctionCallElement)_indexerElement;
         func.EmitFunctionCall(NextRequiresAddress, ilg, services);
     }
 
@@ -205,7 +205,7 @@ internal class IndexerElement : MemberElement
     }
 
     // ResolveInternal rejects an indexer without a receiver.
-    private MemberElement Receiver => MyPrevious!;
+    private MemberElement Receiver => Previous!;
 
     private bool IsArray => Receiver.TargetType.IsArray;
 
@@ -221,7 +221,7 @@ internal class IndexerElement : MemberElement
             }
             else
             {
-                return _myIndexerElement.ResultType;
+                return _indexerElement.ResultType;
             }
         }
     }

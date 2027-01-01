@@ -71,9 +71,9 @@ internal class NegateElement : UnaryElement
     {
         if (_overloadedOperator != null)
         {
-            MyChild.Emit(ilg, services);
+            Child.Emit(ilg, services);
             ParameterInfo[] parameters = _overloadedOperator.GetParameters();
-            ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, parameters[0].ParameterType, ilg);
+            ImplicitConverter.EmitImplicitConvert(Child.ResultType, parameters[0].ParameterType, ilg);
             ilg.Emit(OpCodes.Call, _overloadedOperator);
         }
         else
@@ -87,14 +87,14 @@ internal class NegateElement : UnaryElement
                     ilg.Emit(OpCodes.Conv_I8);
                 }
 
-                MyChild.Emit(ilg, services);
-                ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, ResultType, ilg);
+                Child.Emit(ilg, services);
+                ImplicitConverter.EmitImplicitConvert(Child.ResultType, ResultType, ilg);
                 ilg.Emit(OpCodes.Sub_Ovf);
             }
             else
             {
-                MyChild.Emit(ilg, services);
-                ImplicitConverter.EmitImplicitConvert(MyChild.ResultType, ResultType, ilg);
+                Child.Emit(ilg, services);
+                ImplicitConverter.EmitImplicitConvert(Child.ResultType, ResultType, ilg);
                 ilg.Emit(OpCodes.Neg);
             }
         }

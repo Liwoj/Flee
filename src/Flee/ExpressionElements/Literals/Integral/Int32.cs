@@ -27,11 +27,11 @@ namespace Flee.ExpressionElements.Literals.Integral;
 
 internal class Int32LiteralElement : IntegralLiteralElement
 {
-    private int _myValue;
+    private int _value;
 
     public Int32LiteralElement(int value)
     {
-        _myValue = value;
+        _value = value;
     }
 
     public static Int32LiteralElement? TryCreate(string image, bool isHex)
@@ -75,15 +75,15 @@ internal class Int32LiteralElement : IntegralLiteralElement
 
     public void Negate()
     {
-        _myValue = -_myValue;
+        _value = -_value;
     }
 
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        EmitLoad(_myValue, ilg);
+        EmitLoad(_value, ilg);
     }
 
     public override System.Type ResultType => typeof(int);
 
-    public int Value => _myValue;
+    public int Value => _value;
 }

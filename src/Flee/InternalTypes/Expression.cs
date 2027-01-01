@@ -37,15 +37,15 @@ internal interface ICompiledExpression
 
 internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpression<T>, ICompiledExpression
 {
-    private readonly string _myExpression;
-    private ExpressionContext _myContext;
+    private readonly string _expression;
+    private ExpressionContext _context;
     // MemberwiseClone keeps the diagnostic assembly alive for every clone, independently of the evaluator.
     private readonly AssemblyBuilder? _emittedAssembly;
-    private Type _myCompiledResultType;
-    private readonly ExpressionInfo _myInfo;
-    private ExpressionEvaluator<T> _myEvaluator;
+    private Type _compiledResultType;
+    private readonly ExpressionInfo _info;
+    private ExpressionEvaluator<T> _evaluator;
 
-    private object _myOwner;
+    private object _owner;
     private const string EmitAssemblyName = "FleeExpression";
 
     private const string DynamicMethodName = "Flee Expression";
@@ -53,32 +53,32 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
     public Expression(string expression, ExpressionContext context, bool isGeneric)
     {
         Utility.AssertNotNull(expression, nameof(expression));
-        _myExpression = expression;
-        _myOwner = context.ExpressionOwner;
+        _expression = expression;
+        _owner = context.ExpressionOwner;
 
-        _myContext = context;
+        _context = context;
 
         if (context.NoClone == false)
         {
-            _myContext = context.CloneInternal(false);
+            _context = context.CloneInternal(false);
         }
         else
         {
-            _myContext.NoClone = false;
+            _context.NoClone = false;
         }
 
-        ExpressionOptions options = _myContext.Options;
-        _myInfo = new ExpressionInfo(options.StringComparer);
+        ExpressionOptions options = _context.Options;
+        _info = new ExpressionInfo(options.StringComparer);
         SetupOptions(options, isGeneric);
-        _myContext.Imports.ImportOwner(options.OwnerType);
-        ValidateOwner(_myOwner, options);
+        _context.Imports.ImportOwner(options.OwnerType);
+        ValidateOwner(_owner, options);
 
-        _myEvaluator = Compile(expression, options, out _myCompiledResultType, out _emittedAssembly);
+        _evaluator = Compile(expression, options, out _compiledResultType, out _emittedAssembly);
 
-        if (_myContext.CalculationEngine != null && _myContext.CalcEngineExpressionName is string headName)
+        if (_context.CalculationEngine != null && _context.CalcEngineExpressionName is string headName)
         {
-            _myContext.CalculationEngine.FixTemporaryHead(this, headName, options.ResultType);
-            _myContext.ClearCalcEngineExpressionName();
+            _context.CalculationEngine.FixTemporaryHead(this, headName, options.ResultType);
+            _context.ClearCalcEngineExpressionName();
         }
     }
 
@@ -91,7 +91,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
             options.ResultType = typeof(T);
         }
 
-        options.SetOwnerType(_myOwner.GetType());
+        options.SetOwnerType(_owner.GetType());
     }
 
     private ExpressionEvaluator<T> Compile(
@@ -105,7 +105,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         AddServices(services, options);
 
         // Parse and get the root element of the parse tree
-        ExpressionElement topElement = _myContext.Parse(expression, services);
+        ExpressionElement topElement = _context.Parse(expression, services);
 
         if (options.ResultType == null)
         {
@@ -161,10 +161,10 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
     private void AddServices(IServiceContainer dest, ExpressionOptions options)
     {
         dest.AddService(typeof(ExpressionOptions), options);
-        dest.AddService(typeof(ExpressionParserOptions), _myContext.ParserOptions);
-        dest.AddService(typeof(ExpressionContext), _myContext);
+        dest.AddService(typeof(ExpressionParserOptions), _context.ParserOptions);
+        dest.AddService(typeof(ExpressionContext), _context);
         dest.AddService(typeof(IExpression), this);
-        dest.AddService(typeof(ExpressionInfo), _myInfo);
+        dest.AddService(typeof(ExpressionInfo), _info);
     }
 
     private static AssemblyBuilder EmitToAssembly(FleeILGenerator ilg, ExpressionElement rootElement, IServiceContainer services)
@@ -203,12 +203,12 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
 
     public object Evaluate()
     {
-        return _myEvaluator(_myOwner, _myContext, _myContext.Variables);
+        return _evaluator(_owner, _context, _context.Variables);
     }
 
     public T EvaluateGeneric()
     {
-        return _myEvaluator(_myOwner, _myContext, _myContext.Variables);
+        return _evaluator(_owner, _context, _context.Variables);
     }
 
     T IGenericExpression<T>.Evaluate()
@@ -219,32 +219,32 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
     public IExpression Clone()
     {
         var copy = (Expression<T>)MemberwiseClone();
-        copy._myContext = _myContext.CloneInternal(true, preserveCalcEngine: true);
+        copy._context = _context.CloneInternal(true, preserveCalcEngine: true);
         return copy;
     }
 
     public override string ToString()
     {
-        return _myExpression;
+        return _expression;
     }
 
-    Type ICompiledExpression.CompiledResultType => _myCompiledResultType;
+    Type ICompiledExpression.CompiledResultType => _compiledResultType;
 
-    public string Text => _myExpression;
+    public string Text => _expression;
 
-    public ExpressionInfo Info1 => _myInfo;
+    public ExpressionInfo Info1 => _info;
 
     ExpressionInfo IExpression.Info => Info1;
 
     public object Owner
     {
-        get { return _myOwner; }
+        get { return _owner; }
         set
         {
-            ValidateOwner(value, _myContext.Options);
-            _myOwner = value;
+            ValidateOwner(value, _context.Options);
+            _owner = value;
         }
     }
 
-    public ExpressionContext Context => _myContext;
+    public ExpressionContext Context => _context;
 }

@@ -33,9 +33,9 @@ namespace Flee.ExpressionElements.Base;
 internal abstract class BinaryExpressionElement : ExpressionElement
 {
     // Configure or CompareElement.Initialize supplies both operands before validation or emission.
-    protected ExpressionElement MyLeftChild = null!;
-    protected ExpressionElement MyRightChild = null!;
-    private Type? _myResultType;
+    protected ExpressionElement LeftChild = null!;
+    protected ExpressionElement RightChild = null!;
+    private Type? _resultType;
 
     protected BinaryExpressionElement()
     {
@@ -69,18 +69,18 @@ internal abstract class BinaryExpressionElement : ExpressionElement
 
     protected void ValidateInternal(object op)
     {
-        _myResultType = GetResultType(MyLeftChild.ResultType, MyRightChild.ResultType);
+        _resultType = GetResultType(LeftChild.ResultType, RightChild.ResultType);
 
-        if (_myResultType == null)
+        if (_resultType == null)
         {
-            ThrowOperandTypeMismatch(op, MyLeftChild.ResultType, MyRightChild.ResultType);
+            ThrowOperandTypeMismatch(op, LeftChild.ResultType, RightChild.ResultType);
         }
     }
 
     protected MethodInfo? GetOverloadedBinaryOperator(string? name, object operation)
     {
-        Type leftType = MyLeftChild.ResultType;
-        Type rightType = MyRightChild.ResultType;
+        Type leftType = LeftChild.ResultType;
+        Type rightType = RightChild.ResultType;
         var binder = new BinaryOperatorBinder(leftType, rightType);
 
         // If both arguments are of the same type, pick either as the owner type
@@ -144,12 +144,12 @@ internal abstract class BinaryExpressionElement : ExpressionElement
         ParameterInfo pRight = @params[1];
 
         EmitChildWithConvert(
-            MyLeftChild,
+            LeftChild,
             pLeft.ParameterType,
             ilg,
             services);
         EmitChildWithConvert(
-            MyRightChild,
+            RightChild,
             pRight.ParameterType,
             ilg,
             services);
@@ -181,12 +181,12 @@ internal abstract class BinaryExpressionElement : ExpressionElement
 
     protected bool AreBothChildrenOfType(Type target)
     {
-        return IsChildOfType(MyLeftChild, target) & IsChildOfType(MyRightChild, target);
+        return IsChildOfType(LeftChild, target) & IsChildOfType(RightChild, target);
     }
 
     protected bool IsEitherChildOfType(Type target)
     {
-        return IsChildOfType(MyLeftChild, target) || IsChildOfType(MyRightChild, target);
+        return IsChildOfType(LeftChild, target) || IsChildOfType(RightChild, target);
     }
 
     protected static bool IsChildOfType(ExpressionElement child, Type t)
@@ -202,12 +202,12 @@ internal abstract class BinaryExpressionElement : ExpressionElement
     /// <param name="op"></param>
     private void Configure(ExpressionElement leftChild, ExpressionElement rightChild, object op)
     {
-        MyLeftChild = leftChild;
-        MyRightChild = rightChild;
+        LeftChild = leftChild;
+        RightChild = rightChild;
         GetOperation(op);
 
         ValidateInternal(op);
     }
 
-    public sealed override System.Type ResultType => _myResultType!;
+    public sealed override System.Type ResultType => _resultType!;
 }

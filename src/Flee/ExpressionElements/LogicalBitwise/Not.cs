@@ -29,13 +29,13 @@ internal class NotElement : UnaryElement
 {
     public override void Emit(FleeILGenerator ilg, IServiceProvider services)
     {
-        if (object.ReferenceEquals(MyChild.ResultType, typeof(bool)))
+        if (object.ReferenceEquals(Child.ResultType, typeof(bool)))
         {
             EmitLogical(ilg, services);
         }
         else
         {
-            MyChild.Emit(ilg, services);
+            Child.Emit(ilg, services);
             ilg.Emit(OpCodes.Not);
             EmitNarrowingConversion(ilg, ResultType);
         }
@@ -63,7 +63,7 @@ internal class NotElement : UnaryElement
 
     private void EmitLogical(FleeILGenerator ilg, IServiceProvider services)
     {
-        MyChild.Emit(ilg, services);
+        Child.Emit(ilg, services);
         ilg.Emit(OpCodes.Ldc_I4_0);
         ilg.Emit(OpCodes.Ceq);
     }

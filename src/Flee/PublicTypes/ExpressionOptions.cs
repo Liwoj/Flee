@@ -28,27 +28,27 @@ namespace Flee.PublicTypes;
 /// <summary>Controls how an <see cref="ExpressionContext"/> compiles subsequent expressions.</summary>
 public sealed class ExpressionOptions
 {
-    private readonly PropertyDictionary _myProperties;
-    private Type? _myOwnerType;
-    private readonly ExpressionContext _myOwner;
+    private readonly PropertyDictionary _properties;
+    private Type? _ownerType;
+    private readonly ExpressionContext _owner;
     internal event EventHandler? CaseSensitiveChanged;
 
     internal ExpressionOptions(ExpressionContext owner)
     {
-        _myOwner = owner;
-        _myProperties = new PropertyDictionary();
+        _owner = owner;
+        _properties = new PropertyDictionary();
 
         InitializeProperties();
     }
 
     internal ExpressionOptions(ExpressionContext owner, ExpressionOptions source)
     {
-        _myOwner = owner;
-        _myOwnerType = source._myOwnerType;
-        _myProperties = source._myProperties.Clone();
+        _owner = owner;
+        _ownerType = source._ownerType;
+        _properties = source._properties.Clone();
         if (!source.ParseCulture.IsReadOnly)
         {
-            _myProperties.SetValue("ParseCulture", source.ParseCulture.Clone());
+            _properties.SetValue("ParseCulture", source.ParseCulture.Clone());
         }
     }
 
@@ -57,15 +57,15 @@ public sealed class ExpressionOptions
         StringComparison = System.StringComparison.Ordinal;
         OwnerMemberAccess = BindingFlags.Public;
 
-        _myProperties.SetToDefault<bool>("CaseSensitive");
-        _myProperties.SetToDefault<bool>("Checked");
-        _myProperties.SetToDefault<bool>("EmitToAssembly");
-        _myProperties.SetToDefault<Type?>("ResultType");
-        _myProperties.SetToDefault<bool>("IsGeneric");
-        _myProperties.SetToDefault<bool>("IntegersAsDoubles");
-        _myProperties.SetValue("ParseCulture", CultureInfo.CurrentCulture);
+        _properties.SetToDefault<bool>("CaseSensitive");
+        _properties.SetToDefault<bool>("Checked");
+        _properties.SetToDefault<bool>("EmitToAssembly");
+        _properties.SetToDefault<Type?>("ResultType");
+        _properties.SetToDefault<bool>("IsGeneric");
+        _properties.SetToDefault<bool>("IntegersAsDoubles");
+        _properties.SetValue("ParseCulture", CultureInfo.CurrentCulture);
         SetParseCulture(ParseCulture);
-        _myProperties.SetValue("RealLiteralDataType", RealLiteralDataType.Double);
+        _properties.SetValue("RealLiteralDataType", RealLiteralDataType.Double);
     }
 
     private void SetParseCulture(CultureInfo ci)
@@ -74,7 +74,7 @@ public sealed class ExpressionOptions
         char argumentSeparator = Convert.ToChar(ci.TextInfo.ListSeparator);
         string dateTimeFormat = ci.DateTimeFormat.ShortDatePattern;
 
-        ExpressionParserOptions po = _myOwner.ParserOptions;
+        ExpressionParserOptions po = _owner.ParserOptions;
         po.DecimalSeparator = decimalSeparator;
         po.FunctionArgumentSeparator = argumentSeparator;
         po.DateTimeFormat = dateTimeFormat;
@@ -87,7 +87,7 @@ public sealed class ExpressionOptions
 
     internal void SetOwnerType(Type ownerType)
     {
-        _myOwnerType = ownerType;
+        _ownerType = ownerType;
     }
 
     /// <summary>
@@ -100,11 +100,11 @@ public sealed class ExpressionOptions
     /// </remarks>
     public Type ResultType
     {
-        get { return _myProperties.GetValue<Type?>("ResultType"); }
+        get { return _properties.GetValue<Type?>("ResultType"); }
         set
         {
             Utility.AssertNotNull(value, nameof(value));
-            _myProperties.SetValue("ResultType", value);
+            _properties.SetValue("ResultType", value);
         }
     }
 
@@ -115,8 +115,8 @@ public sealed class ExpressionOptions
     /// <remarks>A failed overflow check throws <see cref="OverflowException"/> during evaluation.</remarks>
     public bool Checked
     {
-        get { return _myProperties.GetValue<bool>("Checked"); }
-        set { _myProperties.SetValue("Checked", value); }
+        get { return _properties.GetValue<bool>("Checked"); }
+        set { _properties.SetValue("Checked", value); }
     }
 
     /// <summary>
@@ -126,8 +126,8 @@ public sealed class ExpressionOptions
     /// <remarks>Use <see cref="CaseSensitive"/> to control how Flee matches names.</remarks>
     public StringComparison StringComparison
     {
-        get { return _myProperties.GetValue<StringComparison>("StringComparison"); }
-        set { _myProperties.SetValue("StringComparison", value); }
+        get { return _properties.GetValue<StringComparison>("StringComparison"); }
+        set { _properties.SetValue("StringComparison", value); }
     }
 
     /// <summary>
@@ -140,8 +140,8 @@ public sealed class ExpressionOptions
     /// </remarks>
     public bool EmitToAssembly
     {
-        get { return _myProperties.GetValue<bool>("EmitToAssembly"); }
-        set { _myProperties.SetValue("EmitToAssembly", value); }
+        get { return _properties.GetValue<bool>("EmitToAssembly"); }
+        set { _properties.SetValue("EmitToAssembly", value); }
     }
 
     /// <summary>
@@ -155,8 +155,8 @@ public sealed class ExpressionOptions
     /// </remarks>
     public BindingFlags OwnerMemberAccess
     {
-        get { return _myProperties.GetValue<BindingFlags>("OwnerMemberAccess"); }
-        set { _myProperties.SetValue("OwnerMemberAccess", value); }
+        get { return _properties.GetValue<BindingFlags>("OwnerMemberAccess"); }
+        set { _properties.SetValue("OwnerMemberAccess", value); }
     }
 
     /// <summary>
@@ -169,12 +169,12 @@ public sealed class ExpressionOptions
     /// </remarks>
     public bool CaseSensitive
     {
-        get { return _myProperties.GetValue<bool>("CaseSensitive"); }
+        get { return _properties.GetValue<bool>("CaseSensitive"); }
         set
         {
             if (CaseSensitive != value)
             {
-                _myProperties.SetValue("CaseSensitive", value);
+                _properties.SetValue("CaseSensitive", value);
                 if (CaseSensitiveChanged != null)
                 {
                     CaseSensitiveChanged(this, EventArgs.Empty);
@@ -189,8 +189,8 @@ public sealed class ExpressionOptions
     /// </summary>
     public bool IntegersAsDoubles
     {
-        get { return _myProperties.GetValue<bool>("IntegersAsDoubles"); }
-        set { _myProperties.SetValue("IntegersAsDoubles", value); }
+        get { return _properties.GetValue<bool>("IntegersAsDoubles"); }
+        set { _properties.SetValue("IntegersAsDoubles", value); }
     }
 
     /// <summary>
@@ -203,7 +203,7 @@ public sealed class ExpressionOptions
     /// <exception cref="FormatException">The decimal or list separator is not a single character.</exception>
     public CultureInfo ParseCulture
     {
-        get { return _myProperties.GetValue<CultureInfo>("ParseCulture"); }
+        get { return _properties.GetValue<CultureInfo>("ParseCulture"); }
         set
         {
             Utility.AssertNotNull(value, "ParseCulture");
@@ -212,8 +212,8 @@ public sealed class ExpressionOptions
             char argumentSeparator = Convert.ToChar(value.TextInfo.ListSeparator);
             string dateTimeFormat = value.DateTimeFormat.ShortDatePattern;
 
-            ExpressionParserOptions po = _myOwner.ParserOptions;
-            _myProperties.SetValue("ParseCulture", value);
+            ExpressionParserOptions po = _owner.ParserOptions;
+            _properties.SetValue("ParseCulture", value);
             po.DecimalSeparator = decimalSeparator;
             po.FunctionArgumentSeparator = argumentSeparator;
             po.DateTimeFormat = dateTimeFormat;
@@ -227,8 +227,8 @@ public sealed class ExpressionOptions
     /// </summary>
     public RealLiteralDataType RealLiteralDataType
     {
-        get { return _myProperties.GetValue<RealLiteralDataType>("RealLiteralDataType"); }
-        set { _myProperties.SetValue("RealLiteralDataType", value); }
+        get { return _properties.GetValue<RealLiteralDataType>("RealLiteralDataType"); }
+        set { _properties.SetValue("RealLiteralDataType", value); }
     }
 
     internal IEqualityComparer<string> StringComparer
@@ -277,11 +277,11 @@ public sealed class ExpressionOptions
     }
 
     // SetupOptions and SimpleCalcEngine.ParseAndLink set the owner type before member resolution.
-    internal Type OwnerType => _myOwnerType!;
+    internal Type OwnerType => _ownerType!;
 
     internal bool IsGeneric
     {
-        get { return _myProperties.GetValue<bool>("IsGeneric"); }
-        set { _myProperties.SetValue("IsGeneric", value); }
+        get { return _properties.GetValue<bool>("IsGeneric"); }
+        set { _properties.SetValue("IsGeneric", value); }
     }
 }
