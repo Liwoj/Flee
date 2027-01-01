@@ -220,14 +220,14 @@ internal class ImplicitConverter
     private static bool ImplicitConvertToValueType(Type sourceType, Type destType, FleeILGenerator? ilg)
     {
         // We only handle value types
-        if (sourceType.IsValueType == false & destType.IsValueType == false)
+        if (sourceType.IsValueType == false && destType.IsValueType == false)
         {
             return false;
         }
 
         // No implicit conversion to enum.  Have to do this check here since calling GetTypeCode on an enum will return the typecode
         // of the underlying type which screws us up.
-        if (sourceType.IsEnum == true | destType.IsEnum == true)
+        if (sourceType.IsEnum == true || destType.IsEnum == true)
         {
             return false;
         }
@@ -394,7 +394,7 @@ internal class ImplicitConverter
         int index1 = GetTypeIndex(t1);
         int index2 = GetTypeIndex(t2);
 
-        if (index1 == -1 | index2 == -1)
+        if (index1 == -1 || index2 == -1)
         {
             return null;
         }

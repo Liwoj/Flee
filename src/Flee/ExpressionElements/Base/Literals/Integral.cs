@@ -42,10 +42,10 @@ internal abstract class IntegralLiteralElement : LiteralElement
     {
         StringComparison comparison = StringComparison.OrdinalIgnoreCase;
 
-        bool hasUSuffix = image.EndsWith("u", comparison) & !image.EndsWith("lu", comparison);
-        bool hasLSuffix = image.EndsWith("l", comparison) & !image.EndsWith("ul", comparison);
-        bool hasUlSuffix = image.EndsWith("ul", comparison) | image.EndsWith("lu", comparison);
-        bool hasSuffix = hasUSuffix | hasLSuffix | hasUlSuffix;
+        bool hasUSuffix = image.EndsWith("u", comparison) && !image.EndsWith("lu", comparison);
+        bool hasLSuffix = image.EndsWith("l", comparison) && !image.EndsWith("ul", comparison);
+        bool hasUlSuffix = image.EndsWith("ul", comparison) || image.EndsWith("lu", comparison);
+        bool hasSuffix = hasUSuffix || hasLSuffix || hasUlSuffix;
 
         if (isHex == false && hasSuffix == false)
         {

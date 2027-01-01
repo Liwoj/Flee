@@ -127,12 +127,12 @@ internal class CastElement : ExpressionElement
             // Cast is already implicitly valid
             return true;
         }
-        else if (IsCastableNumericType(sourceType) & IsCastableNumericType(destType))
+        else if (IsCastableNumericType(sourceType) && IsCastableNumericType(destType))
         {
             // Explicit cast of numeric types always succeeds
             return true;
         }
-        else if (sourceType.IsEnum == true | destType.IsEnum == true)
+        else if (sourceType.IsEnum == true || destType.IsEnum == true)
         {
             return IsValidExplicitEnumCast(sourceType, destType);
         }
@@ -156,7 +156,7 @@ internal class CastElement : ExpressionElement
                 // Can only succeed if the reference type is a base of the value type or
                 // it is one of the interfaces the value type implements
                 Type[] interfaces = destType.GetInterfaces();
-                return IsBaseType(destType, sourceType) == true | System.Array.IndexOf(interfaces, sourceType) != -1;
+                return IsBaseType(destType, sourceType) == true || System.Array.IndexOf(interfaces, sourceType) != -1;
             }
             else
             {
@@ -182,7 +182,7 @@ internal class CastElement : ExpressionElement
             binder,
             sourceType);
 
-        if (miSource == null & miDest == null)
+        if (miSource == null && miDest == null)
         {
             return null;
         }
@@ -210,14 +210,14 @@ internal class CastElement : ExpressionElement
 
     private bool IsValidExplicitReferenceCast(Type sourceType, Type destType)
     {
-        Debug.Assert(sourceType.IsValueType == false & destType.IsValueType == false, "expecting reference types");
+        Debug.Assert(sourceType.IsValueType == false && destType.IsValueType == false, "expecting reference types");
 
         if (object.ReferenceEquals(sourceType, typeof(object)))
         {
             // From object to any other reference-type
             return true;
         }
-        else if (sourceType.IsArray == true & destType.IsArray == true)
+        else if (sourceType.IsArray == true && destType.IsArray == true)
         {
             // From an array-type S with an element type SE to an array-type T with an element type TE,
             // provided all of the following are true:
@@ -233,7 +233,7 @@ internal class CastElement : ExpressionElement
                 Type TE = destType.GetElementType()!;
 
                 // Both SE and TE are reference-types
-                if (SE.IsValueType == true | TE.IsValueType == true)
+                if (SE.IsValueType == true || TE.IsValueType == true)
                 {
                     return false;
                 }
@@ -244,22 +244,22 @@ internal class CastElement : ExpressionElement
                 }
             }
         }
-        else if (sourceType.IsClass == true & destType.IsClass == true)
+        else if (sourceType.IsClass == true && destType.IsClass == true)
         {
             // From any class-type S to any class-type T, provided S is a base class of T
             return IsBaseType(destType, sourceType);
         }
-        else if (sourceType.IsClass == true & destType.IsInterface == true)
+        else if (sourceType.IsClass == true && destType.IsInterface == true)
         {
             // From any class-type S to any interface-type T, provided S is not sealed and provided S does not implement T
-            return sourceType.IsSealed == false & ImplementsInterface(sourceType, destType) == false;
+            return sourceType.IsSealed == false && ImplementsInterface(sourceType, destType) == false;
         }
-        else if (sourceType.IsInterface == true & destType.IsClass == true)
+        else if (sourceType.IsInterface == true && destType.IsClass == true)
         {
             // From any interface-type S to any class-type T, provided T is not sealed or provided T implements S.
-            return destType.IsSealed == false | ImplementsInterface(destType, sourceType) == true;
+            return destType.IsSealed == false || ImplementsInterface(destType, sourceType) == true;
         }
-        else if (sourceType.IsInterface == true & destType.IsInterface == true)
+        else if (sourceType.IsInterface == true && destType.IsInterface == true)
         {
             // From any interface-type S to any interface-type T, provided S is not derived from T
             return ImplementsInterface(sourceType, destType) == false;
@@ -354,7 +354,7 @@ internal class CastElement : ExpressionElement
         {
             ilg.Emit(OpCodes.Call, explicitOperator);
         }
-        else if (sourceType.IsEnum == true | destType.IsEnum == true)
+        else if (sourceType.IsEnum == true || destType.IsEnum == true)
         {
             EmitEnumCast(
                 ilg,
@@ -367,7 +367,7 @@ internal class CastElement : ExpressionElement
             // Implicit numeric cast; do nothing
             return;
         }
-        else if (IsCastableNumericType(sourceType) & IsCastableNumericType(destType))
+        else if (IsCastableNumericType(sourceType) && IsCastableNumericType(destType))
         {
             // Explicit numeric cast
             EmitExplicitNumericCast(
@@ -442,7 +442,7 @@ internal class CastElement : ExpressionElement
         switch (desttc)
         {
             case TypeCode.SByte:
-                if (unsigned == true & @checked == true)
+                if (unsigned == true && @checked == true)
                 {
                     op = OpCodes.Conv_Ovf_I1_Un;
                 }
@@ -457,7 +457,7 @@ internal class CastElement : ExpressionElement
 
                 break;
             case TypeCode.Byte:
-                if (unsigned == true & @checked == true)
+                if (unsigned == true && @checked == true)
                 {
                     op = OpCodes.Conv_Ovf_U1_Un;
                 }
@@ -472,7 +472,7 @@ internal class CastElement : ExpressionElement
 
                 break;
             case TypeCode.Int16:
-                if (unsigned == true & @checked == true)
+                if (unsigned == true && @checked == true)
                 {
                     op = OpCodes.Conv_Ovf_I2_Un;
                 }
@@ -488,7 +488,7 @@ internal class CastElement : ExpressionElement
                 break;
             case TypeCode.Char:
             case TypeCode.UInt16:
-                if (unsigned == true & @checked == true)
+                if (unsigned == true && @checked == true)
                 {
                     op = OpCodes.Conv_Ovf_U2_Un;
                 }
@@ -503,7 +503,7 @@ internal class CastElement : ExpressionElement
 
                 break;
             case TypeCode.Int32:
-                if (unsigned == true & @checked == true)
+                if (unsigned == true && @checked == true)
                 {
                     op = OpCodes.Conv_Ovf_I4_Un;
                 }
@@ -519,7 +519,7 @@ internal class CastElement : ExpressionElement
 
                 break;
             case TypeCode.UInt32:
-                if (unsigned == true & @checked == true)
+                if (unsigned == true && @checked == true)
                 {
                     op = OpCodes.Conv_Ovf_U4_Un;
                 }
@@ -534,7 +534,7 @@ internal class CastElement : ExpressionElement
 
                 break;
             case TypeCode.Int64:
-                if (unsigned == true & @checked == true)
+                if (unsigned == true && @checked == true)
                 {
                     op = OpCodes.Conv_Ovf_I8_Un;
                 }
@@ -549,7 +549,7 @@ internal class CastElement : ExpressionElement
 
                 break;
             case TypeCode.UInt64:
-                if (unsigned == true & @checked == true)
+                if (unsigned == true && @checked == true)
                 {
                     op = OpCodes.Conv_Ovf_U8_Un;
                 }

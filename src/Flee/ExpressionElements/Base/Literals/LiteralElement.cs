@@ -40,11 +40,11 @@ internal abstract class LiteralElement : ExpressionElement
 
     public static void EmitLoad(int value, FleeILGenerator ilg)
     {
-        if (value >= -1 & value <= 8)
+        if (value >= -1 && value <= 8)
         {
             EmitSuperShort(value, ilg);
         }
-        else if (value >= sbyte.MinValue & value <= sbyte.MaxValue)
+        else if (value >= sbyte.MinValue && value <= sbyte.MaxValue)
         {
             ilg.Emit(OpCodes.Ldc_I4_S, Convert.ToSByte(value));
         }
@@ -56,12 +56,12 @@ internal abstract class LiteralElement : ExpressionElement
 
     protected static void EmitLoad(long value, FleeILGenerator ilg)
     {
-        if (value >= int.MinValue & value <= int.MaxValue)
+        if (value >= int.MinValue && value <= int.MaxValue)
         {
             EmitLoad(Convert.ToInt32(value), ilg);
             ilg.Emit(OpCodes.Conv_I8);
         }
-        else if (value >= 0 & value <= uint.MaxValue)
+        else if (value >= 0 && value <= uint.MaxValue)
         {
             // Use the short form when the low 32 bits fit a small signed constant.
             // This keeps branch offsets in sync with the runtime's emitted instructions.

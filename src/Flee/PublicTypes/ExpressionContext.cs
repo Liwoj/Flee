@@ -108,7 +108,7 @@ public sealed class ExpressionContext
         bool isSameModuleAsOwner = object.ReferenceEquals(t.Module, ExpressionOwner.GetType().Module);
 
         // Public types are always accessible.  Otherwise they have to be in the same module as the owner
-        bool isAccessible = isPublic | isSameModuleAsOwner;
+        bool isAccessible = isPublic || isSameModuleAsOwner;
 
         if (isAccessible == false)
         {

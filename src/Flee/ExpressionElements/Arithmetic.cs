@@ -71,7 +71,7 @@ internal class ArithmeticElement : BinaryExpressionElement
                 return binaryResultType;
             }
         }
-        else if (IsEitherChildOfType(typeof(string)) == true & (_operation == BinaryArithmeticOperation.Add))
+        else if (IsEitherChildOfType(typeof(string)) == true && (_operation == BinaryArithmeticOperation.Add))
         {
             // String concatenation
             return typeof(string);
@@ -162,7 +162,7 @@ internal class ArithmeticElement : BinaryExpressionElement
 
     private static bool IsUnsignedForArithmetic(Type t)
     {
-        return object.ReferenceEquals(t, typeof(uint)) | object.ReferenceEquals(t, typeof(ulong));
+        return object.ReferenceEquals(t, typeof(uint)) || object.ReferenceEquals(t, typeof(ulong));
     }
 
     /// <summary>
@@ -176,7 +176,7 @@ internal class ArithmeticElement : BinaryExpressionElement
         ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
         bool unsigned = IsUnsignedForArithmetic(ResultType);
         bool integral = Utility.IsIntegralType(ResultType);
-        bool emitOverflow = integral & options.Checked;
+        bool emitOverflow = integral && options.Checked;
 
         EmitChildWithConvert(
             LeftChild,

@@ -48,7 +48,7 @@ internal class Int64LiteralElement : IntegralLiteralElement
             {
                 return null;
             }
-            else if (value >= 0 & value <= long.MaxValue)
+            else if (value >= 0 && value <= long.MaxValue)
             {
                 return new Int64LiteralElement(value);
             }
