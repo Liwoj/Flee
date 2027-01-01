@@ -504,9 +504,11 @@ internal class FunctionCallElement : NamedMemberElement
             receiverType = Previous.TargetType;
         }
 
-        bool receiverConverted =
-            ImplicitConverter.EmitImplicitConvert(receiverType, receiverParameter.ParameterType, ilg);
-        Debug.Assert(receiverConverted, "receiver conversion failed");
+        ImplicitConverter.EmitRequiredImplicitConvert(
+            receiverType,
+            receiverParameter.ParameterType,
+            ilg,
+            "extension method receiver");
     }
 
     private void EmitExtensionFunctionInternal(
@@ -524,8 +526,11 @@ internal class FunctionCallElement : NamedMemberElement
             ExpressionElement element = elements[i - 1];
             ParameterInfo pi = parameters[i];
             element.Emit(ilg, services);
-            bool success = ImplicitConverter.EmitImplicitConvert(element.ResultType, pi.ParameterType, ilg);
-            Debug.Assert(success, "conversion failed");
+            ImplicitConverter.EmitRequiredImplicitConvert(
+                element.ResultType,
+                pi.ParameterType,
+                ilg,
+                "extension method argument");
         }
     }
 
@@ -550,8 +555,11 @@ internal class FunctionCallElement : NamedMemberElement
             ExpressionElement element = elements[i];
             ParameterInfo pi = parameters[i];
             element.Emit(ilg, services);
-            bool success = ImplicitConverter.EmitImplicitConvert(element.ResultType, pi.ParameterType, ilg);
-            Debug.Assert(success, "conversion failed");
+            ImplicitConverter.EmitRequiredImplicitConvert(
+                element.ResultType,
+                pi.ParameterType,
+                ilg,
+                "method argument");
         }
     }
 

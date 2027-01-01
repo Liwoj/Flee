@@ -148,6 +148,20 @@ internal class ImplicitConverter
         return System.Array.IndexOf(s_binaryTypes, t);
     }
 
+    // Binding has already accepted this conversion. Continuing without it could produce invalid IL.
+    internal static void EmitRequiredImplicitConvert(
+        Type sourceType,
+        Type destType,
+        FleeILGenerator ilg,
+        string site)
+    {
+        if (!EmitImplicitConvert(sourceType, destType, ilg))
+        {
+            throw new InvalidOperationException(
+                $"Failed to emit implicit conversion from '{sourceType}' to '{destType}' for {site}.");
+        }
+    }
+
     public static bool EmitImplicitConvert(Type sourceType, Type destType, FleeILGenerator? ilg)
     {
         if (object.ReferenceEquals(sourceType, destType))
