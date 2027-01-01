@@ -20,7 +20,6 @@
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
 using System.Collections;
-using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Emit;
 using Flee.InternalTypes;
@@ -175,8 +174,11 @@ internal abstract class BinaryExpressionElement : ExpressionElement
         IServiceProvider services)
     {
         child.Emit(ilg, services);
-        bool converted = ImplicitConverter.EmitImplicitConvert(child.ResultType, resultType, ilg);
-        Debug.Assert(converted, "convert failed");
+        ImplicitConverter.EmitRequiredImplicitConvert(
+            child.ResultType,
+            resultType,
+            ilg,
+            "binary operand");
     }
 
     protected bool AreBothChildrenOfType(Type target)
