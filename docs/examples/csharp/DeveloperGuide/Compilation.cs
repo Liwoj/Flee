@@ -20,7 +20,7 @@ public static class Compilation
         return (first, second);
     }
 
-    public static (object Converted, int Generic) Configure()
+    public static (object Converted, int Generic, object Inferred) Configure()
     {
         #region Configure
         var context = new ExpressionContext();
@@ -29,10 +29,13 @@ public static class Compilation
         var column = context.CompileDynamic("7 / 2");
         var count = context.CompileGeneric<int>("7 / 2");
 
+        context.Options.ResultType = null;
+        var flag = context.CompileDynamic("true");
+
         object converted = column.Evaluate(); // boxed Double
         int quantity = count.Evaluate();      // Int32
         #endregion
-        return (converted, quantity);
+        return (converted, quantity, flag.Evaluate());
     }
 
     #region Divide

@@ -64,6 +64,52 @@ public class ExpressionContractTests
     }
 
     [Test]
+    public void ResettingResultTypeRestoresDynamicInference()
+    {
+        var context = new ExpressionContext();
+        context.Options.ResultType = typeof(double);
+        IDynamicExpression first = context.CompileDynamic("2 + 3");
+
+        context.Options.ResultType = null;
+        context.Options.ResultType = null;
+        Assert.That(context.Options.ResultType, Is.Null);
+        IDynamicExpression second = context.CompileDynamic("true");
+
+        Assert.That(second.Info.ResultType, Is.EqualTo(typeof(bool)));
+        Assert.That(second.Evaluate(), Is.True);
+        Assert.That(first.Info.ResultType, Is.EqualTo(typeof(double)));
+        Assert.That(first.Evaluate(), Is.TypeOf<double>().And.EqualTo(5d));
+    }
+
+    [Test]
+    public void ResettingTheCompiledContextPreservesTheOriginalExpression()
+    {
+        IDynamicExpression first = new ExpressionContext().CompileDynamic("2 + 3");
+        Assert.That(first.Context.Options.ResultType, Is.EqualTo(typeof(int)));
+
+        first.Context.Options.ResultType = null;
+        IDynamicExpression second = first.Context.CompileDynamic("true");
+
+        Assert.That(second.Info.ResultType, Is.EqualTo(typeof(bool)));
+        Assert.That(first.Info.ResultType, Is.EqualTo(typeof(int)));
+        Assert.That(first.Evaluate(), Is.TypeOf<int>().And.EqualTo(5));
+    }
+
+    [Test]
+    public void ResettingAClonePreservesTheSourceTarget()
+    {
+        var source = new ExpressionContext();
+        source.Options.ResultType = typeof(double);
+        ExpressionContext clone = source.Clone();
+
+        clone.Options.ResultType = null;
+
+        Assert.That(clone.CompileDynamic("1").Info.ResultType, Is.EqualTo(typeof(int)));
+        Assert.That(source.Options.ResultType, Is.EqualTo(typeof(double)));
+        Assert.That(source.CompileDynamic("1").Info.ResultType, Is.EqualTo(typeof(double)));
+    }
+
+    [Test]
     public void ResultTypeAppliesAfterDivisionWhileIntegersAsDoublesChangesTheOperands()
     {
         var context = new ExpressionContext();

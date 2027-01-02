@@ -60,8 +60,6 @@ public class ConfigurationExamplesTests
     public void RejectInvalidOptionAssignments()
     {
         ExpressionOptions options = new ExpressionContext().Options;
-        options.ResultType = typeof(double);
-        Assert.Throws<ArgumentNullException>(() => options.ResultType = null!);
         Assert.Throws<ArgumentNullException>(() => options.ParseCulture = null!);
         Assert.Throws<ArgumentOutOfRangeException>(() => options.RealLiteralDataType = (RealLiteralDataType)999);
         var invalid = (CultureInfo)CultureInfo.InvariantCulture.Clone();
