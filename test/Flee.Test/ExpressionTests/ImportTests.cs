@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using Flee.PublicTypes;
@@ -10,6 +11,65 @@ namespace Flee.Test.ExpressionTests;
 [TestFixture]
 public class ImportTests
 {
+    [Test]
+    public void QualifiedMembersAndShortCastNamesUseTheSameType()
+    {
+        var context = new ExpressionContext();
+        context.Options.ParseCulture = CultureInfo.InvariantCulture;
+        context.Imports.RootImport.Add(new TypeImport(typeof(DateTime), useTypeNameAsNamespace: true));
+
+        Assert.That(context.CompileDynamic("cast(DateTime.MinValue, datetime)").Evaluate(), Is.EqualTo(DateTime.MinValue));
+        Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("MinValue"));
+        context.Options.CaseSensitive = true;
+        Assert.That(context.CompileDynamic("cast(DateTime.MinValue, DateTime)").Evaluate(), Is.EqualTo(DateTime.MinValue));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() =>
+            context.CompileDynamic("cast(DateTime.MinValue, datetime)"));
+        Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+    }
+
+    [TestCase("DateTime")]
+    [TestCase("DateTime.DateTime")]
+    public void ResolvingDateTimeStillRejectsNull(string target)
+    {
+        var context = new ExpressionContext();
+        context.Options.ParseCulture = CultureInfo.InvariantCulture;
+        context.Imports.RootImport.Add(new TypeImport(typeof(DateTime), useTypeNameAsNamespace: true));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() =>
+            context.CompileDynamic($"cast(null, {target})"));
+        Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.InvalidExplicitCast));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ShortCastNamesPreferOrdinaryImportsThenTheFirstMatchingTypeContainer(bool secondIsContainer)
+    {
+        var context = new ExpressionContext();
+        NamespaceImport root = context.Imports.RootImport;
+        context.Options.ParseCulture = CultureInfo.InvariantCulture;
+        root.Add(new TypeImport(typeof(System.Threading.Timer), useTypeNameAsNamespace: true));
+        root.Add(new TypeImport(typeof(System.Timers.Timer), secondIsContainer));
+
+        Type expected = secondIsContainer ? typeof(System.Threading.Timer) : typeof(System.Timers.Timer);
+        Assert.That(context.CompileDynamic("cast(null, Timer)").Context.Options.ResultType, Is.EqualTo(expected));
+        Assert.That(context.CompileDynamic("cast(null, Timer.Timer)").Context.Options.ResultType,
+            Is.EqualTo(typeof(System.Threading.Timer)));
+    }
+
+    [Test]
+    public void ShortCastNamesStayInsideTheirNamespace()
+    {
+        var context = new ExpressionContext();
+        context.Options.ParseCulture = CultureInfo.InvariantCulture;
+        var tools = new NamespaceImport("tools");
+        tools.Add(new TypeImport(typeof(Uri), useTypeNameAsNamespace: true));
+        context.Imports.RootImport.Add(tools);
+
+        Assert.That(context.CompileDynamic("cast(null, tools.Uri)").Context.Options.ResultType, Is.EqualTo(typeof(Uri)));
+        Assert.That(context.CompileDynamic("cast(null, tools.Uri.Uri)").Context.Options.ResultType, Is.EqualTo(typeof(Uri)));
+        ExpressionCompileException? error = Assert.Throws<ExpressionCompileException>(() => context.CompileDynamic("cast(null, Uri)"));
+        Assert.That(error!.Reason, Is.EqualTo(CompileExceptionReason.UndefinedName));
+    }
+
     [Test]
     public void NestedImportsCanBeRemovedWithoutInvalidatingCompiledExpressionsOrClones()
     {
@@ -77,6 +137,20 @@ public class ImportTests
         Assert.That(context.CompileDynamic("other.Enabled").Evaluate(), Is.True);
         Assert.That(context.CompileDynamic("other.Label").Evaluate(), Is.EqualTo("label"));
         Assert.That(context.CompileDynamic("other.Start.Year").Evaluate(), Is.EqualTo(2026));
+    }
+
+    [Test]
+    public void BuiltinCastNameTakesPrecedenceOverTypeContainer()
+    {
+        var context = new ExpressionContext();
+        context.Options.ParseCulture = CultureInfo.InvariantCulture;
+        context.Imports.RootImport.Add(new TypeImport(typeof(String), useTypeNameAsNamespace: true));
+        Assert.That(context.CompileDynamic("cast(null, String)").Context.Options.ResultType, Is.EqualTo(typeof(string)));
+        Assert.That(context.CompileDynamic("cast(null, String.String)").Context.Options.ResultType, Is.EqualTo(typeof(String)));
+    }
+
+    public sealed class String
+    {
     }
 
     public static class Other

@@ -82,6 +82,21 @@ public static class Imports
         return context;
     }
 
+    public static DateTime CastImportedType()
+    {
+        #region CastImportedType
+        var context = new ExpressionContext();
+        context.Options.ParseCulture = CultureInfo.InvariantCulture;
+        context.Imports.RootImport.Add(new TypeImport(typeof(DateTime), useTypeNameAsNamespace: true));
+        context.Variables.DefineVariable("value", typeof(object));
+        context.Variables["value"] = new DateTime(2026, 1, 1);
+
+        var expression = context.CompileGeneric<DateTime>("cast(value, DateTime)");
+        DateTime result = expression.Evaluate(); // January 1, 2026
+        #endregion
+        return result;
+    }
+
     public static ExpressionContext Nested()
     {
         #region Nested

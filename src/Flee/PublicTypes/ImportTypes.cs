@@ -188,7 +188,11 @@ public sealed class TypeImport : ImportBase
 
     /// <summary>Creates an import with optional type-name qualification.</summary>
     /// <param name="importType">The type to import.</param>
-    /// <param name="useTypeNameAsNamespace">True to require the type name, as in <c>Math.Sqrt(25)</c>.</param>
+    /// <param name="useTypeNameAsNamespace">True to qualify static members with the type name, as in <c>Math.Sqrt(25)</c>.</param>
+    /// <remarks>
+    /// A cast can use the type name once, as in <c>cast(value, DateTime)</c>, even when members require qualification.
+    /// Imports without type-name qualification take precedence for cast targets in the same namespace.
+    /// </remarks>
     public TypeImport(Type importType, bool useTypeNameAsNamespace)
         : this(importType, BindingFlags.Public | BindingFlags.Static, useTypeNameAsNamespace)
     {
@@ -426,17 +430,26 @@ public sealed class NamespaceImport : ImportBase, ICollection<ImportBase>
 
     internal override Type? FindType(string typeName)
     {
-        foreach (ImportBase import in NonContainerImports)
+        Type? fallback = null;
+        foreach (ImportBase import in _imports)
         {
-            Type? t = import.FindType(typeName);
-
-            if ((t != null))
+            if (import is not TypeImport typeImport)
             {
-                return t;
+                continue;
+            }
+
+            // Preserve existing bindings even when a type container was added first.
+            if (typeImport.IsContainer)
+            {
+                fallback ??= typeImport.FindType(typeName);
+            }
+            else if (typeImport.FindType(typeName) is Type match)
+            {
+                return match;
             }
         }
 
-        return null;
+        return fallback;
     }
 
     internal override ImportBase? FindImport(string name)
