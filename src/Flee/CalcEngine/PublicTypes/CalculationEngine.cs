@@ -19,6 +19,7 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
@@ -88,6 +89,7 @@ public class CalculationEngine
         }
     }
 
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     private void DoBatchLoadAdd(BatchLoadInfo info)
     {
         try
@@ -257,6 +259,8 @@ public class CalculationEngine
     /// <exception cref="CircularReferenceException">
     /// The expression references itself and its result type is not <see cref="int"/>.
     /// </exception>
+    /// <remarks>Compilation emits IL at runtime and requires dynamic code support.</remarks>
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     public void Add(string atomName, string expression, ExpressionContext context)
     {
         Utility.AssertNotNull(atomName, nameof(atomName));
@@ -317,10 +321,11 @@ public class CalculationEngine
     /// <param name="loader">The populated batch.</param>
     /// <remarks>
     /// The engine checks dependency order before clearing its previous contents. If adding a batch
-    /// entry fails, the engine is left empty.
+    /// entry fails, the engine is left empty. Compilation emits IL at runtime and requires dynamic code support.
     /// </remarks>
     /// <exception cref="CircularReferenceException">The batch contains a dependency cycle.</exception>
     /// <exception cref="BatchLoadCompileException">An expression failed to compile. Inspect the inner exception for details.</exception>
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     public void BatchLoad(BatchLoader loader)
     {
         Utility.AssertNotNull(loader, nameof(loader));

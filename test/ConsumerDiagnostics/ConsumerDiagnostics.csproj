@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>$(ConsumerFramework)</TargetFramework>
+        <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+        <EnableAotAnalyzer>true</EnableAotAnalyzer>
+        <ErrorLog>$(MSBuildProjectDirectory)/diagnostics.sarif,version=2.1</ErrorLog>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="FleeNext" Version="[$(FleeVersion)]" />
+    </ItemGroup>
+</Project>

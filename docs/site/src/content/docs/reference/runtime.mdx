@@ -103,6 +103,23 @@ dynamic code. [EmitToAssembly](../options/#emittoassembly) creates an
 in-memory assembly and provides no portable output to distribute from
 another machine.
 
+With AOT analysis enabled, the analyzer reports `IL3050` at calls to
+these methods because they carry `RequiresDynamicCodeAttribute`.
+
+- `ExpressionContext.CompileDynamic` and `CompileGeneric<T>`
+- `CalculationEngine.Add` and `BatchLoad`
+- `SimpleCalcEngine.AddDynamic` and `AddGeneric<T>`
+
+For example, `BatchLoader.Add` queues a formula. The warning appears at
+`BatchLoad`, where compilation happens. Evaluating a compiled expression
+or reading a cached result does not compile it again.
+
+To check a project before deployment, run
+`dotnet build -p:EnableAotAnalyzer=true`. If your build treats warnings
+as errors, these calls can now fail the build. Deploy the application on
+a runtime that supports dynamic code. Setting `EmitToAssembly` to `false`
+still leaves the required `DynamicMethod` step in place.
+
 ## Trimming
 
 The trimmer cannot see a call made only in a formula string. For example,
