@@ -63,6 +63,7 @@ public class ConfigurationExamplesTests
         options.ResultType = typeof(double);
         Assert.Throws<ArgumentNullException>(() => options.ResultType = null!);
         Assert.Throws<ArgumentNullException>(() => options.ParseCulture = null!);
+        Assert.Throws<ArgumentOutOfRangeException>(() => options.RealLiteralDataType = (RealLiteralDataType)999);
         var invalid = (CultureInfo)CultureInfo.InvariantCulture.Clone();
         invalid.NumberFormat.NumberDecimalSeparator = "..";
         Assert.Throws<FormatException>(() => options.ParseCulture = invalid);

@@ -116,6 +116,25 @@ public class NumericTests
         Assert.Throws<DivideByZeroException>(() => expression.Evaluate());
     }
 
+    [TestCase(RealLiteralDataType.Single, typeof(float))]
+    [TestCase(RealLiteralDataType.Double, typeof(double))]
+    [TestCase(RealLiteralDataType.Decimal, typeof(decimal))]
+    public void RealLiteralDataType_UndefinedValue_PreservesPreviousSetting(RealLiteralDataType previous, Type expected)
+    {
+        var context = new ExpressionContext();
+        context.Options.ParseCulture = CultureInfo.InvariantCulture;
+        context.Options.RealLiteralDataType = previous;
+        const RealLiteralDataType invalid = (RealLiteralDataType)999;
+
+        ArgumentOutOfRangeException error = Assert.Throws<ArgumentOutOfRangeException>(
+            () => context.Options.RealLiteralDataType = invalid)!;
+
+        Assert.That(error.ParamName, Is.EqualTo("value"));
+        Assert.That(error.ActualValue, Is.EqualTo(invalid));
+        Assert.That(context.Options.RealLiteralDataType, Is.EqualTo(previous));
+        Assert.That(context.CompileDynamic("1.5").Evaluate(), Is.TypeOf(expected));
+    }
+
     [Test]
     public void DecimalModePreservesLiteralPrecisionDuringSubtractionAndComparison()
     {

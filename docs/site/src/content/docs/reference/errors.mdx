@@ -12,7 +12,7 @@ compilation and evaluation tables for the full example and possible changes.
 
 | Operation | What to look for |
 | --- | --- |
-| [Configure a context](#configuration) | `ArgumentNullException`, `FormatException`, `AmbiguousMatchException` |
+| [Configure a context](#configuration) | `ArgumentNullException`, `ArgumentOutOfRangeException`, `FormatException`, `AmbiguousMatchException` |
 | [Assign an input](#input-assignment) | `ArgumentException` |
 | [Compile a formula](#compilation) | `ExpressionCompileException.Reason` |
 | [Evaluate a formula](#evaluation) | The runtime exception and current inputs |
@@ -26,6 +26,7 @@ If no exception was thrown, see [unexpected results](../../language/diagnostics/
 | Exception | Example |
 | --- | --- |
 | `ArgumentNullException` | Assigning `null` to [ResultType](../options/#resulttype) or [ParseCulture](../options/#parseculture) |
+| `ArgumentOutOfRangeException` | Assigning an undefined value to [RealLiteralDataType](../options/#realliteraldatatype) |
 | `FormatException` | Assigning a [culture](../options/#parseculture) with a multi-character decimal or list separator |
 | `AmbiguousMatchException` | [Importing an overloaded method by name](../../developer-guide/imports/#import-individual-methods-and-overloads) |
 

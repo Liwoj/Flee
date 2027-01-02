@@ -1,0 +1,1 @@
+Assigning an undefined value to `ExpressionOptions.RealLiteralDataType` now throws `ArgumentOutOfRangeException` immediately and preserves the previous setting. Previously, compiling an unsuffixed real literal could fail later with a misleading index error.

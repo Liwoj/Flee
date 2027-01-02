@@ -417,8 +417,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 
     public override Node ExitReal(Token node)
     {
-        string image = node.Image;
-        LiteralElement? element = RealLiteralElement.Create(image, Services);
+        LiteralElement element = RealLiteralElement.Create(node.Image, Services);
 
         node.AddValue(element);
         return node;
