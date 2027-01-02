@@ -19,6 +19,7 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Flee.CalcEngine.InternalTypes;
 using Flee.ExpressionElements.Base;
@@ -50,6 +51,8 @@ public sealed class BatchLoader
     /// <param name="context">The context used for dependency discovery and subsequent compilation.</param>
     /// <exception cref="ArgumentException">The batch already contains this name.</exception>
     /// <exception cref="ExpressionCompileException">The expression could not be parsed.</exception>
+    /// <remarks>When trimming, preserve owner and imported fields and properties used during dependency discovery.</remarks>
+    [RequiresUnreferencedCode(CompilationRequirements.Dependencies)]
     public void Add(string atomName, string expression, ExpressionContext context)
     {
         Utility.AssertNotNull(atomName, nameof(atomName));
@@ -103,6 +106,7 @@ public sealed class BatchLoader
         return infos.ToArray();
     }
 
+    [RequiresUnreferencedCode(CompilationRequirements.Dependencies)]
     private ICollection<string> GetReferences(string expression, ExpressionContext context)
     {
         ICollection<string> identifiers = context.ParseIdentifiers(expression, context);
@@ -122,6 +126,7 @@ public sealed class BatchLoader
         return references;
     }
 
+    [RequiresUnreferencedCode(CompilationRequirements.Dependencies)]
     private static bool IsResolvableIdentifier(string identifier, ExpressionContext context, Type ownerType)
     {
         MemberInfo[] ownerMembers = ownerType.FindMembers(

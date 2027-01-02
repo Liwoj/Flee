@@ -90,6 +90,7 @@ public class CalculationEngine
     }
 
     [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     private void DoBatchLoadAdd(BatchLoadInfo info)
     {
         try
@@ -259,8 +260,12 @@ public class CalculationEngine
     /// <exception cref="CircularReferenceException">
     /// The expression references itself and its result type is not <see cref="int"/>.
     /// </exception>
-    /// <remarks>Compilation emits IL at runtime and requires dynamic code support.</remarks>
+    /// <remarks>
+    /// Compilation emits IL at runtime and requires dynamic code support.
+    /// When trimming, preserve application members used by expressions, including members on returned objects.
+    /// </remarks>
     [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     public void Add(string atomName, string expression, ExpressionContext context)
     {
         Utility.AssertNotNull(atomName, nameof(atomName));
@@ -322,10 +327,12 @@ public class CalculationEngine
     /// <remarks>
     /// The engine checks dependency order before clearing its previous contents. If adding a batch
     /// entry fails, the engine is left empty. Compilation emits IL at runtime and requires dynamic code support.
+    /// When trimming, preserve application members used by expressions, including members on returned objects.
     /// </remarks>
     /// <exception cref="CircularReferenceException">The batch contains a dependency cycle.</exception>
     /// <exception cref="BatchLoadCompileException">An expression failed to compile. Inspect the inner exception for details.</exception>
     [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     public void BatchLoad(BatchLoader loader)
     {
         Utility.AssertNotNull(loader, nameof(loader));

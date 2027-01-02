@@ -194,6 +194,8 @@ public sealed class ExpressionImports
     /// <param name="ns">The qualifier to use, or an empty string for unqualified access.</param>
     /// <exception cref="ArgumentException">No public static method matches or the type is inaccessible.</exception>
     /// <exception cref="AmbiguousMatchException">Multiple methods match. Use <see cref="AddMethod(MethodInfo, string)"/> to select an overload.</exception>
+    /// <remarks>When trimming, preserve the named public static method on <paramref name="t"/>.</remarks>
+    [RequiresUnreferencedCode("Preserve the public static method looked up by name on the supplied type.")]
     public void AddMethod(string methodName, Type t, string ns)
     {
         Utility.AssertNotNull(methodName, nameof(methodName));

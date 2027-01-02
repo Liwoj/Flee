@@ -52,6 +52,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
     private const string DynamicMethodName = "Flee Expression";
 
     [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     public Expression(string expression, ExpressionContext context, bool isGeneric)
     {
         Utility.AssertNotNull(expression, nameof(expression));
@@ -98,6 +99,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
     }
 
     [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     private ExpressionEvaluator<T> Compile(
         string expression,
         ExpressionOptions options,

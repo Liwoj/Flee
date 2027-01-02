@@ -19,6 +19,7 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Flee.InternalTypes;
 using Flee.Resources;
@@ -125,6 +126,8 @@ public abstract class ImportBase : IEnumerable<ImportBase>, IEquatable<ImportBas
     /// </summary>
     /// <param name="memberType">A combination of the member kinds to include.</param>
     /// <returns>The matching members, or an empty array for a container.</returns>
+    /// <remarks>When trimming, preserve the members you need to enumerate on the imported type.</remarks>
+    [RequiresUnreferencedCode("Preserve the members of the imported type that you want to enumerate.")]
     public MemberInfo[] GetMembers(MemberTypes memberType)
     {
         var found = new List<MemberInfo>();

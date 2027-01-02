@@ -36,6 +36,7 @@ public static class DeploymentCheck
         context.Imports.AddType(typeof(Math));
         context.Variables["order"] = new Order { Quantity = 3 };
 
+        // IL2026 with trim analysis. The trimmed entry points preserve the Quantity getter and Math.Round overload.
         var total = context.CompileDynamic("round(order.Quantity * 12.50m, 2)");
         if (total.Evaluate() is not decimal first || first != 37.50m)
         {

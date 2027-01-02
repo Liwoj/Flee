@@ -32,7 +32,7 @@ foreach ($framework in $Frameworks) {
     }
 
     $sarif = Get-Content -LiteralPath "$project/diagnostics.sarif" -Raw | ConvertFrom-Json -AsHashtable
-    foreach ($id in 'IL3050') {
+    foreach ($id in 'IL3050', 'IL2026') {
         $expected = @(Select-String -LiteralPath "$project/Program.cs" -Pattern "//.*\b$id\b" |
             ForEach-Object { $_.LineNumber })
         if (!$expected.Count) { throw "No expected $id call sites." }

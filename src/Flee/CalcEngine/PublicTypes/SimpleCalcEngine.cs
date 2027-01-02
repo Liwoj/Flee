@@ -69,6 +69,7 @@ public class SimpleCalcEngine
         }
     }
 
+    [RequiresUnreferencedCode(CompilationRequirements.Dependencies)]
     private ExpressionContext ParseAndLink(string expressionName, string expression)
     {
         ExpressionContext context2 = _context.CloneInternal(true);
@@ -83,6 +84,7 @@ public class SimpleCalcEngine
         return context2;
     }
 
+    [RequiresUnreferencedCode(CompilationRequirements.Dependencies)]
     private void LinkExpression(string expressionName, ExpressionContext context, ICollection<string> identifiers)
     {
         foreach (string identifier in identifiers)
@@ -91,6 +93,7 @@ public class SimpleCalcEngine
         }
     }
 
+    [RequiresUnreferencedCode(CompilationRequirements.Dependencies)]
     private void LinkIdentifier(string identifier, string expressionName, ExpressionContext context)
     {
         bool caseSensitive = context.Options.CaseSensitive;
@@ -109,6 +112,7 @@ public class SimpleCalcEngine
         context.Variables.Add(identifier, child.Value);
     }
 
+    [RequiresUnreferencedCode(CompilationRequirements.Dependencies)]
     private static bool IsResolvableIdentifier(string identifier, ExpressionContext context)
     {
         MemberInfo[] ownerMembers = context.Imports.FindOwnerMembers(
@@ -144,8 +148,12 @@ public class SimpleCalcEngine
     /// <param name="expression">The expression text.</param>
     /// <exception cref="InvalidOperationException">The name already exists or a referenced identifier is unknown.</exception>
     /// <exception cref="ExpressionCompileException">The expression could not be compiled.</exception>
-    /// <remarks>Compilation emits IL at runtime and requires dynamic code support.</remarks>
+    /// <remarks>
+    /// Compilation emits IL at runtime and requires dynamic code support.
+    /// When trimming, preserve application members used by expressions, including members on returned objects.
+    /// </remarks>
     [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     public void AddDynamic(string expressionName, string expression)
     {
         ExpressionContext linkedContext = ParseAndLink(expressionName, expression);
@@ -171,8 +179,12 @@ public class SimpleCalcEngine
     /// <param name="expression">The expression text.</param>
     /// <exception cref="InvalidOperationException">The name already exists or a referenced identifier is unknown.</exception>
     /// <exception cref="ExpressionCompileException">The expression could not be compiled.</exception>
-    /// <remarks>Compilation emits IL at runtime and requires dynamic code support.</remarks>
+    /// <remarks>
+    /// Compilation emits IL at runtime and requires dynamic code support.
+    /// When trimming, preserve application members used by expressions, including members on returned objects.
+    /// </remarks>
     [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     public void AddGeneric<T>(string expressionName, string expression)
     {
         ExpressionContext linkedContext = ParseAndLink(expressionName, expression);

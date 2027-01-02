@@ -166,6 +166,7 @@ public sealed class ExpressionContext
         }
     }
 
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     internal ExpressionElement Parse(string expression, IServiceProvider services)
     {
         lock (_syncRoot)
@@ -284,10 +285,12 @@ public sealed class ExpressionContext
     /// <returns>A compiled expression that reads the current values in <see cref="Variables"/>.</returns>
     /// <remarks>
     /// Compilation emits IL at runtime and requires dynamic code support.
+    /// When trimming, preserve application members used by expressions, including members on returned objects.
     /// Flee infers the result type unless you set <see cref="ExpressionOptions.ResultType"/>.
     /// </remarks>
     /// <exception cref="ExpressionCompileException">The expression is invalid or its result cannot be converted to the requested type.</exception>
     [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     public IDynamicExpression CompileDynamic(string expression)
     {
         return new Flee.InternalTypes.Expression<object>(expression, this, false);
@@ -298,8 +301,12 @@ public sealed class ExpressionContext
     /// <param name="expression">The expression text.</param>
     /// <returns>A compiled expression that reads the current values in <see cref="Variables"/>.</returns>
     /// <exception cref="ExpressionCompileException">The expression is invalid or its result cannot be implicitly converted to <typeparamref name="TResultType"/>.</exception>
-    /// <remarks>Compilation emits IL at runtime and requires dynamic code support.</remarks>
+    /// <remarks>
+    /// Compilation emits IL at runtime and requires dynamic code support.
+    /// When trimming, preserve application members used by expressions, including members on returned objects.
+    /// </remarks>
     [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
+    [RequiresUnreferencedCode(CompilationRequirements.ExpressionMembers)]
     public IGenericExpression<TResultType> CompileGeneric<TResultType>(string expression)
     {
         return new Flee.InternalTypes.Expression<TResultType>(expression, this, true);
