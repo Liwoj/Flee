@@ -19,6 +19,7 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using Flee.CalcEngine.InternalTypes;
 using Flee.CalcEngine.PublicTypes;
@@ -282,9 +283,11 @@ public sealed class ExpressionContext
     /// <param name="expression">The expression text.</param>
     /// <returns>A compiled expression that reads the current values in <see cref="Variables"/>.</returns>
     /// <remarks>
+    /// Compilation emits IL at runtime and requires dynamic code support.
     /// Flee infers the result type unless you set <see cref="ExpressionOptions.ResultType"/>.
     /// </remarks>
     /// <exception cref="ExpressionCompileException">The expression is invalid or its result cannot be converted to the requested type.</exception>
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     public IDynamicExpression CompileDynamic(string expression)
     {
         return new Flee.InternalTypes.Expression<object>(expression, this, false);
@@ -295,6 +298,8 @@ public sealed class ExpressionContext
     /// <param name="expression">The expression text.</param>
     /// <returns>A compiled expression that reads the current values in <see cref="Variables"/>.</returns>
     /// <exception cref="ExpressionCompileException">The expression is invalid or its result cannot be implicitly converted to <typeparamref name="TResultType"/>.</exception>
+    /// <remarks>Compilation emits IL at runtime and requires dynamic code support.</remarks>
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     public IGenericExpression<TResultType> CompileGeneric<TResultType>(string expression)
     {
         return new Flee.InternalTypes.Expression<TResultType>(expression, this, true);

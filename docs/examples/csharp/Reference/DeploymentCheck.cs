@@ -30,6 +30,8 @@ public static class DeploymentCheck
         }
 
         var context = new ExpressionContext();
+        // Even with optional assembly emission disabled, compilation creates a DynamicMethod.
+        context.Options.EmitToAssembly = false;
         context.Options.ParseCulture = CultureInfo.InvariantCulture;
         context.Imports.AddType(typeof(Math));
         context.Variables["order"] = new Order { Quantity = 3 };

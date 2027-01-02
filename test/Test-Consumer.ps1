@@ -81,6 +81,10 @@ if ($Framework -eq 'net48') { & "$bin/Consumer.exe" | Add-Content -LiteralPath $
 else { dotnet "$bin/Consumer.dll" | Add-Content -LiteralPath $log -PassThru }
 if ($LASTEXITCODE) { throw "Consumer failed on $Framework." }
 
+if (!$PublishedHash -and $Framework -eq 'net10.0') {
+    & "$PSScriptRoot/Test-ConsumerDiagnostics.ps1" -Work $work -Packages $packages -Version $Version -Reports $reports
+}
+
 if (!$PublishedHash -and $IsWindows -and $Framework -eq 'net10.0') {
     $examples = "$PSScriptRoot/../docs/examples/csharp/Reference"
     Copy-Item -LiteralPath "$examples/DeploymentCheck.cs", "$examples/TrimmedRound.cs", "$examples/TrimmedMath.cs" -Destination $work

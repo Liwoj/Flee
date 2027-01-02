@@ -20,6 +20,7 @@
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
 using System.ComponentModel.Design;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
 using Flee.ExpressionElements;
@@ -50,6 +51,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
 
     private const string DynamicMethodName = "Flee Expression";
 
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     public Expression(string expression, ExpressionContext context, bool isGeneric)
     {
         Utility.AssertNotNull(expression, nameof(expression));
@@ -95,6 +97,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         options.SetOwnerType(_owner.GetType());
     }
 
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     private ExpressionEvaluator<T> Compile(
         string expression,
         ExpressionOptions options,
@@ -138,6 +141,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         return (ExpressionEvaluator<T>)dm.CreateDelegate(delegateType);
     }
 
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     private DynamicMethod CreateDynamicMethod()
     {
         // Create the dynamic method
@@ -168,6 +172,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         dest.AddService(typeof(ExpressionInfo), _info);
     }
 
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     private static AssemblyBuilder EmitToAssembly(FleeILGenerator ilg, ExpressionElement rootElement, IServiceContainer services)
     {
         var assemblyName = new AssemblyName(EmitAssemblyName);

@@ -19,6 +19,7 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Flee.ExpressionElements.Base;
 using Flee.InternalTypes;
@@ -143,6 +144,8 @@ public class SimpleCalcEngine
     /// <param name="expression">The expression text.</param>
     /// <exception cref="InvalidOperationException">The name already exists or a referenced identifier is unknown.</exception>
     /// <exception cref="ExpressionCompileException">The expression could not be compiled.</exception>
+    /// <remarks>Compilation emits IL at runtime and requires dynamic code support.</remarks>
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     public void AddDynamic(string expressionName, string expression)
     {
         ExpressionContext linkedContext = ParseAndLink(expressionName, expression);
@@ -168,6 +171,8 @@ public class SimpleCalcEngine
     /// <param name="expression">The expression text.</param>
     /// <exception cref="InvalidOperationException">The name already exists or a referenced identifier is unknown.</exception>
     /// <exception cref="ExpressionCompileException">The expression could not be compiled.</exception>
+    /// <remarks>Compilation emits IL at runtime and requires dynamic code support.</remarks>
+    [RequiresDynamicCode(CompilationRequirements.DynamicCode)]
     public void AddGeneric<T>(string expressionName, string expression)
     {
         ExpressionContext linkedContext = ParseAndLink(expressionName, expression);
