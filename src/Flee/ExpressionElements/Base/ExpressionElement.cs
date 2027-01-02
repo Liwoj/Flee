@@ -21,6 +21,7 @@
 
 using System.Diagnostics;
 using Flee.InternalTypes;
+using Flee.Parsing;
 using Flee.PublicTypes;
 using Flee.Resources;
 
@@ -28,6 +29,8 @@ namespace Flee.ExpressionElements.Base;
 
 internal abstract class ExpressionElement
 {
+    internal SourceSpan? Span { get; set; }
+
     internal ExpressionElement()
     {
     }
@@ -59,7 +62,7 @@ internal abstract class ExpressionElement
         string messageTemplate = FleeResourceManager.Instance.GetCompileErrorString(messageKey);
         string message = string.Format(messageTemplate, arguments);
         message = string.Concat(Name, ": ", message);
-        throw new ExpressionCompileException(message, reason);
+        throw new ExpressionCompileException(message, reason, Span);
     }
 
     protected void ThrowAmbiguousCallException(Type leftType, Type rightType, object operation)

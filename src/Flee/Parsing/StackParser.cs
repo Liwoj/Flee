@@ -136,12 +136,7 @@ internal class StackParser : Parser
         if (token != null)
         {
             var list = new ArrayList(1) { "<EOF>" };
-            throw new ParseException(
-                ParseException.ErrorType.UNEXPECTED_TOKEN,
-                token.ToShortString(),
-                list,
-                token.StartLine,
-                token.StartColumn);
+            throw ParseException.UnexpectedToken(token, list);
         }
 
         return node;
@@ -795,12 +790,7 @@ internal class StackParser : Parser
 
         // Create exception
         Token token = NextToken();
-        throw new ParseException(
-            ParseException.ErrorType.UNEXPECTED_TOKEN,
-            token.ToShortString(),
-            list,
-            token.StartLine,
-            token.StartColumn);
+        throw ParseException.UnexpectedToken(token, list);
     }
 
     private void ThrowAmbiguityException(

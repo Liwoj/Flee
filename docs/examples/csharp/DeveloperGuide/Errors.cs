@@ -42,6 +42,26 @@ public static class Errors
     }
     #endregion
 
+    #region Highlight
+    public static void Check(string formula, Action<int, int> select, Action<string> report)
+    {
+        try
+        {
+            _ = new ShippingRule(formula);
+        }
+        catch (ExpressionCompileException error)
+        {
+            ExpressionDiagnostic first = error.Diagnostics[0];
+            if (first.Offset is int offset && first.Length is int length)
+            {
+                select(offset, length);
+            }
+
+            report(first.Message);
+        }
+    }
+    #endregion
+
     #region Describe
     public static string Describe(CompileExceptionReason reason) => reason switch
     {

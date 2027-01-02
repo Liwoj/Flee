@@ -49,6 +49,18 @@ public class ErrorExamplesTests
         Assert.That(messages, Is.EqualTo(new[] { expected }));
     }
 
+    [TestCase("12 /", 4, 0)]
+    [TestCase("12 / unknown", 5, 7)]
+    public void HighlightRejectedRule(string formula, int offset, int length)
+    {
+        var selections = new List<(int, int)>();
+        var messages = new List<string>();
+        Errors.Check(formula, (start, count) => selections.Add((start, count)), messages.Add);
+        Assert.That(selections, Is.EqualTo(new[] { (offset, length) }));
+        Assert.That(messages, Has.Count.EqualTo(1));
+        Assert.That(messages[0], Is.Not.Empty);
+    }
+
     [Test]
     public void FallbackMessage() =>
         Assert.That(Errors.Describe(CompileExceptionReason.ConstantOverflow),

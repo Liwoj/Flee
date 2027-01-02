@@ -49,6 +49,10 @@ internal class Token : Node
         _startColumn = col;
     }
 
+    internal int Offset { get; set; }
+
+    internal SourceSpan Span => new(StartLine, StartColumn, Offset, Image.Length);
+
     public override int Id => _pattern.Id;
 
     public override string Name => _pattern.Name;

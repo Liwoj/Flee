@@ -1,0 +1,1 @@
+`ExpressionCompileException.Diagnostics` now lists compilation errors with source locations when available. Editors can highlight the offending text or place the caret at end of input without parsing error messages.

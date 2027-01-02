@@ -19,7 +19,6 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-using System.Collections;
 using System.Reflection;
 using System.Reflection.Emit;
 using Flee.InternalTypes;
@@ -38,30 +37,6 @@ internal abstract class BinaryExpressionElement : ExpressionElement
 
     protected BinaryExpressionElement()
     {
-    }
-
-    /// <summary>
-    /// Converts a list of binary elements into a binary tree
-    /// </summary>
-    public static BinaryExpressionElement CreateElement<TElement>(IList childValues)
-        where TElement : BinaryExpressionElement, new()
-    {
-        // The analyzer supplies alternating expression nodes and operator tokens, including a node for null.
-        object Child(int index) => childValues[index]!;
-
-        var firstElement = new TElement();
-        firstElement.Configure((ExpressionElement)Child(0), (ExpressionElement)Child(2), Child(1));
-
-        BinaryExpressionElement lastElement = firstElement;
-
-        for (int i = 3; i <= childValues.Count - 1; i += 2)
-        {
-            var element = new TElement();
-            element.Configure(lastElement, (ExpressionElement)Child(i + 1), Child(i));
-            lastElement = element;
-        }
-
-        return lastElement;
     }
 
     protected abstract void GetOperation(object operation);
@@ -202,7 +177,7 @@ internal abstract class BinaryExpressionElement : ExpressionElement
     /// <param name="leftChild"></param>
     /// <param name="rightChild"></param>
     /// <param name="op"></param>
-    private void Configure(ExpressionElement leftChild, ExpressionElement rightChild, object op)
+    internal void Configure(ExpressionElement leftChild, ExpressionElement rightChild, object op)
     {
         LeftChild = leftChild;
         RightChild = rightChild;

@@ -61,17 +61,41 @@ public enum CompileExceptionReason
 public sealed class ExpressionCompileException : Exception
 {
     private readonly CompileExceptionReason _reason;
+    private IReadOnlyList<ExpressionDiagnostic> _diagnostics;
 
-    internal ExpressionCompileException(string message, CompileExceptionReason reason)
+    internal ExpressionCompileException(string message, CompileExceptionReason reason, SourceSpan? span = null)
         : base(message)
     {
         _reason = reason;
+        _diagnostics = SingleDiagnostic(message, span);
     }
 
     internal ExpressionCompileException(ParserLogException parseException)
         : base(string.Empty, parseException)
     {
         _reason = CompileExceptionReason.SyntaxError;
+        _diagnostics = ParserDiagnostics(parseException);
+    }
+
+    private IReadOnlyList<ExpressionDiagnostic> SingleDiagnostic(string message, SourceSpan? span) =>
+        Array.AsReadOnly(new[] { new ExpressionDiagnostic(Reason, message, span?.Line, span?.Column, span?.Offset, span?.Length) });
+
+    internal void SetSourceSpan(SourceSpan span)
+    {
+        _diagnostics = SingleDiagnostic(Message, span);
+    }
+
+    private static IReadOnlyList<ExpressionDiagnostic> ParserDiagnostics(ParserLogException log)
+    {
+        var errors = new ExpressionDiagnostic[log.Count];
+        for (int i = 0; i < errors.Length; i++)
+        {
+            ParseException error = log[i];
+            errors[i] = new ExpressionDiagnostic(CompileExceptionReason.SyntaxError, error.ErrorMessage,
+                error.Line > 0 ? error.Line : null, error.Column > 0 ? error.Column : null, error.Offset, error.Length);
+        }
+
+        return Array.AsReadOnly(errors);
     }
 
     // Preserve Reason for existing serializers. Marking the override obsolete would add warnings for VB callers.
@@ -82,6 +106,9 @@ public sealed class ExpressionCompileException : Exception
         : base(info, context)
     {
         _reason = (CompileExceptionReason)info.GetInt32("Reason");
+        _diagnostics = InnerException is ParserLogException log && _reason == CompileExceptionReason.SyntaxError
+            ? ParserDiagnostics(log)
+            : SingleDiagnostic(Message, null);
     }
 
     /// <summary>Stores the exception data, including <see cref="Reason"/>, for serialization.</summary>
@@ -110,6 +137,15 @@ public sealed class ExpressionCompileException : Exception
             return base.Message;
         }
     }
+
+    /// <summary>Gets an immutable snapshot of the errors in reporting order.</summary>
+    public IReadOnlyList<ExpressionDiagnostic> Diagnostics => _diagnostics;
+
+    /// <summary>Gets the first diagnostic's one-based line, or null if unknown.</summary>
+    public int? Line => Diagnostics.Count == 0 ? null : Diagnostics[0].Line;
+
+    /// <summary>Gets the first diagnostic's one-based column, or null if unknown.</summary>
+    public int? Column => Diagnostics.Count == 0 ? null : Diagnostics[0].Column;
 
     /// <summary>Gets the category of the compilation error.</summary>
     public CompileExceptionReason Reason => _reason;

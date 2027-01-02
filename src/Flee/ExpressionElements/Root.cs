@@ -32,8 +32,9 @@ internal class RootExpressionElement : ExpressionElement
     private readonly ExpressionElement _child;
     private readonly Type _resultType;
 
-    public RootExpressionElement(ExpressionElement child, Type resultType)
+    public RootExpressionElement(ExpressionElement child, Type resultType, int expressionLength)
     {
+        Span = new Parsing.SourceSpan(1, 1, 0, expressionLength);
         _child = child;
         _resultType = resultType;
         Validate();

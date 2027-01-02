@@ -98,6 +98,7 @@ internal class InvocationListElement : ExpressionElement
                 break;
             }
 
+            Span = MemberAt(elements, 0).Span;
             currentImport = import;
             elements.RemoveAt(0);
 
