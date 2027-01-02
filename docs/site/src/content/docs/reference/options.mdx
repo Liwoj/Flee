@@ -136,6 +136,8 @@ or assignment throws `FormatException`.
 
 Selects `Double`, `Single` or `Decimal` for unsuffixed real literals.
 [Explicit suffixes](../../language/literals/#numeric-suffixes) take precedence.
+Assigning an undefined value such as `(RealLiteralDataType)999` throws
+`ArgumentOutOfRangeException` immediately and leaves the previous setting unchanged.
 
 ```csharp
 context.Options.IntegersAsDoubles = true;

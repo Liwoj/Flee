@@ -19,7 +19,6 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
-using System.Diagnostics;
 using Flee.ExpressionElements.Literals.Real;
 using Flee.PublicTypes;
 
@@ -60,7 +59,7 @@ internal abstract class RealLiteralElement : LiteralElement
         return null;
     }
 
-    public static LiteralElement? Create(string image, IServiceProvider services)
+    public static LiteralElement Create(string image, IServiceProvider services)
     {
         var element = default(LiteralElement);
 
@@ -85,12 +84,10 @@ internal abstract class RealLiteralElement : LiteralElement
             return element;
         }
 
-        element = CreateImplicitReal(image, services);
-
-        return element;
+        return CreateImplicitReal(image, services);
     }
 
-    private static LiteralElement? CreateImplicitReal(string image, IServiceProvider services)
+    private static LiteralElement CreateImplicitReal(string image, IServiceProvider services)
     {
         ExpressionOptions options = GetCompilationService<ExpressionOptions>(services);
         RealLiteralDataType realType = options.RealLiteralDataType;
@@ -104,8 +101,7 @@ internal abstract class RealLiteralElement : LiteralElement
             case RealLiteralDataType.Decimal:
                 return DecimalLiteralElement.Parse(image, services);
             default:
-                Debug.Fail("Unknown value");
-                return null;
+                throw new InvalidOperationException($"Unexpected real literal type '{realType}'.");
         }
     }
 

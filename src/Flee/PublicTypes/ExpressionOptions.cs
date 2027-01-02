@@ -225,10 +225,22 @@ public sealed class ExpressionOptions
     /// Gets or sets the type of real literals without an explicit type suffix. Defaults to
     /// <see cref="RealLiteralDataType.Double"/>.
     /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The assigned value is not a member of <see cref="Flee.PublicTypes.RealLiteralDataType"/>.
+    /// The previous setting is preserved.
+    /// </exception>
     public RealLiteralDataType RealLiteralDataType
     {
         get { return _properties.GetValue<RealLiteralDataType>("RealLiteralDataType"); }
-        set { _properties.SetValue("RealLiteralDataType", value); }
+        set
+        {
+            if (value is not (RealLiteralDataType.Single or RealLiteralDataType.Double or RealLiteralDataType.Decimal))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Expected Single, Double or Decimal.");
+            }
+
+            _properties.SetValue("RealLiteralDataType", value);
+        }
     }
 
     internal IEqualityComparer<string> StringComparer
