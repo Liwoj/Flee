@@ -19,6 +19,7 @@
 
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 using Flee.InternalTypes;
@@ -95,17 +96,16 @@ public sealed class ExpressionOptions
     /// the expression.
     /// </summary>
     /// <remarks>
-    /// The result must be implicitly convertible to this type. Generic compilation uses its type
+    /// The getter can return <see langword="null"/> when no target is set. Assign
+    /// <see langword="null"/> to restore inference for future dynamic compilations.
+    /// The result must be implicitly convertible to any specified target. Generic compilation uses its type
     /// argument instead. Read <see cref="ExpressionInfo.ResultType"/> to inspect the compiled type.
     /// </remarks>
+    [AllowNull]
     public Type ResultType
     {
         get { return _properties.GetValue<Type?>("ResultType"); }
-        set
-        {
-            Utility.AssertNotNull(value, nameof(value));
-            _properties.SetValue("ResultType", value);
-        }
+        set { _properties.SetValue("ResultType", value); }
     }
 
     /// <summary>

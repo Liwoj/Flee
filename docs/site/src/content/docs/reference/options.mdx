@@ -160,8 +160,11 @@ so `7 / 2` yields 3 as a `Double`. [`CompileGeneric<T>`](../../developer-guide/c
 uses `T` instead. To [inspect the compiled type](../../developer-guide/compilation/#inspect-the-compiled-expression)
 even after this option changes, read `expression.Info.ResultType`.
 
-The initial value is `null`, but assigning `null` throws
-`ArgumentNullException`. Use a fresh context to restore inference.
+Assign `null` to restore inference. Earlier versions threw
+`ArgumentNullException` on this assignment. The getter is annotated as
+`Type` for compatibility, but it can return `null` on a fresh context
+or after a reset. Check for `null` before using the returned type.
+Setting `typeof(object)` requests a conversion to `object`.
 
 ### StringComparison
 

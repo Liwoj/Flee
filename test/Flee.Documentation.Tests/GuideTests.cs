@@ -17,9 +17,10 @@ public class GuideTests
     [Test]
     public void GenericTypeTakesPrecedenceOverConfiguredResultType()
     {
-        (object? converted, int generic) = Compilation.Configure();
+        (object? converted, int generic, object? inferred) = Compilation.Configure();
         Assert.That(converted, Is.TypeOf<double>().And.EqualTo(3d));
         Assert.That(generic, Is.EqualTo(3));
+        Assert.That(inferred, Is.True);
     }
 
     [Test]

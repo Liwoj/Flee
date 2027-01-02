@@ -61,8 +61,10 @@ A generic call on the same context uses its own type argument.
 
 <Code code={region(source, 'Configure')} lang="csharp" />
 
-Both values are 3. The column contains a boxed `double`, while the count
-is an `int`. Why does the column lose the fraction?
+Assigning `null` restores inference, so `flag` has the compiled type
+`bool`. The two earlier expressions still return 3. The column contains
+a boxed `double`, while the count is an `int`. Why does the column lose
+the fraction?
 
 ## Result type conversion
 
