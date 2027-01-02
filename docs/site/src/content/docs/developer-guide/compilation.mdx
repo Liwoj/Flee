@@ -90,19 +90,23 @@ You can check a saved rule's inputs and result type before running it.
 <Code code={region(source, 'Inspect')} lang="csharp" />
 
 - `text` contains the original formula, `quantity * price`.
-- `resultType` is `typeof(decimal)`. Read it from the expression's context
-  immediately after compilation. You can inspect the type even when a
-  reference-type result could be `null`.
+- `resultType` is `typeof(decimal)`. Reading `expression.Info.ResultType`
+  does not evaluate the formula or call a variable value resolver.
 - `inputs` contains `quantity` and `price`. Use these names to
   [discover referenced variables](../../cookbook/inputs/).
 - For a rule that accesses [owner members](../owners/), `expression.Owner`
   gives you the object that receives those calls.
 
-:::note[ResultType is a mutable option]
-Changing `expression.Context.Options.ResultType` after compilation changes
-what the property reports. The generated code still returns the type selected
-during compilation. Compile a new expression to change that type.
-:::
+`Info.ResultType` reports the static type after the final conversion and
+before dynamic boxing. For example, a variable declared as `int?` has
+result type `typeof(int?)` whether its value is `null` or `42`. Only an
+untyped `null` result has no type. Compiling `"null"` with an explicit
+target of `object` gives `typeof(object)`.
+
+Compilation records the selected type in `expression.Context.Options.ResultType`.
+You can change that [option](../../reference/options/#resulttype) for future
+compilations. The compiled expression and its clones keep their original
+`Info.ResultType`.
 
 ## Compile once, evaluate repeatedly
 

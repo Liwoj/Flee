@@ -47,7 +47,7 @@ public interface IExpression
     /// <summary>Gets the source text used to compile this expression.</summary>
     string Text { get; }
 
-    /// <summary>Gets information collected while binding names in the expression.</summary>
+    /// <summary>Gets the compiled result type and information about referenced names.</summary>
     ExpressionInfo Info { get; }
 
     /// <summary>
@@ -105,7 +105,7 @@ public interface IGenericExpression<T> : IExpression
     T Evaluate();
 }
 
-/// <summary>Describes the names bound during expression compilation.</summary>
+/// <summary>Describes the result type and names bound during expression compilation.</summary>
 public sealed class ExpressionInfo
 {
     private readonly IDictionary<string, object> _data;
@@ -117,6 +117,17 @@ public sealed class ExpressionInfo
             { "ReferencedVariables", new Dictionary<string, string>(comparer) }
         };
     }
+
+    /// <summary>
+    /// Gets the static result type after the final conversion and before dynamic boxing,
+    /// or null for an untyped null result.
+    /// </summary>
+    /// <remarks>
+    /// Reading this property does not evaluate the expression. A typed null retains its declared
+    /// type. Later changes to <see cref="ExpressionOptions.ResultType"/> do not affect this
+    /// property on the expression or its clones.
+    /// </remarks>
+    public Type? ResultType { get; internal set; }
 
     internal void AddReferencedVariable(string name)
     {

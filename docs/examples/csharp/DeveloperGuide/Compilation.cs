@@ -48,7 +48,7 @@ public static class Compilation
     }
     #endregion
 
-    public static (string Text, Type ResultType, string[] Inputs) Inspect()
+    public static (string Text, Type? ResultType, string[] Inputs) Inspect()
     {
         #region Inspect
         var context = new ExpressionContext();
@@ -57,7 +57,7 @@ public static class Compilation
 
         var expression = context.CompileDynamic("quantity * price");
         string text = expression.Text;
-        Type resultType = expression.Context.Options.ResultType;
+        Type? resultType = expression.Info.ResultType;
         string[] inputs = expression.Info.GetReferencedVariables();
         #endregion
         return (text, resultType, inputs);
