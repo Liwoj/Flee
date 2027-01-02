@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -232,6 +233,12 @@ public class Examples
             Is.EquivalentTo(Enum.GetNames<CompileExceptionReason>()));
         Assert.That(indexed.Select(item => item.EvaluationError).OfType<string>(),
             Is.EquivalentTo(examples.Select(item => item.EvaluationError).OfType<string>().Distinct()));
+    }
+
+    [Test]
+    public void CombineEnumFlags()
+    {
+        Assert.That(EnumFlags.PublicInstance(), Is.EqualTo(BindingFlags.Public | BindingFlags.Instance));
     }
 
     [TestCase("Alice", true)]

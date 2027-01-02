@@ -248,6 +248,10 @@ internal class Utility
         {
             return null;
         }
+        else if (leftType.IsEnum || rightType.IsEnum)
+        {
+            return leftType == rightType ? leftType : null;
+        }
         else
         {
             return ImplicitConverter.GetBinaryResultType(leftType, rightType);
