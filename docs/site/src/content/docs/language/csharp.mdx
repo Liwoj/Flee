@@ -97,7 +97,8 @@ as `not (price = 0)`. The equivalent C# expression is `!(price == 0)`.
 
 ### Short-circuit evaluation
 
-For integers, `and` and `or` are bitwise. For Booleans they behave like
+For integers or two values of the [same enum type](../bits/#combining-enum-flags),
+`and` and `or` are bitwise. For Booleans they behave like
 C# `&&` and `||`. C# also allows `&` and `|` on Booleans to evaluate
 both operands. Replacing those operators can skip a method call or
 prevent an exception.

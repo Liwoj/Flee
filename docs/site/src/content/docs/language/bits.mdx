@@ -7,6 +7,8 @@ import Examples from '@components/Examples.astro';
 import data from '@examples/language/bits.json';
 
 import BitDiagram from '@components/BitDiagram.astro';
+import { Code } from '@astrojs/starlight/components';
+import enumFlags from '@examples/csharp/Language/EnumFlags.cs?raw';
 
 ## Understanding bits
 
@@ -68,6 +70,17 @@ entire mask to require **all** selected permissions.
 [Comparison binds more tightly than and](../precedence/). Without
 parentheses the second row means `flags and (2 <> 0)`. That combines
 an integer with a Boolean, which causes a type mismatch.
+
+### Combining enum flags
+
+When both operands have the same enum type, `and`, `or` and `xor` return
+that type. The enum can have the `[Flags]` attribute or omit it.
+For example, combine two `BindingFlags` values to select public instance members.
+
+<Code code={enumFlags} lang="csharp" title="EnumFlags.cs" />
+
+Mixing two different enum types or combining an enum with an integer
+causes `TypeMismatch`, even when the underlying integer types match.
 
 ## Bitwise NOT
 
