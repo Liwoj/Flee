@@ -96,7 +96,7 @@ public sealed class ExpressionOptions
     /// </summary>
     /// <remarks>
     /// The result must be implicitly convertible to this type. Generic compilation uses its type
-    /// argument instead.
+    /// argument instead. Read <see cref="ExpressionInfo.ResultType"/> to inspect the compiled type.
     /// </remarks>
     public Type ResultType
     {

@@ -41,7 +41,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
     private ExpressionContext _context;
     // MemberwiseClone keeps the diagnostic assembly alive for every clone, independently of the evaluator.
     private readonly AssemblyBuilder? _emittedAssembly;
-    private Type _compiledResultType;
+    private readonly Type _compiledResultType;
     private readonly ExpressionInfo _info;
     private ExpressionEvaluator<T> _evaluator;
 
@@ -74,6 +74,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
         ValidateOwner(_owner, options);
 
         _evaluator = Compile(expression, options, out _compiledResultType, out _emittedAssembly);
+        _info.ResultType = _compiledResultType == typeof(Null) ? null : _compiledResultType;
 
         if (_context.CalculationEngine != null && _context.CalcEngineExpressionName is string headName)
         {

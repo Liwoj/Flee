@@ -61,6 +61,8 @@ public class CalculatedValueTests
 
         using (Assert.EnterMultipleScope())
         {
+            Assert.That(engine.GetExpression("n").Info.ResultType, Is.Null);
+            Assert.That(engine.GetExpression("isNull").Info.ResultType, Is.EqualTo(typeof(bool)));
             Assert.That(engine.GetResult("n"), Is.Null);
             Assert.That(engine.GetResult<object?>("n"), Is.Null);
             Assert.That(engine.GetResult<string?>("n"), Is.Null);

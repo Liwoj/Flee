@@ -157,7 +157,8 @@ By default, `CompileDynamic` infers the result type. Set
 `context.Options.ResultType = typeof(double);` to require an implicit
 conversion of the final result. Integer division still happens first,
 so `7 / 2` yields 3 as a `Double`. [`CompileGeneric<T>`](../../developer-guide/compilation/#result-type-conversion)
-uses `T` instead.
+uses `T` instead. To [inspect the compiled type](../../developer-guide/compilation/#inspect-the-compiled-expression)
+even after this option changes, read `expression.Info.ResultType`.
 
 The initial value is `null`, but assigning `null` throws
 `ArgumentNullException`. Use a fresh context to restore inference.
