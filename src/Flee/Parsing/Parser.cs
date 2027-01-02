@@ -328,7 +328,8 @@ internal abstract class Parser
                 ParseException.ErrorType.UNEXPECTED_EOF,
                 null,
                 _tokenizer.GetCurrentLine(),
-                _tokenizer.GetCurrentColumn());
+                _tokenizer.GetCurrentColumn())
+            { Offset = _tokenizer.Offset, Length = 0 };
         }
     }
 
@@ -349,12 +350,7 @@ internal abstract class Parser
         else
         {
             var list = new ArrayList(1) { _tokenizer.GetPatternDescription(id) };
-            throw new ParseException(
-                ParseException.ErrorType.UNEXPECTED_TOKEN,
-                token.ToShortString(),
-                list,
-                token.StartLine,
-                token.StartColumn);
+            throw ParseException.UnexpectedToken(token, list);
         }
     }
 

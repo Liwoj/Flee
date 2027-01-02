@@ -64,6 +64,33 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     // Keep the original IList indexing and casts, including their failure behavior.
     private static object ChildValue(IList values, int index) => values[index]!;
 
+    // Literals and special operators validate in their constructors, before an element exists.
+    public override Node Exit(Node node)
+    {
+        try
+        {
+            return base.Exit(node);
+        }
+        catch (ExpressionCompileException error)
+        {
+            Token? token = node switch
+            {
+                Token literal => literal,
+                Production { Id: (int)ExpressionConstants.IN_EXPRESSION } => node[1] as Token,
+                Production { Id: (int)ExpressionConstants.IF_EXPRESSION or (int)ExpressionConstants.CAST_EXPRESSION } => node[0] as Token,
+                _ => null
+            };
+            if (token != null)
+            {
+                error.SetSourceSpan(token.Span);
+            }
+
+            throw;
+        }
+    }
+
+    private static SourceSpan TokenSpan(Production node, int index) => ((Token)node.GetExistingChild(index)).Span;
+
     public override Node ExitExpression(Production node)
     {
         AddFirstChildValue(node);
@@ -219,7 +246,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     {
         IList childValues = GetChildValues(node);
         var args = new ArgumentList(childValues);
-        var e = new IndexerElement(args);
+        var e = new IndexerElement(args) { Span = TokenSpan(node, 0) };
         node.AddValue(e);
         return node;
     }
@@ -339,7 +366,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
     {
         // ExitIdentifier stores the token image as the first value.
         string name = node.GetExistingChild(0).GetValue(0)!.ToString()!;
-        var elem = new IdentifierElement(name);
+        var elem = new IdentifierElement(name) { Span = TokenSpan(node, 0) };
         node.AddValue(elem);
         return node;
     }
@@ -350,7 +377,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
         string name = (string)ChildValue(childValues, 0);
         childValues.RemoveAt(0);
         var args = new ArgumentList(childValues);
-        var funcCall = new FunctionCallElement(name, args);
+        var funcCall = new FunctionCallElement(name, args) { Span = TokenSpan(node, 0) };
         node.AddValue(funcCall);
         return node;
     }
@@ -386,7 +413,7 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 
         if (childValues.Count == 2)
         {
-            var element = new TElement();
+            var element = new TElement { Span = TokenSpan(node, 0) };
             element.SetChild((ExpressionElement)ChildValue(childValues, 1));
             node.AddValue(element);
         }
@@ -403,7 +430,16 @@ internal class FleeExpressionAnalyzer : ExpressionAnalyzer
 
         if (childValues.Count > 1)
         {
-            node.AddValue(BinaryExpressionElement.CreateElement<TElement>(childValues));
+            // Synthetic groups are flattened into alternating operands and operator tokens.
+            var left = (ExpressionElement)ChildValue(childValues, 0);
+            for (int i = 1; i < childValues.Count; i += 2)
+            {
+                var element = new TElement { Span = TokenSpan(node, i) };
+                element.Configure(left, (ExpressionElement)ChildValue(childValues, i + 1), ChildValue(childValues, i));
+                left = element;
+            }
+
+            node.AddValue(left);
         }
         else if (childValues.Count == 1)
         {

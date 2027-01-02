@@ -59,10 +59,29 @@ Use `Reason` to select your own messages. Include a fallback for other
 
 <Code code={region(source, 'Describe')} lang="csharp" />
 
-A syntax error message can include a line and column. The current public
-exception API does not expose these coordinates as structured properties.
-Avoid parsing localized messages to classify errors or position an editor
-cursor.
+## Highlight a compilation error
+
+Starting with FleeNext 2.1, both compilation methods expose
+`ExpressionCompileException.Diagnostics`. This immutable snapshot lists
+errors in reporting order. Each entry has its own `Reason` and `Message`
+without the parser’s appended coordinates. The parser can suppress nearby
+errors during recovery. Semantic analysis stops at the first failure.
+
+Pass your editor’s selection method as `select`. Use the same text you
+compiled, including whitespace and original line endings.
+
+<Code code={region(source, 'Highlight')} lang="csharp" />
+
+For `12 / unknown`, select seven characters starting at offset 5.
+For `12 /`, place the caret at offset 4. End of input has length zero.
+A result type mismatch can cover the entire expression.
+
+- `Offset` starts at zero. Both `Offset` and `Length` count UTF-16 code units.
+- `Line` and `Column` start at one. Columns count UTF-16 code units,
+  including one for each tab or standalone carriage return. LF and CRLF
+  each advance one line.
+- Unavailable values are `null`. The exception’s `Line` and `Column` always
+  refer to the first diagnostic, even when its location is unknown.
 
 ## Handle evaluation errors
 

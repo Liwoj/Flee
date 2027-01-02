@@ -58,6 +58,19 @@ public class ParseException : Exception
         ANALYSIS
     }
 
+    internal int? Offset { get; set; }
+    internal int? Length { get; set; }
+
+    internal static ParseException UnexpectedToken(Token token, ArrayList expected)
+    {
+        SourceSpan span = token.Span;
+        return new ParseException(ErrorType.UNEXPECTED_TOKEN, token.ToShortString(), expected, span.Line, span.Column)
+        {
+            Offset = span.Offset,
+            Length = span.Length
+        };
+    }
+
     private readonly ErrorType _type;
     private readonly string _info;
     private readonly ArrayList _details;

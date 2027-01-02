@@ -115,7 +115,7 @@ internal class IndexerElement : MemberElement
             return false;
         }
 
-        var func = new FunctionCallElement("Indexer", methods.ToArray(), _indexerElements);
+        var func = new FunctionCallElement("Indexer", methods.ToArray(), _indexerElements) { Span = Span };
         func.Resolve(Services);
         _indexerElement = func;
 

@@ -19,6 +19,12 @@ public class ExpressionCompileExceptionTests
         Assert.That(error.Reason, Is.EqualTo(CompileExceptionReason.SyntaxError));
         Assert.That(error.InnerException, Is.Null);
         Assert.That(error.Message, Is.EqualTo("Stored diagnostic"));
+        Assert.That(error.Line, Is.Null);
+        Assert.That(error.Column, Is.Null);
+        Assert.That(error.Diagnostics, Has.Count.EqualTo(1));
+        Assert.That(error.Diagnostics[0].Message, Is.EqualTo(error.Message));
+        Assert.That(error.Diagnostics[0].Offset, Is.Null);
+        Assert.That(error.Diagnostics[0].Length, Is.Null);
     }
 
     [Test]
@@ -57,6 +63,17 @@ public class ExpressionCompileExceptionTests
         Assert.That(restored.Reason, Is.EqualTo(reason));
         Assert.That(restored.InnerException, Is.SameAs(inner));
         Assert.That(restored.Message, Is.EqualTo("Stored diagnostic"));
+    }
+
+    [Test]
+    public void GenericMismatchCoversOriginalExpression()
+    {
+        const string Source = " \n true ";
+        var context = new ExpressionContext();
+        ExpressionCompileException error = Assert.Throws<ExpressionCompileException>(() => context.CompileGeneric<int>(Source))!;
+        Assert.That(error.Reason, Is.EqualTo(CompileExceptionReason.TypeMismatch));
+        ExpressionDiagnostic d = error.Diagnostics[0];
+        Assert.That((d.Line, d.Column, d.Offset, d.Length), Is.EqualTo((1, 1, 0, Source.Length)));
     }
 
     private static SerializationInfo Serialize(Exception error)

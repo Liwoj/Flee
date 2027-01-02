@@ -116,7 +116,7 @@ internal class Expression<T> : IExpression, IDynamicExpression, IGenericExpressi
             options.ResultType = topElement.ResultType;
         }
 
-        var rootElement = new RootExpressionElement(topElement, options.ResultType);
+        var rootElement = new RootExpressionElement(topElement, options.ResultType, expression.Length);
         compiledResultType = options.ResultType;
 
         DynamicMethod dm = CreateDynamicMethod();

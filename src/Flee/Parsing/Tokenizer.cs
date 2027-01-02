@@ -42,6 +42,8 @@ internal class Tokenizer
     private ReaderBuffer _buffer;
     private readonly TokenMatch _lastMatch = new TokenMatch();
 
+    internal int Offset { get; private set; }
+
     public Tokenizer(TextReader input)
         : this(input, false)
     {
@@ -154,6 +156,7 @@ internal class Tokenizer
         //this.buffer.Dispose();
         _buffer = new ReaderBuffer(input);
         _lastMatch.Clear();
+        Offset = 0;
     }
 
     /// <summary>Consumes ignored tokens and returns the next visible token.</summary>
@@ -201,11 +204,14 @@ internal class Tokenizer
                 column = _buffer.ColumnNumber;
                 // A positive match records both the pattern and buffered input.
                 string str = _buffer.Read(_lastMatch.Length)!;
-                return NewToken(
+                Token token = NewToken(
                     _lastMatch.Pattern!,
                     str,
                     line,
                     column);
+                token.Offset = Offset;
+                Offset += str.Length;
+                return token;
             }
             else if (_buffer.Peek(0) < 0)
             {
@@ -215,11 +221,15 @@ internal class Tokenizer
             {
                 line = _buffer.LineNumber;
                 column = _buffer.ColumnNumber;
+                string character = _buffer.Read(1)!; // Peek above ruled out EOF.
+                int start = Offset;
+                Offset += character.Length;
                 throw new ParseException(
                     ParseException.ErrorType.UNEXPECTED_CHAR,
-                    _buffer.Read(1)!, // Peek above ruled out EOF.
+                    character,
                     line,
-                    column);
+                    column)
+                { Offset = start, Length = character.Length };
             }
         }
         catch (IOException e)
