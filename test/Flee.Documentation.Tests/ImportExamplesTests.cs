@@ -94,6 +94,12 @@ public class ImportExamplesTests
     }
 
     [Test]
+    public void CastImportedType()
+    {
+        Assert.That(Imports.CastImportedType(), Is.EqualTo(new DateTime(2026, 1, 1)));
+    }
+
+    [Test]
     public void NestedNamespaces()
     {
         ExpressionContext c = Imports.Nested();

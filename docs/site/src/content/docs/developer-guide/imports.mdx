@@ -137,6 +137,20 @@ Give each class its own prefix to make the choice explicit.
 | `retail.Discount(amount)` | `120` |
 | `wholesale.Discount(amount)` | `180` |
 
+## Cast to an imported type
+
+With `useTypeNameAsNamespace: true`, qualify static members as in
+`DateTime.Now`. In a [cast](../../language/conversions/), write the type name once.
+
+<Code code={region(source, 'CastImportedType')} lang="csharp" />
+
+Inside a namespace such as `tools`, use `cast(value, tools.DateTime)`.
+The longer form `tools.DateTime.DateTime` still works. Imported names
+follow `CaseSensitive`. For an unqualified cast, built-in names take
+precedence. Within the selected namespace, ordinary type imports win
+over types that require member qualification. Among matching imports
+of the same kind, the first one added wins.
+
 ## Build nested namespaces
 
 Build a hierarchy with `NamespaceImport`. Here `tools` is the outer
