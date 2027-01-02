@@ -29,6 +29,10 @@ function Get-SampleProposal {
     & $proposal -Repository $sample @args
 }
 
+function Get-SampleCiVersion($Target = 'master') {
+    & "$root/tools/Get-CiPackageVersion.ps1" -Repository $sample -Target $Target
+}
+
 function Get-SamplePreview($Base, $Head = 'HEAD') {
     & "$root/tools/Get-PullRequestReleasePreview.ps1" -Repository $sample -Base $Base -Head $Head
 }
@@ -88,6 +92,7 @@ foreach ($type in 'test', 'ci', 'docs', 'build') {
 }
 $empty = Get-SampleProposal
 Assert-Equal $empty.Version $null
+Assert-Equal (Get-SampleCiVersion) '2.0.2-preview.1'
 Assert-Equal $empty.Notes ''
 Assert-Equal (Get-SamplePreview v2.0.1).Contains('adds no release notes') $true
 Assert-Rejected { Get-SampleProposal -Bump patch } 'No releasable'
@@ -99,6 +104,7 @@ Invoke-SampleGit commit -q --allow-empty -m 'Fix: change binding internals' -m '
     -m "Release-note: Correct the result of GetType().`nFixes #42`nFixes #43`nRefs #41`nRefs #44"
 $preview = Get-SampleProposal -Channel preview
 Assert-Equal $preview.Version '2.0.3-preview.1'
+Assert-Equal (Get-SampleCiVersion) '2.0.3-preview.1'
 Assert-Equal $preview.Notes.Contains('Correct the result of GetType().') $true
 Assert-Equal $preview.Notes.Contains('binding internals') $false
 Assert-Equal $preview.Notes.Contains('/issues/91') $false
@@ -147,10 +153,17 @@ Invoke-SampleGit commit -q --allow-empty -m 'feat(parser): add an operator'
 $feature = Invoke-SampleGit rev-parse HEAD
 Invoke-SampleGit commit -q --allow-empty -m 'fix: handle whitespace'
 Assert-Equal (Get-SampleProposal).Version '2.1.0'
+Assert-Equal (Get-SampleCiVersion) '2.1.0-preview.1'
 Assert-Rejected { Get-SampleProposal -Bump patch } 'required minor'
 Invoke-SampleGit commit -q --allow-empty -m 'docs: change syntax' -m 'BREAKING CHANGE: Replace old operators.'
 $breaking = Get-SampleProposal
 Assert-Equal $breaking.Version '3.0.0'
+Assert-Equal (Get-SampleCiVersion) '3.0.0-preview.1'
+$pin = "$sample/src/Flee/PackageValidation.targets"
+$null = New-Item -ItemType Directory -Force (Split-Path $pin)
+Set-Content $pin '<Project><PropertyGroup><PackageValidationBaselineVersion>2.0.3</PackageValidationBaselineVersion></PropertyGroup></Project>'
+Assert-Equal (Get-SampleCiVersion release/2.0) '2.0.4-preview.1'
+Remove-Item -LiteralPath $pin
 Assert-Equal $breaking.Notes.Contains('Replace old operators.') $true
 Assert-Rejected { Get-SampleProposal -Bump minor } 'required major'
 $pr = Get-SamplePreview $feature
@@ -209,6 +222,7 @@ Assert-Equal $minor.Notes.Contains('Preserve spaces') $true
 $withdrawal = Undo-SampleChange $operator
 $patch = Get-SampleProposal
 Assert-Equal $patch.Version '4.0.1'
+Assert-Equal (Get-SampleCiVersion) '4.0.1-preview.1'
 Assert-Equal $patch.Notes.Contains('Preserve spaces') $true
 Assert-Equal $patch.Notes.Contains('Add modulo') $false
 Assert-Equal (Get-SamplePreview $fix).Contains('after PR | 4.0.1') $true

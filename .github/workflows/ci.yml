@@ -50,6 +50,8 @@ jobs:
         run: pwsh -NoProfile -File ./test/Test-CSharpStyle.ps1
 
   commits:
+    outputs:
+      ci_version: ${{ steps.version.outputs.version }}
     if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
@@ -82,6 +84,14 @@ jobs:
           pwsh -NoProfile -File ./test/Test-ReleaseContext.ps1
           if ($LASTEXITCODE) { throw 'Release context tests failed.' }
           ./test/Test-DocumentationBuildRequired.ps1
+      - name: Select a validation version from the checked-out history
+        id: version
+        shell: pwsh
+        env:
+          TARGET: ${{ github.base_ref || github.ref_name }}
+        run: |
+          $version = ./tools/Get-CiPackageVersion.ps1 -Target $env:TARGET
+          "version=$version" >> $env:GITHUB_OUTPUT
       - name: Preview release notes
         if: github.event_name == 'pull_request'
         shell: pwsh
@@ -96,9 +106,16 @@ jobs:
         run: pwsh -NoProfile -File ./test/Test-ReleaseDraft.ps1
 
   package:
+    needs: commits
+    # Prepare release skips commits and supplies its own exact version.
+    if: >-
+      !cancelled() && (needs.commits.result == 'success' ||
+      (needs.commits.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.version != ''))
+    env:
+      FLEE_VERSION: ${{ inputs.version || needs.commits.outputs.ci_version }}
     outputs:
       candidate_id: ${{ steps.upload.outputs.artifact-id }}
-      ci_version: ${{ steps.version.outputs.version }}
+      ci_version: ${{ needs.commits.outputs.ci_version }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -108,17 +125,10 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - name: Select a validation version for ordinary CI
-        id: version
+      - name: Verify API validation modes
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         shell: pwsh
-        env:
-          TARGET: ${{ github.base_ref || github.ref_name }}
-        run: |
-          ./test/Test-CiPackageVersion.ps1
-          $version = ./tools/Get-CiPackageVersion.ps1 -Target $env:TARGET
-          "FLEE_VERSION=$version" >> $env:GITHUB_ENV
-          "version=$version" >> $env:GITHUB_OUTPUT
+        run: ./test/Test-CiPackageVersion.ps1
       - name: Pack and verify API, metadata and source
         shell: pwsh
         run: ./test/Build-Package.ps1 -Version $env:FLEE_VERSION -Output artifacts/ci
@@ -139,7 +149,7 @@ jobs:
 
   # Never take release hashes from the runner that executed the selected source.
   provenance:
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ !cancelled() && needs.package.result == 'success' && github.event_name == 'workflow_dispatch' }}
     needs: package
     runs-on: windows-latest
     outputs:
@@ -175,6 +185,7 @@ jobs:
 
   test:
     needs: package
+    if: ${{ !cancelled() && needs.package.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
