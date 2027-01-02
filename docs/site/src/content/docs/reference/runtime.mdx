@@ -128,6 +128,27 @@ in C# and evaluates `round(order.Quantity * 12.50m, 2)`. The setter can
 survive trimming while the getter and the required overload of
 `Math.Round` disappear.
 
+### Check calls with the trim analyzer
+
+Run `dotnet build -p:EnableTrimAnalyzer=true`. The analyzer reports
+`IL2026` at calls to methods marked with `RequiresUnreferencedCodeAttribute`.
+Even `context.CompileDynamic("42")` triggers the warning because the
+analyzer checks the method call without interpreting the formula.
+Builds that treat warnings as errors can fail on upgrade.
+
+| Call | What the application must keep |
+| --- | --- |
+| `ExpressionContext.CompileDynamic`, `CompileGeneric<T>`, `CalculationEngine.Add`, `BatchLoad`, `SimpleCalcEngine.AddDynamic`, `AddGeneric<T>` | Every application member reached by the formula, including members on returned objects. |
+| `BatchLoader.Add` | Owner and imported fields and properties needed to distinguish known names from dependencies before compilation. |
+| `ExpressionImports.AddMethod(string, Type, string)` | The public static method looked up at registration time. Passing an existing `MethodInfo` avoids this lookup. |
+| `ImportBase.GetMembers` | Members of the imported type that should appear in the result. |
+| `VariableCollection.GetVirtualPropertyValueInternal<T>` | The component property and metadata needed by `TypeDescriptor`. |
+
+With both analyzers enabled, the six compilation calls can report
+both `IL2026` and [`IL3050`](#native-aot). Registering a type alone
+does not trigger either warning or preserve its members. Check the
+published application even if your build allows these warnings.
+
 ### What FleeNext preserves
 
 - The parser can construct its operator nodes for expressions such as `40 + 2`.

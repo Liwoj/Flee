@@ -20,6 +20,7 @@
 // C# port in mparlak/Flee (2017-04-10). See NOTICE.md for changes in this fork.
 
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Flee.InternalTypes;
@@ -42,6 +43,9 @@ namespace Flee.PublicTypes;
 /// </remarks>
 public sealed class VariableCollection : IDictionary<string, object>
 {
+    private const string VirtualPropertyRequirements =
+        "TypeDescriptor looks up the property by name. Preserve the component property and its descriptor metadata.";
+
     private IDictionary<string, IVariable> _variables;
     private readonly ExpressionContext _context;
     private Dictionary<string, Type>? _preResolvedVariableTypes;
@@ -398,12 +402,15 @@ public sealed class VariableCollection : IDictionary<string, object>
     /// <param name="component">The object supplying the property.</param>
     /// <returns>The property value, or the default for <typeparamref name="T"/> if the value is null.</returns>
     /// <exception cref="ArgumentException">The property is missing or its value has an incompatible type.</exception>
+    /// <remarks>When trimming, preserve the component property and its descriptor metadata.</remarks>
+    [RequiresUnreferencedCode(VirtualPropertyRequirements)]
     public T GetVirtualPropertyValueInternal<T>(string name, object component)
     {
         return GetVirtualPropertyValueInternal<T>(name, component, !_context.Options.CaseSensitive);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
+    [RequiresUnreferencedCode(VirtualPropertyRequirements)]
     internal T? GetVirtualPropertyValueInternal<T>(string name, object component, bool ignoreCase)
     {
         if (component == null)
