@@ -402,7 +402,18 @@ Windows and Linux test a Debug build and the packaged Release DLL, then run a co
 against the same package. Expect `netstandard2.0` on .NET Framework 4.8 and
 `net10.0` on both modern runtimes. Inspect the uploaded TRX files and logs on failure.
 See [Code coverage](coverage.md) to inspect uncovered lines or reproduce the HTML report locally.
-Release workflows call CI with the candidate version and reuse its `candidate` artifact.
+
+For PRs targeting `master` and pushes to it, [CI version selection](../../tools/Get-CiPackageVersion.ps1)
+uses the same Conventional Commits and revert rules as the automatic release
+proposal. It examines the checked-out PR merge or pushed tip since the latest
+reachable stable tag. From `2.0.1`, fixes select `2.0.2`, features `2.1.0` and
+breaking changes `3.0.0`. Internal-only changes use the next patch for validation.
+Other targets always use the next patch of their pinned API baseline.
+
+CI appends `-preview.1` for testing only. To reproduce the selection on the
+same revision with full history and tags, restore git-cliff and run
+`$version = ./tools/Get-CiPackageVersion.ps1 -Target master` before packing.
+Prepare release supplies its exact candidate version and reuses the tested artifact.
 
 - Check the `API baseline` line in the pack log. Discard artifacts if any check fails.
 - For `CP0002`, a member only on `[Baseline]` was removed or renamed. A candidate-only member
